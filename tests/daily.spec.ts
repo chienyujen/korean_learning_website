@@ -328,6 +328,10 @@ test.describe('裝置本地日期', () => {
 
   test('連續學習天數與每日安排依本地午夜計算', async ({ page }) => {
     await setup(page);
+    await page.getByRole('button', { name: '開始第一堂課' }).click();
+    await answer(page);
+    await answer(page);
+    await home(page);
     await page.clock.setSystemTime(new Date('2027-03-30T23:50:00-07:00'));
     await page.reload();
     await expect(page.getByText('距離 2027/4/2 出發還有 3 天')).toBeVisible();

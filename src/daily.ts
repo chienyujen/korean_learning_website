@@ -1,5 +1,6 @@
 import { course, listeningLessons, type Exercise } from './content';
-import { hangulLessons } from './hangul-content';
+import { simulationScripts } from './simulation-content';
+import { hangulItems, hangulLessons } from './hangul-content';
 import { getHangul, priorityVowelIds } from './hangul-progress';
 import {
   DAILY_LESSON_ID,
@@ -7,7 +8,9 @@ import {
   getLesson,
   isAnswered,
   localDate,
+  nextSimulationScript,
   rolloverSession,
+  simulationUnlocked,
   startSession,
   updateSession,
   type Progress,
@@ -17,7 +20,7 @@ import { addDays, dueReviews, HANGUL_REVIEW_PREFIX, reviewExercise, sentenceRevi
 
 export interface DailyItem {
   id: string;
-  kind: 'review' | 'new';
+  kind: 'review' | 'new' | 'simulation';
   seconds: number;
 }
 
@@ -168,7 +171,120 @@ export function sessionItems(session: Session): DailyItem[] {
 
 export type ExtraMode = 'review' | 'new';
 
+export function isFinalWeek(date = localDate()): boolean {
+  return date >= '2027-03-26' && date <= '2027-04-01';
+}
+
+function planFinalWeek(progress: Progress, extra?: ExtraMode): DailyItem[] {
+  const all = travelCourse();
+  const byId = new Map(all.map((exercise) => [exercise.id, exercise]));
+  const sentences = new Map(course.sentences.map((sentence) => [sentence.id, sentence]));
+  const learned = new Set(progress.attempts.map((attempt) => attempt.itemId));
+  for (const lesson of [...course.lessons, ...listeningLessons]) {
+    if (progress.completedLessonIds.includes(lesson.id)) {
+      for (const exercise of lesson.exercises) learned.add(exercise.sentenceId);
+    }
+  }
+
+  const deferred = new Map<string, string[]>();
+  if (!progress.settings.silentMode) {
+    for (const pending of progress.deferredExercises ?? []) {
+      const exercise = byId.get(pending.exerciseId);
+      if (exercise && learned.has(exercise.sentenceId)) {
+        deferred.set(exercise.sentenceId, [...(deferred.get(exercise.sentenceId) ?? []), exercise.id]);
+      }
+    }
+  }
+
+  const reviews = sentenceReviews(progress);
+  const candidates: { ids: string[]; priority: number; reviewDate: string }[] = [];
+  for (const item of Object.values(reviews)) {
+    const sentence = sentences.get(item.sentenceId);
+    if (!sentence || !learned.has(sentence.id)) continue;
+    const pending = deferred.get(sentence.id);
+    const exercise = reviewExercise(sentence.id);
+    const ids = pending?.length ? pending : exercise ? [exercise.id] : [];
+    if (ids.length === 0) continue;
+    const weak = item.needsPractice || item.slow;
+    const priority = sentence.core
+      ? weak ? 0 : pending ? 1 : !item.mastered ? 2 : 3
+      : weak ? 4 : pending ? 5 : 6;
+    candidates.push({ ids, priority, reviewDate: item.reviewDate });
+  }
+  for (const [id, item] of Object.entries(getHangul(progress).items)) {
+    if (!hangulLearned(progress, id) || !hangulItems.some((entry) => entry.id === id)) continue;
+    candidates.push({
+      ids: [`${HANGUL_REVIEW_PREFIX}${id}`],
+      priority: item.needsPractice ? 4 : 6,
+      reviewDate: item.reviewDate,
+    });
+  }
+  candidates.sort((a, b) => a.priority - b.priority || a.reviewDate.localeCompare(b.reviewDate));
+  const reviewIds = [...new Set(candidates.flatMap((candidate) => candidate.ids))];
+
+  const basic = extra ? todaySession(progress, DAILY_LESSON_ID) : undefined;
+  const practicedToday = new Set(
+    Object.entries(basic?.daily?.items ?? {})
+      .filter(([, item]) => item.kind === 'simulation')
+      .map(([id]) => id),
+  );
+  const simulations = course.dialogues
+    .filter((dialogue) => simulationUnlocked(progress, dialogue.id))
+    .flatMap((dialogue) => {
+      const script = nextSimulationScript(progress, dialogue.id);
+      if (!script || script.turns.length === 0) return [];
+      const core = dialogue.sentenceIds.map((id) => sentences.get(id)).filter((sentence) => sentence?.core);
+      const weak = core.some((sentence) => {
+        const review = sentence && reviews[sentence.id];
+        return Boolean(review && (review.needsPractice || review.slow));
+      });
+      return [{
+        weak,
+        repeated: simulationScripts(dialogue.id).some((item) =>
+          item.turns.some((turn) => practicedToday.has(turn.id))),
+        completed: progress.completedSimulations?.[dialogue.id] ?? 0,
+        items: script.turns.map((turn): DailyItem => ({
+          id: turn.id,
+          kind: 'simulation',
+          seconds: turn.learnerId ? ITEM_SECONDS : ITEM_SECONDS / 2,
+        })),
+      }];
+    })
+    .sort((a, b) =>
+      Number(a.repeated) - Number(b.repeated) ||
+      Number(b.weak) - Number(a.weak) ||
+      a.completed - b.completed);
+
+  const selectedSimulations: DailyItem[] = [];
+  let simulationIndex = 0;
+  function addSimulations(limit: number) {
+    while (simulationIndex < simulations.length) {
+      const simulation = simulations[simulationIndex].items;
+      if (duration(selectedSimulations) + duration(simulation) > limit) break;
+      selectedSimulations.push(...simulation);
+      simulationIndex++;
+    }
+  }
+
+  // Reserve part of the session for complete dialogues, then fill unused time with reviews.
+  addSimulations(reviewIds.length > 0 ? TOTAL_SECONDS / 2 : TOTAL_SECONDS);
+  if (selectedSimulations.length === 0 && simulations.length > 0 &&
+      duration(simulations[0].items) <= TOTAL_SECONDS) {
+    selectedSimulations.push(...simulations[0].items);
+    simulationIndex++;
+  }
+
+  const selectedReviews: DailyItem[] = [];
+  for (const id of reviewIds) {
+    if (duration(selectedReviews) + duration(selectedSimulations) + ITEM_SECONDS > TOTAL_SECONDS) break;
+    selectedReviews.push({ id, kind: 'review', seconds: ITEM_SECONDS });
+  }
+  addSimulations(TOTAL_SECONDS - duration(selectedReviews));
+  return [...selectedReviews, ...selectedSimulations];
+}
+
 export function planDaily(progress: Progress, extra?: ExtraMode): DailyItem[] {
+  if (isFinalWeek()) return planFinalWeek(progress, extra);
   const used = new Set<string>();
   const reviews: DailyItem[] = [];
   const fresh: DailyItem[] = [];
@@ -251,12 +367,18 @@ export function startDaily(progress: Progress, extra?: ExtraMode): Progress {
   const items = planDaily(next, extra);
   if (items.length === 0) return next;
   next = startSession(next, getLesson(id)!, items.map((item) => item.id));
+  const first = items[0];
+  const script = first.kind === 'simulation'
+    ? course.dialogues.flatMap((dialogue) => simulationScripts(dialogue.id))
+      .find((item) => item.turns.some((turn) => turn.id === first.id))
+    : undefined;
   return updateSession(next, id, {
     daily: {
       items: Object.fromEntries(items.map((item) => [item.id, { kind: item.kind, seconds: item.seconds }])),
       elapsedMs: 0,
       newSentenceIds: [],
     },
+    ...(script ? { stage: 'question' as const, simulation: { scriptId: script.id, attemptIds: [] } } : {}),
   });
 }
 

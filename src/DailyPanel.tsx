@@ -9,9 +9,11 @@ import {
   type Session,
 } from './progress';
 import { HANGUL_REVIEW_PREFIX, sentenceReviews } from './review';
+import { getSimulationTurn } from './simulation-content';
 import {
   calendarDifference,
   duration,
+  isFinalWeek,
   isFinished,
   minutes,
   planDaily,
@@ -49,6 +51,7 @@ export function DailyCategory({ session }: { session: Session }) {
   const id = session.queue[session.position];
   const item = session.daily?.items[id];
   if (!item) return null;
+  if (item.kind === 'simulation') return <p className="eyebrow daily-category">總複習 · 對話模擬</p>;
   const type = id.startsWith(HANGUL_REVIEW_PREFIX) ? '韓文拼讀' : '旅遊句子';
   return (
     <p className="eyebrow daily-category">
@@ -59,6 +62,22 @@ export function DailyCategory({ session }: { session: Session }) {
 
 function TaskList({ items }: { items: DailyItem[] }) {
   const reviews = items.filter((item) => item.kind === 'review');
+  if (isFinalWeek()) {
+    const simulations = items.filter((item) => item.kind === 'simulation');
+    const dialogues = new Set(simulations.flatMap((item) => {
+      const turn = getSimulationTurn(item.id);
+      return turn ? [turn.id.replace(/-turn-\d+$/, '')] : [];
+    }));
+    return (
+      <>
+        <p className="daily-total">預計 {minutes(duration(items))} 分鐘</p>
+        <ul className="review-list daily-tasks">
+          <li className="review-line"><span>複習約 {minutes(duration(reviews))} 分鐘</span><span className="muted">{reviews.length} 項</span></li>
+          <li className="review-line"><span>對話模擬約 {minutes(duration(simulations))} 分鐘</span><span className="muted">{dialogues.size} 段</span></li>
+        </ul>
+      </>
+    );
+  }
   const hangul = items.filter((item) => item.kind === 'new' && item.id.startsWith(HANGUL_REVIEW_PREFIX));
   const travel = items.filter((item) => item.kind === 'new' && !item.id.startsWith(HANGUL_REVIEW_PREFIX));
   return (
@@ -103,7 +122,18 @@ export function DailyHome({
           <p>連續學習 {streak} 天</p>
         </div>
         <h2>今日任務</h2>
-        {items.length > 0 ? <TaskList items={items} /> : <p>目前沒有可安排的練習。</p>}
+        {isFinalWeek(today) && (
+          <>
+            <h3>出發前總複習</h3>
+            <p className="muted">出發前一週會優先複習核心句子和較不熟練的內容，並練習已學完的完整對話。</p>
+          </>
+        )}
+        {items.length > 0 ? <TaskList items={items} /> : isFinalWeek(today) ? (
+          <p>您還沒有學過任何內容，因此目前無法安排總複習或對話模擬。您可以自由選擇下方的旅遊情境或開啟韓文課程開始學習，學過的內容就會加入總複習。</p>
+        ) : <p>目前沒有可安排的練習。</p>}
+        {isFinalWeek(today) && items.length > 0 && !items.some((item) => item.kind === 'simulation') && (
+          <p className="muted">目前只安排已學內容的複習。完成一段對話的初次學習後，總複習也會加入該段對話模擬。</p>
+        )}
         {session && !finished && (
           <>
             <progress max={session.queue.length} value={session.position} aria-label="每日練習進度" />
@@ -175,6 +205,18 @@ export function ExtraOptions({ progress, onStart }: { progress: Progress; onStar
     );
   }
   const reviewPlan = planDaily(progress, 'review');
+  if (isFinalWeek()) {
+    return (
+      <div className="daily-extra">
+        <h3>想再練一下嗎？</h3>
+        <p className="muted small">每天可加練最多約 15 分鐘，繼續複習已學內容並練習完整對話。</p>
+        <div className="hangul-buttons">
+          <button className="secondary" disabled={reviewPlan.length === 0}
+            onClick={() => onStart('review')}>加練總複習</button>
+        </div>
+      </div>
+    );
+  }
   const newPlan = planDaily(progress, 'new');
   return (
     <div className="daily-extra">

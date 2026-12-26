@@ -6,6 +6,7 @@ import {
   nextExercise,
   recordAnswer,
   rolloverSession,
+  simulationDialogueId,
   simulationUnlocked,
   silentExerciseType,
   startSimulation,
@@ -88,7 +89,7 @@ export function partnerText(ids: string[]): string {
   return ids.map((id) => getSentence(id).korean).join(' ');
 }
 
-function playTurn(
+export function playTurn(
   progress: Progress,
   lessonId: string,
   speech: Speech,
@@ -131,7 +132,7 @@ export function DialogueSimulation({
   update: Update;
   onHome: () => void;
 }) {
-  const dialogueId = session.lessonId.slice('simulation-'.length);
+  const dialogueId = simulationDialogueId(session);
   const dialogue = course.dialogues.find((item) => item.id === dialogueId);
   if (!dialogue || !simulationUnlocked(progress, dialogueId)) {
     return (
@@ -165,7 +166,7 @@ function SimulationTurnView({
   const speech = useSpeech();
   const lessonId = session.lessonId;
   const simulation = session.simulation!;
-  const script = simulationScripts(lessonId.slice('simulation-'.length))
+  const script = simulationScripts(simulationDialogueId(session))
     .find((item) => item.id === simulation.scriptId);
   const dialogue = course.dialogues.find((item) => item.id === script?.dialogueId);
   const exercise = currentExercise(session)!;
