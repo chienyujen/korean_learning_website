@@ -2,7 +2,13 @@ import { course, getSentence, listeningLessons, type Exercise, type Lesson } fro
 import type { HangulProgress } from './hangul-progress';
 import { hangulLessons } from './hangul-content';
 import { dueReviews, RESPONSE_LIMIT_MS, reviewExercise, sentenceReviews } from './review';
-import { getSimulationLesson, simulationLessonId, simulationScripts } from './simulation-content';
+import {
+  getSimulationLesson,
+  SIMULATION_PREFIX,
+  simulationLessonId,
+  simulationScripts,
+  type SimulationScript,
+} from './simulation-content';
 
 export type SpeechSpeed = 'slow' | 'normal';
 
@@ -53,7 +59,7 @@ export interface Session {
   timing?: { elapsedMs: number; stopped: boolean; audioCompleted?: boolean };
   hangulAnswer?: string;
   daily?: {
-    items: Record<string, { kind: 'review' | 'new'; seconds: number }>;
+    items: Record<string, { kind: 'review' | 'new' | 'simulation'; seconds: number }>;
     elapsedMs: number;
     newSentenceIds: string[];
   };
@@ -300,7 +306,37 @@ export function startDeferredSession(progress: Progress): Progress {
 export function currentExercise(session: Session): Exercise | undefined {
   const lesson = getLesson(session.lessonId);
   const id = session.queue[session.position];
+  if (isDailyLesson(session.lessonId) && id?.startsWith(SIMULATION_PREFIX)) {
+    const script = dailySimulationScript(session, id);
+    return script ? getSimulationLesson(simulationLessonId(script.dialogueId))?.exercises
+      .find((exercise) => exercise.id === id) : undefined;
+  }
   return lesson?.exercises.find((exercise) => exercise.id === id);
+}
+
+function dailySimulationScript(session: Session, id: string | undefined): SimulationScript | undefined {
+  if (!isDailyLesson(session.lessonId) || !id || session.daily?.items[id]?.kind !== 'simulation') return undefined;
+  for (const dialogue of course.dialogues) {
+    for (const script of simulationScripts(dialogue.id)) {
+      if (script.turns.some((turn) => turn.id === id)) return script;
+    }
+  }
+  return undefined;
+}
+
+export function outsideDailySimulation(session: Session, index: number): number {
+  if (!isDailyLesson(session.lessonId) || index <= 0 || index >= session.queue.length) return index;
+  const previous = dailySimulationScript(session, session.queue[index - 1]);
+  if (!previous) return index;
+  while (index < session.queue.length && dailySimulationScript(session, session.queue[index])?.id === previous.id) {
+    index++;
+  }
+  return index;
+}
+
+export function simulationDialogueId(session: Session): string {
+  if (!isDailyLesson(session.lessonId)) return session.lessonId.slice(SIMULATION_PREFIX.length);
+  return dailySimulationScript(session, session.queue[session.position])?.dialogueId ?? '';
 }
 
 function withSession(progress: Progress, session: Session): Progress {
@@ -373,11 +409,25 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
   const lesson = getLesson(lessonId);
   if (!session || !lesson) return progress;
   let position = session.position + 1;
-  if (lessonId === EXTRA_LESSON_ID && (session.daily?.elapsedMs ?? 0) >= 15 * 60 * 1000) {
+  const embedded = isDailyLesson(lessonId) && Boolean(session.simulation);
+  const currentScript = embedded ? dailySimulationScript(session, session.queue[session.position]) : undefined;
+  const followingScript = isDailyLesson(lessonId)
+    ? dailySimulationScript(session, session.queue[session.position + 1]) : undefined;
+  const continuesDialogue = Boolean(currentScript && followingScript && currentScript.id === followingScript.id);
+
+  if (lessonId === EXTRA_LESSON_ID && (session.daily?.elapsedMs ?? 0) >= 15 * 60 * 1000 && !continuesDialogue) {
     position = session.queue.length;
   }
+  const nextScript = dailySimulationScript(session, session.queue[position]);
+  const simulationChanges: Partial<Session> = embedded || nextScript
+    ? {
+        simulation: continuesDialogue && position < session.queue.length
+          ? { scriptId: session.simulation!.scriptId, attemptIds: session.simulation!.attemptIds }
+          : nextScript ? { scriptId: nextScript.id, attemptIds: [] } : undefined,
+      }
+    : resetSimulationTurn(session);
   let next = updateSession(progress, lessonId, {
-    ...resetSimulationTurn(session),
+    ...simulationChanges,
     position,
     stage: stageFor(progress, lesson, session.queue[position]),
     usedHint: false,
@@ -390,8 +440,8 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
     ...(session.nonAudioFallback !== undefined ? { nonAudioFallback: false } : {}),
     ...(session.silentExposed !== undefined ? { silentExposed: false } : {}),
   });
-  if (position >= session.queue.length && session.simulation) {
-    const dialogueId = lesson.dialogueIds[0];
+  if ((position >= session.queue.length && session.simulation) || (embedded && !continuesDialogue)) {
+    const dialogueId = embedded ? currentScript!.dialogueId : lesson.dialogueIds[0];
     next = {
       ...next,
       completedSimulations: {
@@ -563,7 +613,16 @@ export function recordAnswer(
   if (!correct && speakingRating !== 'hesitant' && !session.retry) {
     const flags = session.queue.map((_, index) => session.deferredRetryQueue?.[index] ?? false);
     // Keep the original dialogue continuous and retry failed turns after it ends.
-    const index = session.simulation ? queue.length : Math.min(session.position + 3, queue.length);
+    let index = session.simulation ? queue.length : Math.min(session.position + 3, queue.length);
+    if (isDailyLesson(lessonId)) {
+      if (session.simulation) {
+        index = session.position + 1;
+        while (index < queue.length &&
+          dailySimulationScript(session, queue[index])?.id === session.simulation.scriptId) index++;
+      } else {
+        index = outsideDailySimulation(session, index);
+      }
+    }
     queue.splice(index, 0, exercise.id);
     flags.splice(index, 0, true);
     deferredRetryQueue = flags;
@@ -673,6 +732,15 @@ export function simulationUnlocked(progress: Progress, dialogueId: string): bool
   );
 }
 
+export function nextSimulationScript(progress: Progress, dialogueId: string): SimulationScript | undefined {
+  const scripts = simulationScripts(dialogueId);
+  if (scripts.length === 0) return undefined;
+  const completed = progress.completedSimulations?.[dialogueId] ?? 0;
+  return completed === 0 || scripts.length === 1
+    ? scripts[0]
+    : scripts[1 + ((completed - 1) % (scripts.length - 1))];
+}
+
 export function startSimulation(progress: Progress, dialogueId: string): Progress {
   if (!simulationUnlocked(progress, dialogueId)) return progress;
   const id = simulationLessonId(dialogueId);
@@ -682,10 +750,7 @@ export function startSimulation(progress: Progress, dialogueId: string): Progres
   const rolled = rolloverSession(progress, id);
   const existing = rolled.activeSessions[id];
   if (existing && existing.position < existing.queue.length) return rolled;
-  const completed = rolled.completedSimulations?.[dialogueId] ?? 0;
-  const script = completed === 0 || scripts.length === 1
-    ? scripts[0]
-    : scripts[1 + ((completed - 1) % (scripts.length - 1))];
+  const script = nextSimulationScript(rolled, dialogueId)!;
   return updateSession(startSession(rolled, lesson, script.turns.map((turn) => turn.id)), id, {
     stage: 'question',
     simulation: { scriptId: script.id, attemptIds: [] },

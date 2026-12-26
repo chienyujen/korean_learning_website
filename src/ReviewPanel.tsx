@@ -15,6 +15,7 @@ import {
   type Session,
 } from './progress';
 import { dueReviews, HANGUL_REVIEW_PREFIX, sentenceReviews } from './review';
+import { playTurn } from './DialogueSimulation';
 export function ReviewHome({ progress, onStart }: { progress: Progress; onStart: () => void }) {
   const [, setToday] = useState(localDate);
   useEffect(() => {
@@ -223,7 +224,14 @@ export function HangulReviewQuestion({
             }}>再練一次</button>
             <button className="primary" onClick={() => {
               speech.stop();
-              update((current) => rolloverSession(nextExercise(current, lessonId), lessonId));
+              let latest = progress;
+              update((current) => {
+                latest = rolloverSession(nextExercise(current, lessonId), lessonId);
+                return latest;
+              });
+              if (isDailyLesson(lessonId) && latest.activeSessions[lessonId]?.simulation) {
+                playTurn(latest, lessonId, speech, update);
+              }
               window.scrollTo(0, 0);
             }}>{isLast ? (daily ? (lessonId === EXTRA_LESSON_ID ? '完成加練' : '完成每日練習') : '完成複習') : '下一題'}</button>
           </>

@@ -1,5 +1,5 @@
 import { getHangulItem, hangulLessons, vowelItems } from './hangul-content.ts';
-import { localDate, REVIEW_LESSON_ID, updateSession, type AssessmentAnswer, type Progress } from './progress.ts';
+import { localDate, outsideDailySimulation, REVIEW_LESSON_ID, updateSession, type AssessmentAnswer, type Progress } from './progress.ts';
 
 export interface HangulSession {
   id: string;
@@ -322,7 +322,7 @@ export function recordUnifiedHangulAnswer(progress: Progress, itemId: string, an
   let flags = review.deferredRetryQueue;
   if (answer !== getHangulItem(itemId).answer && !review.retry) {
     flags = queue.map((_, index) => review.deferredRetryQueue?.[index] ?? false);
-    const index = Math.min(review.position + 3, queue.length);
+    const index = outsideDailySimulation(review, Math.min(review.position + 3, queue.length));
     queue.splice(index, 0, review.queue[review.position]);
     flags.splice(index, 0, true);
   }

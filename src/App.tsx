@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { course, getSentence, listeningLessons, type Exercise, type Lesson, type Scenario, type Sentence } from './content';
 import { ListeningQuestion } from './Listening';
-import { DialogueSimulation, SimulationEntry } from './DialogueSimulation';
+import { DialogueSimulation, playTurn as playSimulationTurn, SimulationEntry } from './DialogueSimulation';
 import { SilentQuestion } from './SilentQuestion';
 import { SpeechControls, SpeechProvider, useSpeech, useSpeechController } from './speech';
 import { AssessmentInvitation, AssessmentView, HangulHome, HangulPractice } from './Hangul';
@@ -46,7 +46,7 @@ import {
 } from './progress';
 
 import { DailyCategory, DailyHome, DailySummary, useToday } from './DailyPanel';
-import { isFinished, startDaily, todaySession, type ExtraMode } from './daily';
+import { isFinalWeek, isFinished, planDaily, startDaily, todaySession, type ExtraMode } from './daily';
 import { beginDailyClock, collectDailyTime, endDailyClock } from './daily-time';
 
 const ratingLabels: Record<SpeakingRating, string> = {
@@ -214,6 +214,7 @@ export default function App() {
       const hangulId = hangulReviewId(current);
       if (hangulId) speech.speak(getHangulItem(hangulId).speech);
     }
+    if (current.simulation) playSimulationTurn(progressRef.current, id, speech, update);
     navigate(id);
   }
 
@@ -339,6 +340,7 @@ export default function App() {
             <button className="primary" onClick={() => {
               const current = todaySession(progressRef.current);
               if (isFinished(current)) navigate(DAILY_LESSON_ID);
+              else if (isFinalWeek() && !current && planDaily(progressRef.current).length === 0) goHome();
               else beginDaily();
             }}>開始今日練習</button>
           </footer>
@@ -437,7 +439,8 @@ function Home({ progress, update, onBegin, onDaily }: {
       </main>
       <footer className="actions home-actions">
         {!isFinished(daily) ? (
-          <button className="primary" onClick={() => onDaily()}>
+          <button className="primary" onClick={() => onDaily()}
+            disabled={!daily && isFinalWeek() && planDaily(progress).length === 0}>
             {daily ? '繼續今日練習' : '開始今日練習'}
           </button>
         ) : extra && !isFinished(extra) ? (
@@ -737,8 +740,12 @@ function LessonView({
 
   function advance() {
     const nextProgress = rolloverSession(nextExercise(progress, lesson.id), lesson.id);
+    let latestProgress = nextProgress;
     if (isDailyLesson(lesson.id)) {
-      update((current) => rolloverSession(nextExercise(current, lesson.id), lesson.id));
+      update((current) => {
+        latestProgress = rolloverSession(nextExercise(current, lesson.id), lesson.id);
+        return latestProgress;
+      });
     } else {
       update(() => nextProgress);
     }
@@ -746,6 +753,9 @@ function LessonView({
     const current = nextProgress.activeSessions[lesson.id];
     const next = currentExercise(current);
     if (next && current.stage === 'demo') speech.speak(getSentence(next.sentenceId).korean);
+    if (latestProgress.activeSessions[lesson.id]?.simulation) {
+      playSimulationTurn(latestProgress, lesson.id, speech, update);
+    }
     window.scrollTo(0, 0);
   }
 
