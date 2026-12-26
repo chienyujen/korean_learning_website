@@ -532,6 +532,41 @@ progress::-moz-progress-bar {
   text-align: center;
 }
 
+.listening-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fallback-action {
+  margin-top: 12px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.topbar {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.silent-toggle {
+  padding: 6px 10px;
+  font-size: 0.92rem;
+}
+
+.silent-toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .speaking-hints {
   display: flex;
   flex-wrap: wrap;

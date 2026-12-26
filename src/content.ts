@@ -25,10 +25,13 @@ export interface Dialogue {
 export interface Exercise {
   id: string;
   sentenceId: string;
-  type: 'choice' | 'ordering' | 'speaking';
+  type: 'choice' | 'ordering' | 'speaking' | 'listening';
   goal: string;
   prompt: string;
   optionIds?: string[];
+  listeningKind?: 'meaning' | 'response';
+  correctOptionId?: string;
+  relatedSentenceId?: string;
 }
 
 export interface Lesson {
@@ -93,6 +96,9 @@ const sentences: Sentence[] = [
   sentence('partner-okay', 'partner', '네, 천천히 말할게요.', 'ne, cheoncheonhi malhalgeyo.', '好的，我會慢慢說。',
     [['네,', 'ne,', '好的'], ['천천히', 'cheoncheonhi', '慢慢地'], ['말할게요', 'malhalgeyo', '我會說']],
     '「말할게요」表示對方接下來會說話，這裡是答應慢慢說。'),
+  sentence('partner-offer-repeat', 'partner', '다시 말씀드릴까요?', 'dasi malsseumdeurilkkayo?', '需要我再說一次嗎？',
+    [['다시', 'dasi', '再一次'], ['말씀드릴까요?', 'malsseumdeurilkkayo?', '要我告訴您嗎？']],
+    '「다시」表示再一次，「말씀드릴까요?」是對方禮貌地詢問是否要為您說一遍。'),
 ];
 
 const coreIds = ['hello', 'say-again', 'say-slowly'];
@@ -178,6 +184,62 @@ export const course: Course = {
     },
   ],
 };
+
+export const listeningLessons: Lesson[] = [
+  {
+    id: 'first-greetings-listening',
+    scenarioId: 'basic-greetings',
+    title: '聽力練習',
+    description: '聆聽當地人的回應，判斷意思或選擇合適的回答。',
+    dialogueIds: ['greetings-dialogue-1'],
+    exercises: [
+      {
+        id: 'first-greetings-partner-hello-listening',
+        sentenceId: 'partner-hello',
+        relatedSentenceId: 'hello',
+        type: 'listening',
+        listeningKind: 'meaning',
+        goal: '聽懂對方的意思',
+        prompt: '聆聽當地人的回應，選出這句話的意思。',
+        optionIds: ['partner-okay', 'partner-hello', 'partner-nice-to-meet-you'],
+        correctOptionId: 'partner-hello',
+      },
+      {
+        id: 'first-greetings-partner-nice-to-meet-you-listening',
+        sentenceId: 'partner-nice-to-meet-you',
+        relatedSentenceId: 'say-again',
+        type: 'listening',
+        listeningKind: 'meaning',
+        goal: '聽懂對方的意思',
+        prompt: '聆聽當地人的回應，選出這句話的意思。',
+        optionIds: ['partner-nice-to-meet-you', 'partner-hello', 'partner-okay'],
+        correctOptionId: 'partner-nice-to-meet-you',
+      },
+      {
+        id: 'first-greetings-partner-okay-listening',
+        sentenceId: 'partner-okay',
+        relatedSentenceId: 'say-slowly',
+        type: 'listening',
+        listeningKind: 'meaning',
+        goal: '聽懂對方的意思',
+        prompt: '聆聽當地人的回應，選出這句話的意思。',
+        optionIds: ['partner-nice-to-meet-you', 'partner-okay', 'partner-hello'],
+        correctOptionId: 'partner-okay',
+      },
+      {
+        id: 'first-greetings-partner-offer-repeat-listening',
+        sentenceId: 'partner-offer-repeat',
+        relatedSentenceId: 'say-again',
+        type: 'listening',
+        listeningKind: 'response',
+        goal: '聽懂後選擇合適的回應',
+        prompt: '聆聽當地人的提問，選出接受對方提議的合適回應。',
+        optionIds: ['say-slowly', 'hello', 'say-again'],
+        correctOptionId: 'say-again',
+      },
+    ],
+  },
+];
 
 export function getSentence(id: string): Sentence {
   const found = course.sentences.find((item) => item.id === id);

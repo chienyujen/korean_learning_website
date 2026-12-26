@@ -2,10 +2,12 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { SpeechSpeed } from './progress';
 
 interface SpeechContextValue {
+  silent: boolean;
+  silence: () => void;
   available: boolean;
   error: string | null;
   speed: SpeechSpeed;
-  speak: (text: string, speed?: SpeechSpeed) => void;
+  speak: (text: string, speed?: SpeechSpeed, rememberSpeed?: boolean) => boolean;
   stop: () => void;
   onBeforeSpeak: (listener: () => void) => () => void;
 }
@@ -27,7 +29,10 @@ function findKoreanVoice(): SpeechSynthesisVoice | undefined {
 export function useSpeechController(
   speed: SpeechSpeed,
   onSpeedChange: (speed: SpeechSpeed) => void,
+  silent = false,
 ): SpeechContextValue {
+  const silentRef = useRef(silent);
+  silentRef.current = silent;
   const [available, setAvailable] = useState(() => Boolean(findKoreanVoice()));
   const [error, setError] = useState<string | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
@@ -59,16 +64,24 @@ export function useSpeechController(
     if (synth && (active || synth.speaking || synth.pending)) synth.cancel();
   }
 
-  function speak(text: string, requestedSpeed?: SpeechSpeed) {
+  function silence() {
+    silentRef.current = true;
+    stop();
+    window.speechSynthesis?.cancel();
+    for (const listener of beforeSpeak) listener();
+  }
+
+  function speak(text: string, requestedSpeed?: SpeechSpeed, rememberSpeed = true): boolean {
+    if (silentRef.current) return false;
     for (const listener of beforeSpeak) listener();
     const voice = findKoreanVoice();
     setAvailable(Boolean(voice));
     setError(null);
-    if (!voice) return;
+    if (!voice) return false;
     const synth = window.speechSynthesis;
     synth.cancel();
     const selected = requestedSpeed ?? speed;
-    if (requestedSpeed && requestedSpeed !== speed) onSpeedChange(requestedSpeed);
+    if (rememberSpeed && requestedSpeed && requestedSpeed !== speed) onSpeedChange(requestedSpeed);
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
     utterance.lang = 'ko-KR';
@@ -84,12 +97,14 @@ export function useSpeechController(
     utteranceRef.current = utterance;
     try {
       synth.speak(utterance);
+      return true;
     } catch {
       setError('朗讀失敗，請再試一次，或繼續進行不需語音的練習。');
+      return false;
     }
   }
 
-  return { available, error, speed, speak, stop, onBeforeSpeak };
+  return { available, error, speed, speak, stop, onBeforeSpeak, silent, silence };
 }
 
 export function SpeechProvider({ value, children }: { value: SpeechContextValue; children: ReactNode }) {
@@ -104,6 +119,7 @@ export function useSpeech(): SpeechContextValue {
 
 export function SpeechControls({ text, compact = false }: { text: string; compact?: boolean }) {
   const speech = useSpeech();
+  if (speech.silent) return null;
   if (compact) {
     return (
       <div className="speech">

@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { course } from './src/content.ts';
+import { course, listeningLessons } from './src/content.ts';
 import { validateContent } from './src/validate-content.ts';
 
 export default defineConfig({
@@ -10,7 +10,7 @@ export default defineConfig({
     {
       name: 'validate-course-content',
       buildStart() {
-        validateContent(course);
+        validateContent({ ...course, lessons: [...course.lessons, ...listeningLessons] });
       },
     },
   ],

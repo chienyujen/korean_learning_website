@@ -1,24 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
-import { course, getSentence, type Exercise, type Lesson, type Sentence } from './content';
+import { course, getSentence, listeningLessons, type Exercise, type Lesson, type Sentence } from './content';
+import { ListeningQuestion } from './Listening';
+import { SilentQuestion } from './SilentQuestion';
 import { SpeechControls, SpeechProvider, useSpeech, useSpeechController } from './speech';
 import { SpeakingQuestion } from './Speaking';
 import { Recorder } from './Recorder';
 import {
   currentExercise,
+  DEFERRED_LESSON_ID,
   finishDemo,
   getLesson,
   isAnswered,
+  isAudioExercise,
+  isSilentSubstitute,
+  listeningSpeed,
   loadProgress,
   nextExercise,
   recordAnswer,
   resumeSessions,
   rolloverSession,
   saveProgress,
+  silentExerciseType,
+  startDeferredSession,
   startSession,
   updateSession,
   type Progress,
   type Session,
   type SpeakingRating,
+  type SpeechSpeed,
 } from './progress';
 
 const ratingLabels: Record<SpeakingRating, string> = {
@@ -47,7 +56,7 @@ export default function App() {
   const [route, setRoute] = useState(readRoute);
   const speech = useSpeechController(progress.settings.speechSpeed, (speechSpeed) => {
     update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }));
-  });
+  }, Boolean(progress.settings.silentMode));
 
   function update(change: (current: Progress) => Progress) {
     const next = change(progressRef.current);
@@ -107,7 +116,28 @@ export default function App() {
     navigate();
   }
 
+  function toggleSilent() {
+    const silentMode = !progressRef.current.settings.silentMode;
+    if (silentMode) speech.silence();
+    update((current) => {
+      let next: Progress = { ...current, settings: { ...current.settings, silentMode } };
+      const activeLesson = route ? getLesson(route) : undefined;
+      const active = activeLesson ? current.activeSessions[activeLesson.id] : undefined;
+      if (silentMode && active && active.stage === 'question' && isAudioExercise(currentExercise(active))) {
+        next = updateSession(next, active.lessonId, { silentExposed: true });
+      }
+      return next;
+    });
+  }
+
   function begin(target: Lesson) {
+    if (target.id === DEFERRED_LESSON_ID) {
+      if (progressRef.current.settings.silentMode) return;
+      update(startDeferredSession);
+      speech.stop();
+      navigate(target.id);
+      return;
+    }
     update((current) => {
       const rolled = rolloverSession(current, target.id);
       const existing = rolled.activeSessions[target.id];
@@ -132,7 +162,16 @@ export default function App() {
           <span className="brand-mark" aria-hidden="true">한</span>
           旅遊韓語
         </a>
-        {lesson && <button className="text-button" onClick={goHome}>返回首頁</button>}
+        <div className="topbar-actions">
+          <button
+            className="secondary silent-toggle"
+            aria-pressed={Boolean(progress.settings.silentMode)}
+            onClick={toggleSilent}
+          >
+            靜音模式
+          </button>
+          {lesson && <button className="text-button" onClick={goHome}>返回首頁</button>}
+        </div>
       </header>
       {storageError && <p className="notice" role="alert">{storageError}</p>}
       {lesson && session ? (
@@ -143,6 +182,7 @@ export default function App() {
           progress={progress}
           update={update}
           onHome={goHome}
+          onBegin={begin}
         />
       ) : (
         <Home progress={progress} onBegin={begin} />
@@ -199,6 +239,20 @@ function Home({ progress, onBegin }: { progress: Progress; onBegin: (lesson: Les
             </section>
           );
         })}
+        <DeferredPractice progress={progress} onBegin={onBegin} />
+        {listeningLessons.map((item) => {
+          const activeSession = progress.activeSessions[item.id];
+          const active = activeSession && activeSession.position < activeSession.queue.length;
+          return (
+            <section className="card" key={item.id} aria-label="聽力練習">
+              <h2>{item.title}</h2>
+              <p>{item.description}</p>
+              <button className="secondary" onClick={() => onBegin(item)}>
+                {active ? '繼續聽力練習' : '開始聽力練習'}
+              </button>
+            </section>
+          );
+        })}
       </main>
       <footer className="actions">
         {course.lessons.map((lesson) => {
@@ -216,6 +270,25 @@ function Home({ progress, onBegin }: { progress: Progress; onBegin: (lesson: Les
   );
 }
 
+function DeferredPractice({ progress, onBegin }: { progress: Progress; onBegin: (lesson: Lesson) => void }) {
+  const count = progress.deferredExercises?.length ?? 0;
+  if (count === 0) return null;
+  return (
+    <section className="card" aria-label="延後的練習">
+      <h2>延後的練習</h2>
+      <p>有 {count} 題延後的口說與聽力練習</p>
+      {progress.settings.silentMode && <p className="muted">關閉靜音模式後，就可以補做這些練習。</p>}
+      <button
+        className="secondary"
+        disabled={Boolean(progress.settings.silentMode)}
+        onClick={() => onBegin(getLesson(DEFERRED_LESSON_ID)!)}
+      >
+        補做延後練習
+      </button>
+    </section>
+  );
+}
+
 type Update = (change: (current: Progress) => Progress) => void;
 
 function LessonView({
@@ -224,18 +297,29 @@ function LessonView({
   progress,
   update,
   onHome,
+  onBegin,
 }: {
   lesson: Lesson;
   session: Session;
   progress: Progress;
   update: Update;
   onHome: () => void;
+  onBegin: (lesson: Lesson) => void;
 }) {
   const speech = useSpeech();
   const [selected, setSelected] = useState<number[]>([]);
   const [feedbackRomanization, setFeedbackRomanization] = useState(false);
   const [recordingAttempt, setRecordingAttempt] = useState(0);
   const exercise = currentExercise(session);
+  const silentSubstitute = isSilentSubstitute(progress, session);
+
+  useEffect(() => {
+    if (silentSubstitute && session.stage === 'question' && !session.silentExposed) {
+      update((current) => updateSession(current, lesson.id, { silentExposed: true }));
+    }
+    // The update callback writes through the latest progress reference.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [silentSubstitute, session.stage, session.silentExposed, lesson.id]);
 
   if (!exercise) {
     const attempts = progress.attempts.filter((attempt) => attempt.lessonId === lesson.id);
@@ -253,15 +337,31 @@ function LessonView({
             {attempts.some((item) => item.sessionId === session.id && item.type === 'speaking') && (
               <p>
                 本次口說獨立順利說出：
-                {attempts.filter((item) => item.sessionId === session.id && item.independentSuccess).length} 句
+                {attempts.filter((item) => item.sessionId === session.id && item.type === 'speaking' && item.independentSuccess).length} 句
+              </p>
+            )}
+            {attempts.some((item) => item.sessionId === session.id && item.type === 'listening') && (
+              <p>
+                本次聽力獨立答對：
+                {attempts.filter((item) => item.sessionId === session.id && item.type === 'listening' && item.independentSuccess).length} 題
               </p>
             )}
             {needs.length > 0 ? (
-              <p>建議再練習：{needs.map((id) => getSentence(id).chinese.replace('。', '')).join('、')}</p>
+              <p>建議再練習：{needs.map((id) => getSentence(id).chinese.replace(/。$/, '')).join('、')}</p>
             ) : (
               <p>本次練習沒有需要加強的句子。</p>
             )}
           </section>
+          <DeferredPractice progress={progress} onBegin={onBegin} />
+          {course.lessons.some((item) => item.id === lesson.id) && listeningLessons
+            .filter((item) => item.scenarioId === lesson.scenarioId)
+            .map((item) => (
+              <section className="card" key={item.id}>
+                <h2>聽力練習</h2>
+                <p>{item.description}</p>
+                <button className="secondary" onClick={() => onBegin(item)}>前往聽力練習</button>
+              </section>
+            ))}
           {lesson.dialogueIds.map((id) => {
             const dialogue = course.dialogues.find((item) => item.id === id);
             if (!dialogue) return null;
@@ -288,13 +388,17 @@ function LessonView({
   const attempt = progress.attempts.find((item) => item.id === session.lastAttemptId);
   const isLast = session.position === session.queue.length - 1;
 
-  function submit(answer: string, correct: boolean) {
+  function submit(answer: string, correct: boolean, speed?: SpeechSpeed) {
     if (!exercise) return;
     update((current) => {
       const base = current.activeSessions[lesson.id].retry ? current : rolloverSession(current, lesson.id);
-      return recordAnswer(base, lesson.id, answer, correct);
+      return recordAnswer(base, lesson.id, answer, correct, undefined, speed);
     });
-    speech.speak(sentence.korean);
+    if (exercise.type === 'listening') {
+      speech.speak(sentence.korean, speed ?? listeningSpeed(progress, sentence.id), false);
+    } else {
+      speech.speak(sentence.korean);
+    }
   }
 
   function revealAnswer() {
@@ -366,7 +470,23 @@ function LessonView({
           </section>
         )}
 
-        {session.stage === 'question' && exercise.type === 'speaking' && (
+        {session.stage === 'question' && silentSubstitute && (
+          <SilentQuestion
+            exercise={exercise}
+            sentence={sentence}
+            session={session}
+            selected={selected}
+            onSelect={setSelected}
+            onAnswer={(answer, correct) => submit(answer, correct)}
+            onHint={revealHint}
+          />
+        )}
+
+        {session.stage === 'question' && !silentSubstitute && session.silentExposed && isAudioExercise(exercise) && (
+          <p className="notice">剛才已看過靜音練習的內容，這次作答會記錄為需要再練習。</p>
+        )}
+
+        {session.stage === 'question' && !silentSubstitute && exercise.type === 'speaking' && (
           <SpeakingQuestion
             exercise={exercise}
             sentence={sentence}
@@ -378,7 +498,27 @@ function LessonView({
           />
         )}
 
-        {session.stage === 'question' && exercise.type !== 'speaking' && (
+        {session.stage === 'question' && !silentSubstitute && exercise.type === 'listening' && (
+          <ListeningQuestion
+            key={recordingAttempt}
+            exercise={exercise}
+            sentence={sentence}
+            session={session}
+            speed={listeningSpeed(progress, sentence.id)}
+            onAnswer={(answer, correct, speed) => submit(answer, correct, speed)}
+            onHint={revealHint}
+            onFallback={() => {
+              speech.stop();
+              setSelected([]);
+              update((current) => updateSession(current, lesson.id, {
+                nonAudioFallback: true,
+                silentExposed: true,
+              }));
+            }}
+          />
+        )}
+
+        {session.stage === 'question' && !['speaking', 'listening'].includes(exercise.type) && (
           <section>
             <p className="eyebrow">
               {session.retry ? '再練一次' : exercise.type === 'choice' ? '選擇題' : '詞語排序'}
@@ -446,8 +586,14 @@ function LessonView({
             </h1>
             <p>
               {attempt.speakingRating
-                ? `這句話的意思是「${sentence.chinese.replace('。', '')}」。`
-                : feedbackMessage(exercise, sentence, attempt.answer, attempt.correct)}
+                ? `這句話的意思是「${sentence.chinese.replace(/。$/, '')}」。`
+                : feedbackMessage(
+                    attempt.silent ? { ...exercise, type: attempt.type } : exercise,
+                    sentence,
+                    attempt.answer,
+                    attempt.correct,
+                    Boolean(attempt.silent),
+                  )}
             </p>
             <div className="card demonstration">
               <p className="eyebrow">正確答案</p>
@@ -460,6 +606,9 @@ function LessonView({
             </div>
             <p>{sentence.feedback}</p>
             <SpeechControls text={sentence.korean} />
+            {attempt.silent && (
+              <p className="notice">這次靜音作答不計入口說或聽力成功紀錄。恢復聲音後可以補做延後的練習。</p>
+            )}
             {attempt.usedHint && <p className="notice">這次作答使用了提示，這句話需要再練習。</p>}
             {attempt.speakingRating && !attempt.usedHint && !attempt.retry && attempt.needsPractice && (
               <p className="notice">這句話需要再練習。</p>
@@ -470,7 +619,8 @@ function LessonView({
             {attempt.retry && <p className="muted">這次重練用於加強記憶。</p>}
           </section>
         )}
-        {exercise.type === 'speaking' && session.stage !== 'demo' && (
+        {exercise.type === 'speaking' && session.stage !== 'demo' && !silentSubstitute && (
+
           <Recorder key={recordingAttempt} stage={session.stage === 'question' && session.answerRevealed ? 'revealed' : session.stage} />
         )}
       </main>
@@ -483,7 +633,7 @@ function LessonView({
             開始作答
           </button>
         )}
-        {session.stage === 'question' && exercise.type === 'speaking' && (
+        {session.stage === 'question' && !silentSubstitute && exercise.type === 'speaking' && (
           session.answerRevealed ? (
             <div className="rating-actions" role="group" aria-label="口說自評">
               {(Object.keys(ratingLabels) as SpeakingRating[]).map((rating) => (
@@ -496,7 +646,8 @@ function LessonView({
             <button className="primary" onClick={revealAnswer}>顯示答案</button>
           )
         )}
-        {session.stage === 'question' && exercise.type === 'ordering' && (
+        {session.stage === 'question' &&
+          (exercise.type === 'ordering' || (silentSubstitute && silentExerciseType(exercise) === 'ordering')) && (
           <button
             className="primary"
             disabled={selected.length !== sentence.words.length}
@@ -537,13 +688,24 @@ function LessonView({
   );
 }
 
-function feedbackMessage(exercise: Exercise, sentence: Sentence, answer: string, correct: boolean): string {
-  const meaning = sentence.chinese.replace('。', '');
+function feedbackMessage(exercise: Exercise, sentence: Sentence, answer: string, correct: boolean, silent = false): string {
+  const meaning = sentence.chinese.replace(/。$/, '');
   if (correct) return `這句話的意思是「${meaning}」。`;
+  if (silent && exercise.type === 'choice') {
+    return `您選擇的意思是「${answer.replace(/。$/, '')}」。這句話的意思是「${meaning}」。`;
+  }
+  if (exercise.type === 'listening') {
+    if (exercise.listeningKind === 'response') {
+      const correctOption = getSentence(exercise.correctOptionId ?? exercise.sentenceId);
+      const chosen = course.sentences.find((item) => item.korean === answer);
+      return `${chosen ? `您選擇的回應意思是「${chosen.chinese.replace(/。$/, '')}」。` : ''}對方說的是「${meaning}」，合適的回應是「${correctOption.chinese.replace(/。$/, '')}」。`;
+    }
+    return `您選擇的意思是「${answer.replace(/。$/, '')}」。對方說的是「${meaning}」。`;
+  }
   if (exercise.type === 'choice') {
     const chosen = course.sentences.find((item) => item.korean === answer);
     return chosen
-      ? `您選擇的句子意思是「${chosen.chinese.replace('。', '')}」。本題要表達的是「${meaning}」。`
+      ? `您選擇的句子意思是「${chosen.chinese.replace(/。$/, '')}」。本題要表達的是「${meaning}」。`
       : `本題要表達的是「${meaning}」。`;
   }
   const words = answer.split(' ');

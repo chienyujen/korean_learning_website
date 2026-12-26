@@ -60,6 +60,20 @@ export function validateContent(course: Course): void {
           if (!sentences.has(id)) errors.push(`${exercise.id} 參照不存在的選項：${id}`);
         }
       }
+      if (exercise.type === 'listening') {
+        const options = exercise.optionIds ?? [];
+        const correct = exercise.correctOptionId ?? exercise.sentenceId;
+        if (!options.includes(correct) || new Set(options).size !== options.length ||
+            course.sentences.find((item) => item.id === exercise.sentenceId)?.speaker !== 'partner') {
+          errors.push(`${exercise.id} 的聽力選項無效`);
+        }
+        for (const id of options) {
+          if (!sentences.has(id)) errors.push(`${exercise.id} 參照不存在的選項：${id}`);
+        }
+        if (exercise.relatedSentenceId && !sentences.has(exercise.relatedSentenceId)) {
+          errors.push(`${exercise.id} 參照不存在的對應句子：${exercise.relatedSentenceId}`);
+        }
+      }
     }
   }
 
