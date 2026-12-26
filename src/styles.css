@@ -1,0 +1,529 @@
+:root {
+  color-scheme: light dark;
+  --background: #fbf3e8;
+  --surface: #fffaf3;
+  --surface-alt: #f3e4d2;
+  --text: #3e2c22;
+  --muted: #705747;
+  --border: #e5d2be;
+  --accent: #a94d2a;
+  --accent-text: #fffaf3;
+  --accent-soft: #f8e2d2;
+  --success: #326b43;
+  --success-soft: #e5efdf;
+  --shadow: 0 8px 24px rgb(92 54 28 / 7%);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #211b17;
+    --surface: #2d251f;
+    --surface-alt: #3b3027;
+    --text: #f8ecdf;
+    --muted: #cdb6a3;
+    --border: #514135;
+    --accent: #efaa80;
+    --accent-text: #2b1b12;
+    --accent-soft: #493124;
+    --success: #a6d4ad;
+    --success-soft: #293b2b;
+    --shadow: none;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--background);
+  color: var(--text);
+}
+
+body {
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  font: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 10px 14px;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--surface);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.35;
+  margin-bottom: 12px;
+}
+
+h2 {
+  font-size: 1.3rem;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+
+p {
+  margin-bottom: 12px;
+}
+
+.app {
+  width: 100%;
+  max-width: 560px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: 12px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 20px;
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0 24px;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+
+.hero {
+  margin-bottom: 20px;
+}
+
+.hero h1 {
+  font-size: 2.15rem;
+}
+
+.lead {
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+
+.hero-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 100% 0%, var(--surface) 0 12%, transparent 12.5%),
+    radial-gradient(circle at 0% 100%, var(--surface-alt) 0 14%, transparent 14.5%),
+    var(--accent-soft);
+  color: var(--accent);
+  font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-size: 2.8rem;
+  font-weight: 700;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.88rem;
+}
+
+.notice {
+  background: var(--accent-soft);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 0.92rem;
+}
+
+.success-text {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.secondary-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  padding: 12px 0 max(16px, env(safe-area-inset-bottom));
+  background: var(--background);
+}
+
+.actions:empty {
+  display: none;
+}
+
+.actions button {
+  flex: 1;
+  min-height: 54px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.secondary {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.text-button {
+  background: transparent;
+  color: var(--accent);
+  padding: 6px 8px;
+  font-size: 0.92rem;
+}
+
+.progress-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin-bottom: 8px;
+}
+
+progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 0 0 24px;
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--surface-alt);
+  accent-color: var(--accent);
+}
+
+.lesson-card progress {
+  margin-bottom: 8px;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--surface-alt);
+  border-radius: 99px;
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 99px;
+}
+
+progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.korean,
+.word,
+.word-meanings [lang="ko"] {
+  font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+
+.korean {
+  display: block;
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.korean.large {
+  font-size: 2.35rem;
+  margin-bottom: 14px;
+}
+
+.demonstration {
+  text-align: center;
+  padding: 32px 18px;
+}
+
+.romanization {
+  display: block;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.translation {
+  font-size: 1.2rem;
+  margin: 12px 0 0;
+}
+
+.word-meanings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+}
+
+.word-meanings li {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+}
+
+.word-meanings [lang="ko"] {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.word-meanings li > span:last-child {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.choices {
+  display: grid;
+  gap: 12px;
+}
+
+.choice {
+  width: 100%;
+  padding: 18px;
+  text-align: left;
+  border-color: var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.choice:active,
+.word:active {
+  background: var(--accent-soft);
+}
+
+.hint-area {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.word-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.selected-words {
+  min-height: 130px;
+  padding: 14px;
+  border: 2px dashed var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.selected-words p {
+  margin: 0;
+}
+
+.word {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-height: 54px;
+  padding: 8px 14px;
+  border-color: var(--border);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.selected-words .word {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.word .romanization {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.feedback.correct h1 {
+  color: var(--success);
+}
+
+.feedback.incorrect h1 {
+  color: var(--accent);
+}
+
+.speech {
+  margin: 16px 0;
+}
+
+.speech-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.speech-controls button {
+  padding: 8px 4px;
+  font-size: 0.92rem;
+}
+
+.speech-controls button[aria-pressed="true"]:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.speech .notice {
+  margin: 12px 0 0;
+}
+
+.dialogue-line {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  margin: 0 0 12px;
+}
+
+.dialogue-line.learner {
+  margin-left: 16px;
+  background: var(--surface-alt);
+}
+
+.dialogue-line.partner {
+  margin-right: 16px;
+}
+
+.speaker {
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.dialogue-line .korean {
+  font-size: 1.4rem;
+  margin-bottom: 6px;
+}
+
+.dialogue-line .speech {
+  margin-bottom: 0;
+}
+
+@media (max-width: 360px) {
+  .app {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+
+  .korean.large {
+    font-size: 2rem;
+  }
+
+  .hero-art {
+    min-height: 112px;
+    font-size: 2.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,17 @@
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import { course } from './src/content.ts';
+import { validateContent } from './src/validate-content.ts';
+
+export default defineConfig({
+  base: '/korean_learning_website/',
+  plugins: [
+    react(),
+    {
+      name: 'validate-course-content',
+      buildStart() {
+        validateContent(course);
+      },
+    },
+  ],
+});

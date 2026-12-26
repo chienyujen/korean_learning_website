@@ -1,0 +1,127 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { SpeechSpeed } from './progress';
+
+interface SpeechContextValue {
+  available: boolean;
+  error: string | null;
+  speed: SpeechSpeed;
+  speak: (text: string, speed?: SpeechSpeed) => void;
+  stop: () => void;
+}
+
+const SpeechContext = createContext<SpeechContextValue | null>(null);
+
+function findKoreanVoice(): SpeechSynthesisVoice | undefined {
+  if (!('speechSynthesis' in window) || !window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    return undefined;
+  }
+  const voices = window.speechSynthesis.getVoices();
+  const normalize = (lang: string) => lang.toLowerCase().replace('_', '-');
+  return (
+    voices.find((voice) => normalize(voice.lang) === 'ko-kr') ??
+    voices.find((voice) => normalize(voice.lang) === 'ko' || normalize(voice.lang).startsWith('ko-'))
+  );
+}
+
+export function useSpeechController(
+  speed: SpeechSpeed,
+  onSpeedChange: (speed: SpeechSpeed) => void,
+): SpeechContextValue {
+  const [available, setAvailable] = useState(() => Boolean(findKoreanVoice()));
+  const [error, setError] = useState<string | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  useEffect(() => {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    const refresh = () => setAvailable(Boolean(findKoreanVoice()));
+    refresh();
+    synth.addEventListener('voiceschanged', refresh);
+    return () => {
+      synth.removeEventListener('voiceschanged', refresh);
+      synth.cancel();
+    };
+  }, []);
+
+  function stop() {
+    const synth = window.speechSynthesis;
+    const active = utteranceRef.current !== null;
+    utteranceRef.current = null;
+    if (synth && (active || synth.speaking || synth.pending)) synth.cancel();
+  }
+
+  function speak(text: string, requestedSpeed?: SpeechSpeed) {
+    const voice = findKoreanVoice();
+    setAvailable(Boolean(voice));
+    setError(null);
+    if (!voice) return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const selected = requestedSpeed ?? speed;
+    if (requestedSpeed && requestedSpeed !== speed) onSpeedChange(requestedSpeed);
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.voice = voice;
+    utterance.lang = 'ko-KR';
+    utterance.rate = selected === 'slow' ? 0.65 : 1;
+    utterance.onerror = (event) => {
+      if (utteranceRef.current !== utterance) return;
+      if (event.error === 'canceled' || event.error === 'interrupted') return;
+      setError('朗讀失敗，請再試一次，或繼續進行不需語音的練習。');
+    };
+    utterance.onend = () => {
+      if (utteranceRef.current === utterance) utteranceRef.current = null;
+    };
+    utteranceRef.current = utterance;
+    try {
+      synth.speak(utterance);
+    } catch {
+      setError('朗讀失敗，請再試一次，或繼續進行不需語音的練習。');
+    }
+  }
+
+  return { available, error, speed, speak, stop };
+}
+
+export function SpeechProvider({ value, children }: { value: SpeechContextValue; children: ReactNode }) {
+  return <SpeechContext.Provider value={value}>{children}</SpeechContext.Provider>;
+}
+
+export function useSpeech(): SpeechContextValue {
+  const context = useContext(SpeechContext);
+  if (!context) throw new Error('SpeechProvider is missing');
+  return context;
+}
+
+export function SpeechControls({ text, compact = false }: { text: string; compact?: boolean }) {
+  const speech = useSpeech();
+  if (compact) {
+    return (
+      <div className="speech">
+        <button className="secondary" disabled={!speech.available} onClick={() => speech.speak(text)}>
+          朗讀這句
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="speech">
+      <div className="speech-controls">
+        <button className="secondary" disabled={!speech.available} aria-pressed={speech.speed === 'slow'} onClick={() => speech.speak(text, 'slow')}>
+          慢速朗讀
+        </button>
+        <button className="secondary" disabled={!speech.available} aria-pressed={speech.speed === 'normal'} onClick={() => speech.speak(text, 'normal')}>
+          正常朗讀
+        </button>
+        <button className="secondary" disabled={!speech.available} onClick={() => speech.speak(text)}>
+          重播
+        </button>
+      </div>
+      {!speech.available && (
+        <p className="notice">
+          目前無法使用韓語語音。請在 iPhone 的「設定」中檢查輔助使用的語音內容，確認已下載韓語語音，並重新開啟網站。您仍可繼續閱讀與練習。
+        </p>
+      )}
+      {speech.error && <p className="notice" role="status">{speech.error}</p>}
+    </div>
+  );
+}
