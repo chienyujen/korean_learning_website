@@ -3,6 +3,8 @@ import { course, getSentence, listeningLessons, type Exercise, type Lesson, type
 import { ListeningQuestion } from './Listening';
 import { SilentQuestion } from './SilentQuestion';
 import { SpeechControls, SpeechProvider, useSpeech, useSpeechController } from './speech';
+import { AssessmentInvitation, AssessmentView, HangulHome, HangulPractice } from './Hangul';
+import { leaveHangul, resumeHangul, rolloverHangul, getHangul } from './hangul-progress';
 import { SpeakingQuestion } from './Speaking';
 import { Recorder } from './Recorder';
 import {
@@ -41,6 +43,14 @@ function readRoute(): string | null {
   return match ? match[1] : null;
 }
 
+function readHangulRoute(): string | null {
+  const hash = window.location.hash;
+  if (hash === '#/assessment') return 'assessment';
+  if (hash === '#/hangul') return 'hangul';
+  const match = hash.match(/^#\/hangul\/([^/]+)$/);
+  return match ? `hangul/${match[1]}` : null;
+}
+
 function navigate(lessonId?: string) {
   window.location.hash = lessonId ? `#/lesson/${lessonId}` : '#/';
 }
@@ -48,12 +58,13 @@ function navigate(lessonId?: string) {
 export default function App() {
   const [initial] = useState(() => {
     const loaded = loadProgress();
-    return { ...loaded, progress: resumeSessions(loaded.progress) };
+    return { ...loaded, progress: resumeHangul(resumeSessions(loaded.progress)) };
   });
   const [progress, setProgress] = useState<Progress>(initial.progress);
   const progressRef = useRef(progress);
   const [storageError, setStorageError] = useState(initial.error);
   const [route, setRoute] = useState(readRoute);
+  const [hangulRoute, setHangulRoute] = useState(readHangulRoute);
   const speech = useSpeechController(progress.settings.speechSpeed, (speechSpeed) => {
     update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }));
   }, Boolean(progress.settings.silentMode));
@@ -77,6 +88,16 @@ export default function App() {
           update((current) => nextExercise(current, previous));
         }
       }
+      const previousHash = new URL(event.oldURL).hash;
+      const nextHangulRoute = readHangulRoute();
+      const previousHangul = previousHash.match(/^#\/hangul\/([^/]+)$/)?.[1];
+      if (previousHangul && nextHangulRoute !== `hangul/${previousHangul}`) {
+        window.speechSynthesis?.cancel();
+        if (leaveHangul(progressRef.current, previousHangul) !== progressRef.current) {
+          update((current) => leaveHangul(current, previousHangul));
+        }
+      }
+      setHangulRoute(nextHangulRoute);
       setRoute(currentRoute);
       window.scrollTo(0, 0);
     };
@@ -86,6 +107,9 @@ export default function App() {
       let next = current;
       for (const session of Object.values(current.activeSessions)) {
         next = rolloverSession(next, session.lessonId);
+      }
+      for (const id of Object.keys(getHangul(next).sessions)) {
+        next = rolloverHangul(next, id);
       }
       if (next !== current) update(() => next);
     };
@@ -98,7 +122,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (initial.progress.attempts.length > 0 || Object.keys(initial.progress.activeSessions).length > 0) {
+    if (initial.progress.attempts.length > 0 || Object.keys(initial.progress.activeSessions).length > 0 || initial.progress.hangul) {
       const error = saveProgress(progressRef.current);
       if (error) setStorageError(error);
     }
@@ -170,11 +194,27 @@ export default function App() {
           >
             靜音模式
           </button>
-          {lesson && <button className="text-button" onClick={goHome}>返回首頁</button>}
+          {(lesson || hangulRoute) && <button className="text-button" onClick={goHome}>返回首頁</button>}
         </div>
       </header>
       {storageError && <p className="notice" role="alert">{storageError}</p>}
-      {lesson && session ? (
+      {hangulRoute?.startsWith('hangul/') && (
+        <div className="hangul-toolbar">
+          <a className="secondary-link" href="#/hangul">返回韓文課程列表</a>
+        </div>
+      )}
+      {hangulRoute === 'assessment' ? (
+        <AssessmentView progress={progress} update={update} onTravel={() => begin(course.lessons[0])} />
+      ) : hangulRoute === 'hangul' ? (
+        <HangulHome progress={progress} update={update} />
+      ) : hangulRoute?.startsWith('hangul/') ? (
+        <HangulPractice
+          key={hangulRoute}
+          progress={progress}
+          update={update}
+          lessonId={hangulRoute.slice('hangul/'.length)}
+        />
+      ) : lesson && session ? (
         <LessonView
           key={`${session.id}-${session.position}`}
           lesson={lesson}
@@ -185,14 +225,14 @@ export default function App() {
           onBegin={begin}
         />
       ) : (
-        <Home progress={progress} onBegin={begin} />
+        <Home progress={progress} update={update} onBegin={begin} />
       )}
     </div>
     </SpeechProvider>
   );
 }
 
-function Home({ progress, onBegin }: { progress: Progress; onBegin: (lesson: Lesson) => void }) {
+function Home({ progress, update, onBegin }: { progress: Progress; update: Update; onBegin: (lesson: Lesson) => void }) {
   return (
     <>
       <main>
@@ -204,6 +244,9 @@ function Home({ progress, onBegin }: { progress: Progress; onBegin: (lesson: Les
             <span lang="ko">안녕하세요</span>
           </div>
         </section>
+        {(!progress.assessment || progress.assessment.status === 'in-progress') && (
+          <AssessmentInvitation progress={progress} update={update} />
+        )}
         {course.lessons.map((lesson) => {
           const session = progress.activeSessions[lesson.id];
           const scenario = course.scenarios.find((item) => item.id === lesson.scenarioId);
@@ -253,6 +296,12 @@ function Home({ progress, onBegin }: { progress: Progress; onBegin: (lesson: Les
             </section>
           );
         })}
+        <section className="card" aria-label="韓文課程">
+          <p className="eyebrow">韓文拼讀</p>
+          <h2>韓文課程</h2>
+          <p>學習母音、子音、音節組合、收音與常見連音。</p>
+          <a className="secondary-link" href="#/hangul">開啟韓文課程</a>
+        </section>
       </main>
       <footer className="actions">
         {course.lessons.map((lesson) => {
