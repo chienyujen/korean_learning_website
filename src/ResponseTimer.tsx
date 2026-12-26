@@ -15,6 +15,7 @@ interface Options {
   initial?: Timing;
   resetKey: number;
   persist: (timing: Timing) => void;
+  audioReady?: boolean;
 }
 
 export function useResponseTimer(options: Options) {
@@ -84,6 +85,7 @@ export function useResponseTimer(options: Options) {
   useEffect(() => {
     const current = state.current;
     current.audioPlaying = speechRef.current.isPlaying();
+    if (latest.current.audioReady) current.audioCompleted = true;
     if (!latest.current.enabled) return;
 
     const save = () => {
@@ -121,7 +123,7 @@ export function useResponseTimer(options: Options) {
     };
     // The timer is reconfigured when the question or its active state changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [options.enabled, options.active, options.requiresAudio, options.resetKey]);
+  }, [options.enabled, options.active, options.requiresAudio, options.resetKey, options.audioReady]);
 
   function stop(): Timing | undefined {
     if (!latest.current.enabled) return undefined;

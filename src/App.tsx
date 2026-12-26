@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { course, getSentence, listeningLessons, type Exercise, type Lesson, type Sentence } from './content';
 import { ListeningQuestion } from './Listening';
+import { DialogueSimulation, SimulationEntry } from './DialogueSimulation';
 import { SilentQuestion } from './SilentQuestion';
 import { SpeechControls, SpeechProvider, useSpeech, useSpeechController } from './speech';
 import { AssessmentInvitation, AssessmentView, HangulHome, HangulPractice } from './Hangul';
@@ -336,6 +337,14 @@ export default function App() {
         </>
       ) : dailyRoute && session && session.position >= session.queue.length ? (
         <DailySummary progress={progress} session={session} onHome={goHome} onStart={beginDaily} />
+      ) : lesson && session?.simulation ? (
+        <DialogueSimulation
+          key={`${session.id}-${session.position}`}
+          progress={progress}
+          session={session}
+          update={update}
+          onHome={goHome}
+        />
       ) : lesson && session && hangulReviewId(session) ? (
         <HangulReviewQuestion
           key={`${session.id}-${session.position}`}
@@ -429,6 +438,7 @@ function Home({ progress, update, onBegin, onDaily }: {
             </section>
           );
         })}
+        <SimulationEntry progress={progress} update={update} />
         <DeferredPractice progress={progress} onBegin={onBegin} />
         {listeningLessons.map((item) => {
           const activeSession = progress.activeSessions[item.id];
@@ -575,6 +585,9 @@ function LessonView({
               <p>本次練習沒有需要加強的句子。</p>
             )}
           </section>
+          {course.lessons.some((item) => item.id === lesson.id) && (
+            <SimulationEntry progress={progress} update={update} dialogueIds={lesson.dialogueIds} />
+          )}
           {isFavorites && <a className="secondary-link" href="#/favorites">返回收藏句</a>}
           <DeferredPractice progress={progress} onBegin={onBegin} />
           {course.lessons.some((item) => item.id === lesson.id) && listeningLessons

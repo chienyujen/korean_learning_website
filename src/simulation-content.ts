@@ -1,0 +1,151 @@
+import { course, getSentence, type Exercise, type Lesson } from './content.ts';
+
+export interface SimulationTurn {
+  id: string;
+  partnerIds: string[];
+  learnerId?: string;
+  prompt: string;
+}
+
+export interface SimulationScript {
+  id: string;
+  dialogueId: string;
+  variation: boolean;
+  turns: SimulationTurn[];
+}
+
+export const SIMULATION_PREFIX = 'simulation-';
+
+export function simulationLessonId(dialogueId: string): string {
+  return `${SIMULATION_PREFIX}${dialogueId}`;
+}
+
+export function buildTurns(
+  scriptId: string,
+  sentenceIds: string[],
+  prompts: Record<string, string> = {},
+  variation = false,
+): SimulationTurn[] {
+  const turns: SimulationTurn[] = [];
+  let partnerIds: string[] = [];
+  for (const id of sentenceIds) {
+    const sentence = getSentence(id);
+    if (sentence.speaker === 'partner') {
+      partnerIds.push(id);
+      continue;
+    }
+    const fallback = partnerIds.length > 0
+      ? '請聆聽對方的韓語，依對方的意思用韓語回應。'
+      : `請用韓語表達「${sentence.chinese.replace(/。$/, '')}」。`;
+    turns.push({
+      id: `${scriptId}-turn-${turns.length + 1}`,
+      partnerIds,
+      learnerId: id,
+      prompt: (!variation || partnerIds.length === 0 ? prompts[id] : undefined) ?? fallback,
+    });
+    partnerIds = [];
+  }
+  if (partnerIds.length > 0) {
+    turns.push({
+      id: `${scriptId}-turn-${turns.length + 1}`,
+      partnerIds,
+      prompt: '請聆聽對方最後的回應。',
+    });
+  }
+  return turns;
+}
+
+const prompts: Record<string, string> = {
+  hello: '在首爾認識一位當地人。請先用韓語禮貌地向對方打招呼。',
+  'say-again': '您沒聽清楚對方的話。請用韓語回應。',
+  'say-slowly': '對方說得太快，您跟不上。請用韓語回應。',
+};
+
+export function originalScript(dialogueId: string): SimulationScript | undefined {
+  const dialogue = course.dialogues.find((item) => item.id === dialogueId);
+  if (!dialogue) return undefined;
+  const id = `${simulationLessonId(dialogueId)}-original`;
+  return {
+    id,
+    dialogueId,
+    variation: false,
+    turns: buildTurns(id, dialogue.sentenceIds, prompts),
+  };
+}
+
+const variations: Record<string, string[][]> = {
+  'greetings-dialogue-1': [
+    ['hello', 'partner-too-fast', 'say-slowly', 'partner-offer-repeat', 'say-again', 'partner-understood'],
+    ['hello', 'partner-heard-me', 'say-again', 'partner-speaking-fast', 'say-slowly', 'partner-okay'],
+  ],
+};
+
+export function simulationScripts(dialogueId: string): SimulationScript[] {
+  const original = originalScript(dialogueId);
+  if (!original) return [];
+  return [
+    original,
+    ...(variations[dialogueId] ?? []).map((sentenceIds, index): SimulationScript => {
+      const id = `${simulationLessonId(dialogueId)}-variation-${index + 1}`;
+      return {
+        id,
+        dialogueId,
+        variation: true,
+        turns: buildTurns(id, sentenceIds, prompts, true),
+      };
+    }),
+  ];
+}
+
+export function getSimulationTurn(turnId: string | undefined): SimulationTurn | undefined {
+  if (!turnId) return undefined;
+  for (const dialogue of course.dialogues) {
+    for (const script of simulationScripts(dialogue.id)) {
+      const turn = script.turns.find((item) => item.id === turnId);
+      if (turn) return turn;
+    }
+  }
+  return undefined;
+}
+
+export function getSimulationLesson(id: string): Lesson | undefined {
+  if (!id.startsWith(SIMULATION_PREFIX)) return undefined;
+  const dialogueId = id.slice(SIMULATION_PREFIX.length);
+  const dialogue = course.dialogues.find((item) => item.id === dialogueId);
+  const lesson = course.lessons.find((item) => item.dialogueIds.includes(dialogueId));
+  if (!dialogue || !lesson) return undefined;
+  const exercises: Exercise[] = simulationScripts(dialogueId).flatMap((script) =>
+    script.turns.map((turn) => ({
+      id: turn.id,
+      sentenceId: turn.learnerId ?? turn.partnerIds[0],
+      type: turn.learnerId ? 'speaking' : 'listening',
+      goal: turn.learnerId ? '輪到您回應' : '對方的最後回應',
+      prompt: turn.prompt,
+    })),
+  );
+  return {
+    id,
+    scenarioId: lesson.scenarioId,
+    title: `對話模擬 · ${dialogue.title}`,
+    description: dialogue.context,
+    dialogueIds: [dialogueId],
+    exercises,
+  };
+}
+
+export function validateSimulations(): void {
+  for (const dialogueId of Object.keys(variations)) {
+    if (!course.dialogues.some((dialogue) => dialogue.id === dialogueId)) {
+      throw new Error(`對話模擬參照不存在的對話：${dialogueId}`);
+    }
+  }
+  const ids = new Set<string>();
+  for (const dialogue of course.dialogues) {
+    for (const script of simulationScripts(dialogue.id)) {
+      for (const turn of script.turns) {
+        if (ids.has(turn.id)) throw new Error(`對話模擬回合識別碼重複：${turn.id}`);
+        ids.add(turn.id);
+      }
+    }
+  }
+}

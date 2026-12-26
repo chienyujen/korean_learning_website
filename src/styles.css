@@ -722,6 +722,44 @@ progress::-moz-progress-bar {
   margin-top: 14px;
 }
 
+.simulation-entry h3 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.simulation-entry + .simulation-entry {
+  margin-top: 20px;
+}
+
+.simulation-partner .korean {
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+}
+
+.simulation-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.simulation-results li + li {
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+
+.simulation-results p {
+  margin-bottom: 4px;
+}
+
+.simulation-results .korean {
+  font-size: 1.4rem;
+}
+
+.simulation-summary-actions {
+  flex-direction: column-reverse;
+}
+
 .home-actions {
   display: grid;
   gap: 8px;

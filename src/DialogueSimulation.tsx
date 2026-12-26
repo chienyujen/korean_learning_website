@@ -1,0 +1,572 @@
+import { course, getSentence } from './content';
+import {
+  currentExercise,
+  isSilentSubstitute,
+  listeningSpeed,
+  nextExercise,
+  recordAnswer,
+  rolloverSession,
+  simulationUnlocked,
+  silentExerciseType,
+  startSimulation,
+  updateSession,
+  type Attempt,
+  type Progress,
+  type Session,
+  type SpeakingRating,
+  type SpeechSpeed,
+} from './progress';
+import { getSimulationTurn, simulationLessonId, simulationScripts, type SimulationTurn } from './simulation-content';
+import { SpeechControls, useSpeech } from './speech';
+import { Recorder } from './Recorder';
+import { SilentQuestion } from './SilentQuestion';
+import { useEffect, useState } from 'react';
+import { sentenceReviews, timerEnabled } from './review';
+import { ResponseTimer, useResponseTimer } from './ResponseTimer';
+
+type Update = (change: (current: Progress) => Progress) => void;
+
+export function SimulationEntry({
+  progress,
+  update,
+  dialogueIds,
+}: {
+  progress: Progress;
+  update: Update;
+  dialogueIds?: string[];
+}) {
+  const speech = useSpeech();
+  const dialogues = course.dialogues.filter((item) => !dialogueIds || dialogueIds.includes(item.id));
+  if (dialogues.length === 0) return null;
+  return (
+    <section className="card" aria-label="對話模擬">
+      <h2>對話模擬</h2>
+      {dialogues.map((dialogue) => {
+        const id = simulationLessonId(dialogue.id);
+        const unlocked = simulationUnlocked(progress, dialogue.id);
+        const session = progress.activeSessions[id];
+        const active = Boolean(session && session.position < session.queue.length);
+        return (
+          <div className="simulation-entry" key={dialogue.id}>
+            <h3>{dialogue.title}</h3>
+            <p className="muted">
+              {unlocked ? '扮演自己，聆聽對方的韓語並連續回應。' : '完成這段對話的初次學習後，即可解鎖對話模擬。'}
+            </p>
+            <button
+              className="secondary hangul-wide"
+              disabled={!unlocked}
+              onClick={() => {
+                if (!simulationUnlocked(progress, dialogue.id)) return;
+                speech.stop();
+                let latest = progress;
+                update((current) => {
+                  latest = startSimulation(current, dialogue.id);
+                  return latest;
+                });
+                playTurn(latest, id, speech, update);
+                window.location.hash = `#/lesson/${id}`;
+              }}
+            >
+              {active ? '繼續對話模擬' : session ? '再做一次對話模擬' : '開始對話模擬'}
+            </button>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+type Speech = ReturnType<typeof useSpeech>;
+
+const ratingLabels: Record<SpeakingRating, string> = {
+  fluent: '順利說出',
+  hesitant: '猶豫後說出',
+  unable: '說不出來',
+};
+
+export function partnerText(ids: string[]): string {
+  return ids.map((id) => getSentence(id).korean).join(' ');
+}
+
+function playTurn(
+  progress: Progress,
+  lessonId: string,
+  speech: Speech,
+  update: Update,
+  requestedSpeed?: SpeechSpeed,
+  force = false,
+) {
+  const session = progress.activeSessions[lessonId];
+  const turn = getSimulationTurn(session?.queue[session.position]);
+  if (!session?.simulation || !turn || turn.partnerIds.length === 0 || speech.silent) return;
+  if (!force && session.simulation.partnerFinished) return;
+  const sessionId = session.id;
+  const position = session.position;
+
+  function change(values: { partnerPlayed?: boolean; partnerFinished?: boolean }) {
+    update((current) => {
+      const active = current.activeSessions[lessonId];
+      if (!active?.simulation || active.id !== sessionId || active.position !== position) return current;
+      return updateSession(current, lessonId, {
+        simulation: { ...active.simulation, ...values },
+      });
+    });
+  }
+
+  const speed = requestedSpeed ?? listeningSpeed(progress, turn.partnerIds[0]);
+  const started = speech.speak(partnerText(turn.partnerIds), speed, false, () => {
+    change({ partnerFinished: true });
+  });
+  if (started) change({ partnerPlayed: true });
+}
+
+export function DialogueSimulation({
+  progress,
+  session,
+  update,
+  onHome,
+}: {
+  progress: Progress;
+  session: Session;
+  update: Update;
+  onHome: () => void;
+}) {
+  const dialogueId = session.lessonId.slice('simulation-'.length);
+  const dialogue = course.dialogues.find((item) => item.id === dialogueId);
+  if (!dialogue || !simulationUnlocked(progress, dialogueId)) {
+    return (
+      <>
+        <main>
+          <h1>對話模擬尚未解鎖</h1>
+          <p>完成這段對話的初次學習後，即可解鎖對話模擬。</p>
+        </main>
+        <footer className="actions"><button className="primary" onClick={onHome}>回到首頁</button></footer>
+      </>
+    );
+  }
+  const turn = getSimulationTurn(session.queue[session.position]);
+  if (!turn) {
+    return <SimulationSummary progress={progress} session={session} update={update} onHome={onHome} />;
+  }
+  return <SimulationTurnView progress={progress} session={session} turn={turn} update={update} />;
+}
+
+function SimulationTurnView({
+  progress,
+  session,
+  turn,
+  update,
+}: {
+  progress: Progress;
+  session: Session;
+  turn: SimulationTurn;
+  update: Update;
+}) {
+  const speech = useSpeech();
+  const lessonId = session.lessonId;
+  const simulation = session.simulation!;
+  const script = simulationScripts(lessonId.slice('simulation-'.length))
+    .find((item) => item.id === simulation.scriptId);
+  const dialogue = course.dialogues.find((item) => item.id === script?.dialogueId);
+  const exercise = currentExercise(session)!;
+  const learner = turn.learnerId ? getSentence(turn.learnerId) : undefined;
+  const partners = turn.partnerIds.map(getSentence);
+  const silent = isSilentSubstitute(progress, session);
+  const attempt = progress.attempts.find((item) => item.id === session.lastAttemptId);
+  const learnerTurns = script?.turns.filter((item) => item.learnerId) ?? [];
+  const turnIndex = learnerTurns.findIndex((item) => item.id === turn.id);
+  const needsAudio = partners.length > 0 && !silent && !simulation.partnerPlayed;
+  const isLast = session.position >= session.queue.length - 1;
+  const timed = Boolean(learner) && !silent && timerEnabled(progress, exercise) &&
+    session.stage === 'question' && (!session.answerRevealed || Boolean(session.timing));
+  const timer = useResponseTimer({
+    enabled: timed,
+    active: timed && !session.answerRevealed,
+    requiresAudio: partners.length > 0,
+    audioReady: Boolean(simulation.partnerFinished),
+    initial: session.timing,
+    resetKey: 0,
+    persist: (timing) => {
+      update((current) => {
+        const active = current.activeSessions[lessonId];
+        if (!active || active.id !== session.id || active.position !== session.position ||
+            active.stage !== 'question') return current;
+        return updateSession(current, lessonId, { timing });
+      });
+    },
+  });
+
+  const [selected, setSelected] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (learner && silent && session.stage === 'question' && !session.silentExposed) {
+      update((current) => updateSession(current, lessonId, { silentExposed: true }));
+    }
+    // The update callback writes through the latest progress reference.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [silent, session.stage, session.silentExposed, lessonId]);
+
+  function submitSilent(answer: string, correct: boolean) {
+    update((current) => recordAnswer(rolloverSession(current, lessonId, true), lessonId, answer, correct));
+  }
+
+  function play(speed?: SpeechSpeed) {
+    playTurn(progress, lessonId, speech, update, speed, true);
+  }
+
+  function hint(value: 'romanization' | 'start') {
+    update((current) => updateSession(current, lessonId, {
+      usedHint: true,
+      speakingHints: [...new Set([...(current.activeSessions[lessonId].speakingHints ?? []), value])],
+    }));
+  }
+
+  function revealAnswer() {
+    if (!learner || needsAudio) return;
+    const timing = timed ? timer.stop() : undefined;
+    update((current) => {
+      const base = rolloverSession(current, lessonId, true);
+      return updateSession(base, lessonId, { answerRevealed: true, ...(timing ? { timing } : {}) });
+    });
+    speech.speak(learner.korean);
+  }
+
+  function rate(rating: SpeakingRating) {
+    update((current) => recordAnswer(
+      rolloverSession(current, lessonId, true),
+      lessonId,
+      ratingLabels[rating],
+      rating === 'fluent',
+      rating,
+    ));
+  }
+
+  function advance() {
+    speech.stop();
+    let latest = progress;
+    update((current) => {
+      latest = rolloverSession(nextExercise(current, lessonId), lessonId);
+      return latest;
+    });
+    playTurn(latest, lessonId, speech, update);
+    window.scrollTo(0, 0);
+  }
+
+  return (
+    <>
+      <main>
+        <div className="progress-row">
+          <span>對話模擬 · {dialogue?.title}</span>
+          <span>
+            {session.retry ? '再練一次' : learner ? `第 ${turnIndex + 1} / ${learnerTurns.length} 回合` : '對話結尾'}
+          </span>
+        </div>
+        <progress max={session.queue.length} value={session.position} aria-label="對話模擬進度" />
+        {script?.variation && <p className="eyebrow">變化對話 · 留意對方這次的回應</p>}
+        {session.carriedOver && session.position === 0 && (
+          <p className="notice">先前完成的作答已保留，今天從剩下的回合繼續。</p>
+        )}
+
+        {timed && (
+          <ResponseTimer
+            elapsedMs={session.answerRevealed && session.timing ? session.timing.elapsedMs : timer.elapsedMs}
+            stopped={Boolean(session.answerRevealed)}
+            waitingForAudio={timer.waitingForAudio}
+          />
+        )}
+
+        {partners.length > 0 && (
+          <section className="card speaking-prompt simulation-partner" aria-label="對方的回應">
+            <p className="speaker">當地人</p>
+            {(silent || simulation.partnerHint || session.stage === 'feedback' || session.answerRevealed) &&
+              partners.map((partner) => (
+                <div key={partner.id}>
+                  <p className="korean" lang="ko">{partner.korean}</p>
+                  {(simulation.partnerHint || session.stage === 'feedback' || session.answerRevealed) &&
+                    <p>{partner.chinese}</p>}
+                </div>
+              ))}
+            {!speech.silent && (
+              <div className="listening-controls">
+                {!simulation.partnerPlayed ? (
+                  <button className="primary" disabled={!speech.available} onClick={() => play()}>
+                    播放對方的韓語
+                  </button>
+                ) : (
+                  <>
+                    <button className="secondary" disabled={!speech.available} onClick={() => play('slow')}>
+                      慢速朗讀
+                    </button>
+                    <button className="secondary" disabled={!speech.available} onClick={() => play('normal')}>
+                      正常朗讀
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {learner && !silent && session.stage === 'question' && !session.answerRevealed && !simulation.partnerHint && (
+              <div className="hint-area">
+                <button className="secondary" onClick={() => update((current) => {
+                  const active = current.activeSessions[lessonId];
+                  if (!active.simulation) return current;
+                  return updateSession(current, lessonId, {
+                    usedHint: true,
+                    simulation: { ...active.simulation, partnerHint: true },
+                  });
+                })}>查看對方的話</button>
+              </div>
+            )}
+            {!speech.silent && !speech.available && (
+              <p className="notice">
+                目前無法使用韓語語音。請在 iPhone 的「設定」中檢查輔助使用的語音內容，確認已下載韓語語音，並重新開啟網站。您仍可繼續閱讀與練習。
+              </p>
+            )}
+            {speech.error && <p className="notice" role="status">{speech.error}</p>}
+            {!speech.silent && !silent && (!speech.available || speech.error) && (
+              <div className="listening-controls fallback-action">
+                <button className="secondary" onClick={() => {
+                  speech.stop();
+                  setSelected([]);
+                  update((current) => updateSession(current, lessonId, {
+                    nonAudioFallback: true,
+                    silentExposed: true,
+                  }));
+                }}>改做不需語音的練習</button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {!learner && (
+          <section>
+            <h1>對方的最後回應</h1>
+            <p className="lead">{silent ? '請閱讀對方最後的回應。' : '請聆聽對方最後的回應。'}</p>
+          </section>
+        )}
+
+        {learner && session.stage === 'question' && silent && (
+          <>
+            <p className="lead">{turn.prompt.replace('請聆聽對方的韓語', '請閱讀對方的韓語')}</p>
+            <SilentQuestion
+              exercise={exercise}
+              sentence={learner}
+              session={session}
+              selected={selected}
+              onSelect={setSelected}
+              onAnswer={submitSilent}
+              onHint={() => update((current) => updateSession(current, lessonId, { usedHint: true }))}
+            />
+          </>
+        )}
+
+        {learner && session.stage === 'question' && !silent && session.silentExposed && (
+          <p className="notice">剛才已看過靜音練習的內容，這次作答會記錄為需要再練習。</p>
+        )}
+
+        {learner && session.stage === 'question' && !silent && (
+          <section>
+            <p className="eyebrow">{session.retry ? '口說回想 · 再練一次' : '口說回想'}</p>
+            <h1>輪到您回應</h1>
+            <p className="lead">{turn.prompt}</p>
+            {session.answerRevealed ? (
+              <>
+                <div className="card demonstration">
+                  <p className="eyebrow">正確答案</p>
+                  <p className="korean large" lang="ko">{learner.korean}</p>
+                  {session.speakingHints?.includes('romanization') && <p className="romanization">{learner.romanization}</p>}
+                  <p className="translation">{learner.chinese}</p>
+                </div>
+                <SpeechControls text={learner.korean} />
+                <p className="muted">對照答案與標準朗讀，評估您剛才的口說表現。</p>
+                {session.usedHint && <p className="notice">已使用提示，這次作答會記錄為需要再練習。</p>}
+              </>
+            ) : (
+              <>
+                <div className="card speaking-prompt">
+                  <p>請先用韓語說出這句話，說完後再顯示答案。</p>
+                </div>
+                <div className="hint-area">
+                  {session.speakingHints?.includes('romanization') && (
+                    <p className="romanization" lang="ko-Latn">{learner.romanization}</p>
+                  )}
+                  {session.speakingHints?.includes('start') && (
+                    <p>開頭提示：<span className="speaking-hint" lang="ko">{learner.words[0].korean}</span></p>
+                  )}
+                  {session.usedHint && <p className="muted">已使用提示，這次作答會記錄為需要再練習。</p>}
+                  <div className="speaking-hints">
+                    {!session.speakingHints?.includes('romanization') && (
+                      <button className="secondary" onClick={() => hint('romanization')}>查看羅馬拼音</button>
+                    )}
+                    {!session.speakingHints?.includes('start') && (
+                      <button className="secondary" onClick={() => hint('start')}>查看開頭提示</button>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {learner && session.stage === 'feedback' && attempt && (
+          <section className={`feedback ${attempt.correct ? 'correct' : 'incorrect'}`} aria-label="作答回饋" aria-live="polite">
+            <h1>
+              {attempt.speakingRating
+                ? ratingLabels[attempt.speakingRating]
+                : attempt.correct ? '答對了' : '再看一次正確答案'}
+            </h1>
+            <div className="card demonstration">
+              <p className="eyebrow">正確答案</p>
+              <p className="korean large" lang="ko">{learner.korean}</p>
+              <p className="translation">{learner.chinese}</p>
+            </div>
+            <p>{learner.feedback}</p>
+            <SpeechControls text={learner.korean} />
+            {attempt.silent && (
+              <p className="notice">這次靜音作答不計入口說或聽力成功紀錄。恢復聲音後可以補做延後的練習。</p>
+            )}
+            {attempt.usedHint && <p className="notice">這次作答使用了提示，這句話需要再練習。</p>}
+            {attempt.timedOut && (
+              <p className="notice">這次回應超過 15 秒，已保留原有進度，並安排較早複習。</p>
+            )}
+            {attempt.needsPractice && !attempt.usedHint && !attempt.timedOut && (
+              <p className="notice">這句話需要再練習。</p>
+            )}
+            {!attempt.correct && attempt.speakingRating !== 'hesitant' && !attempt.retry && (
+              <p>這句話會在這段對話結束後再次出現。</p>
+            )}
+            {attempt.retry && <p className="muted">這次重練用於加強記憶。</p>}
+            {sentenceReviews(progress)[attempt.itemId] && (
+              <p className="muted">下一次複習：{sentenceReviews(progress)[attempt.itemId].reviewDate}</p>
+            )}
+          </section>
+        )}
+        {learner && !silent && exercise.type === 'speaking' && (
+          <Recorder stage={session.stage === 'question' && session.answerRevealed ? 'revealed' : session.stage} />
+        )}
+      </main>
+      <footer className="actions">
+        {!learner && (
+          <button className="primary" disabled={needsAudio} onClick={advance}>
+            {isLast ? '完成對話模擬' : '繼續重練'}
+          </button>
+        )}
+        {learner && session.stage === 'question' && silent && silentExerciseType(exercise) === 'ordering' && (
+          <button
+            className="primary"
+            disabled={selected.length !== learner.words.length}
+            onClick={() => {
+              const answer = selected.map((index) => learner.words[index].korean).join(' ');
+              const expected = learner.words.map((word) => word.korean).join(' ');
+              submitSilent(answer, answer === expected);
+            }}
+          >
+            確認答案
+          </button>
+        )}
+        {learner && session.stage === 'question' && !silent && (
+          session.answerRevealed ? (
+            <div className="rating-actions" role="group" aria-label="口說自評">
+              {(Object.keys(ratingLabels) as SpeakingRating[]).map((rating) => (
+                <button className="secondary" key={rating} onClick={() => rate(rating)}>
+                  {ratingLabels[rating]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button className="primary" disabled={needsAudio} onClick={revealAnswer}>顯示答案</button>
+          )
+        )}
+        {learner && session.stage === 'feedback' && (
+          <button className="primary" onClick={advance}>{isLast ? '完成對話模擬' : '下一回合'}</button>
+        )}
+      </footer>
+    </>
+  );
+}
+
+function resultLabel(attempt: Attempt): string {
+  const reasons: string[] = [];
+  if (attempt.speakingRating) reasons.push(ratingLabels[attempt.speakingRating]);
+  else if (attempt.silent) reasons.push(attempt.correct ? '靜音模式答對' : '靜音模式答錯');
+  if (attempt.usedHint) reasons.push('使用了提示');
+  if (attempt.timedOut) reasons.push('超過 15 秒');
+  return reasons.join(' · ');
+}
+
+function SimulationSummary({
+  progress,
+  session,
+  update,
+  onHome,
+}: {
+  progress: Progress;
+  session: Session;
+  update: Update;
+  onHome: () => void;
+}) {
+  const speech = useSpeech();
+  const dialogueId = session.lessonId.slice('simulation-'.length);
+  const dialogue = course.dialogues.find((item) => item.id === dialogueId);
+  const script = simulationScripts(dialogueId).find((item) => item.id === session.simulation?.scriptId);
+  const attempts = (session.simulation?.attemptIds ?? [])
+    .map((id) => progress.attempts.find((attempt) => attempt.id === id))
+    .filter((attempt): attempt is Attempt => Boolean(attempt));
+  const turns = (script?.turns ?? []).filter((turn) => turn.learnerId);
+  const results = turns.flatMap((turn, index) => {
+    const attempt = attempts.find((item) => item.exerciseId === turn.id && !item.retry);
+    return attempt ? [{ turn, index, attempt }] : [];
+  });
+  const fluent = results.filter(({ attempt }) => !attempt.silent && !attempt.needsPractice);
+  const silent = results.filter(({ attempt }) => attempt.silent && !attempt.needsPractice);
+  const practice = results.filter(({ attempt }) => attempt.needsPractice);
+
+  function group(title: string, items: typeof results, empty: string) {
+    return (
+      <section className="card" aria-label={title}>
+        <h2>{title}</h2>
+        {items.length === 0 ? <p className="muted">{empty}</p> : (
+          <ul className="simulation-results">
+            {items.map(({ turn, index, attempt }) => {
+              const sentence = getSentence(turn.learnerId!);
+              return (
+                <li key={turn.id}>
+                  <p className="speaker">第 {index + 1} 回合</p>
+                  <p className="korean" lang="ko">{sentence.korean}</p>
+                  <p>{sentence.chinese}</p>
+                  <p className="muted small">{resultLabel(attempt)}</p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <main>
+        <p className="eyebrow">對話模擬 · {dialogue?.title}</p>
+        <h1>對話模擬完成</h1>
+        <p className="lead">每個回合的結果都已加入您的學習進度。</p>
+        {group('順利的回合', fluent, '這次沒有順利完成的口說回合。')}
+        {silent.length > 0 && group('靜音模式答對的回合', silent, '')}
+        {group('需要再練習的回合', practice, '這次沒有需要再練習的回合。')}
+      </main>
+      <footer className="actions simulation-summary-actions">
+        <button className="secondary" onClick={() => {
+          speech.stop();
+          let latest = progress;
+          update((current) => {
+            latest = startSimulation(current, dialogueId);
+            return latest;
+          });
+          playTurn(latest, session.lessonId, speech, update);
+          window.scrollTo(0, 0);
+        }}>再做一次對話模擬</button>
+        <button className="primary" onClick={onHome}>回到首頁</button>
+      </footer>
+    </>
+  );
+}
+

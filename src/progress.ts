@@ -2,6 +2,7 @@ import { course, getSentence, listeningLessons, type Exercise, type Lesson } fro
 import type { HangulProgress } from './hangul-progress';
 import { hangulLessons } from './hangul-content';
 import { dueReviews, RESPONSE_LIMIT_MS, reviewExercise, sentenceReviews } from './review';
+import { getSimulationLesson, simulationLessonId, simulationScripts } from './simulation-content';
 
 export type SpeechSpeed = 'slow' | 'normal';
 
@@ -56,6 +57,13 @@ export interface Session {
     elapsedMs: number;
     newSentenceIds: string[];
   };
+  simulation?: {
+    scriptId: string;
+    attemptIds: string[];
+    partnerPlayed?: boolean;
+    partnerFinished?: boolean;
+    partnerHint?: boolean;
+  };
 }
 
 export interface ItemProgress {
@@ -90,6 +98,7 @@ export interface Progress {
   reviewSchedule?: Record<string, string>;
   completedLessonIds: string[];
   activeSessions: Record<string, Session>;
+  completedSimulations?: Record<string, number>;
 }
 
 const STORAGE_KEY = 'korean-learning-progress';
@@ -161,6 +170,8 @@ export function isAudioExercise(exercise: Exercise | undefined): boolean {
 }
 
 export function getLesson(id: string): Lesson | undefined {
+  const simulation = getSimulationLesson(id);
+  if (simulation) return simulation;
   if (id === DEFERRED_LESSON_ID) {
     return {
       id,
@@ -209,6 +220,16 @@ export function getLesson(id: string): Lesson | undefined {
 export function isSilentSubstitute(progress: Progress, session: Session): boolean {
   return isAudioExercise(currentExercise(session)) &&
     Boolean(progress.settings.silentMode || session.nonAudioFallback);
+}
+
+function resetSimulationTurn(session: Session): Partial<Session> {
+  if (!session.simulation) return {};
+  return {
+    simulation: {
+      scriptId: session.simulation.scriptId,
+      attemptIds: session.simulation.attemptIds,
+    },
+  };
 }
 
 export function silentExerciseType(exercise: Exercise): 'choice' | 'ordering' {
@@ -295,7 +316,7 @@ function stageFor(progress: Progress, lesson: Lesson, exerciseId: string | undef
     return progress.hangul?.items[id]?.introduced ? 'question' : 'demo';
   }
   const exercise = lesson.exercises.find((item) => item.id === exerciseId);
-  if (!exercise || exercise.type === 'listening') return 'question';
+  if (!exercise || exercise.type === 'listening' || getSimulationLesson(lesson.id)) return 'question';
   return progress.introducedSentenceIds.includes(exercise.sentenceId) ? 'question' : 'demo';
 }
 
@@ -356,6 +377,7 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
     position = session.queue.length;
   }
   let next = updateSession(progress, lessonId, {
+    ...resetSimulationTurn(session),
     position,
     stage: stageFor(progress, lesson, session.queue[position]),
     usedHint: false,
@@ -368,7 +390,17 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
     ...(session.nonAudioFallback !== undefined ? { nonAudioFallback: false } : {}),
     ...(session.silentExposed !== undefined ? { silentExposed: false } : {}),
   });
-  if (position >= session.queue.length && lessonId !== REVIEW_LESSON_ID && lessonId !== FAVORITES_LESSON_ID && !isDailyLesson(lessonId)) {
+  if (position >= session.queue.length && session.simulation) {
+    const dialogueId = lesson.dialogueIds[0];
+    next = {
+      ...next,
+      completedSimulations: {
+        ...next.completedSimulations,
+        [dialogueId]: (next.completedSimulations?.[dialogueId] ?? 0) + 1,
+      },
+    };
+  }
+  if (position >= session.queue.length && lessonId !== REVIEW_LESSON_ID && lessonId !== FAVORITES_LESSON_ID && !session.simulation && !isDailyLesson(lessonId)) {
     next = {
       ...next,
       completedLessonIds: [...new Set([...next.completedLessonIds, lessonId])],
@@ -477,7 +509,14 @@ export function rolloverSession(progress: Progress, lessonId: string, preserveCu
   const start = session.position + (isAnswered(session) ? 1 : 0);
   const remaining = session.queue.slice(start);
   if (remaining.length === 0) return nextExercise(progress, lessonId);
-  const next = startSession(progress, lesson, remaining, true, session.deferredRetryQueue?.slice(start));
+  let next = startSession(progress, lesson, remaining, true, session.deferredRetryQueue?.slice(start));
+  if (session.simulation) {
+    next = updateSession(next, lessonId, {
+      simulation: isAnswered(session)
+        ? { scriptId: session.simulation.scriptId, attemptIds: session.simulation.attemptIds }
+        : session.simulation,
+    });
+  }
   if (!isAnswered(session) && (session.usedHint || session.answerRevealed || session.nonAudioFallback || session.silentExposed || session.timing)) {
     return updateSession(next, lessonId, {
       ...(session.timing ? { timing: session.timing } : {}),
@@ -523,7 +562,8 @@ export function recordAnswer(
   let deferredRetryQueue = session.deferredRetryQueue;
   if (!correct && speakingRating !== 'hesitant' && !session.retry) {
     const flags = session.queue.map((_, index) => session.deferredRetryQueue?.[index] ?? false);
-    const index = Math.min(session.position + 3, queue.length);
+    // Keep the original dialogue continuous and retry failed turns after it ends.
+    const index = session.simulation ? queue.length : Math.min(session.position + 3, queue.length);
     queue.splice(index, 0, exercise.id);
     flags.splice(index, 0, true);
     deferredRetryQueue = flags;
@@ -572,20 +612,24 @@ export function recordAnswer(
   if (isAudioExercise(exercise)) {
     const immediateRetry = session.retry && !session.deferredRetryPending;
     const previousAttempt = progress.attempts.find((item) => item.id === session.lastAttemptId);
+    const deferredExercise = session.simulation
+      ? [...course.lessons, ...listeningLessons].flatMap((lesson) => lesson.exercises)
+          .find((item) => item.type === exercise.type && item.sentenceId === exercise.sentenceId) ?? exercise
+      : exercise;
     if (silent) {
       if (!immediateRetry || previousAttempt?.silent) {
         const existing = deferredExercises ?? [];
-        if (!existing.some((item) => item.exerciseId === exercise.id)) {
+        if (!existing.some((item) => item.exerciseId === deferredExercise.id)) {
           const originalLesson = [...course.lessons, ...listeningLessons]
-            .find((lesson) => lesson.exercises.some((item) => item.id === exercise.id));
+            .find((lesson) => lesson.exercises.some((item) => item.id === deferredExercise.id));
           deferredExercises = [
             ...existing,
-            { lessonId: originalLesson?.id ?? lessonId, exerciseId: exercise.id },
+            { lessonId: originalLesson?.id ?? lessonId, exerciseId: deferredExercise.id },
           ];
         }
       }
     } else if (deferredExercises) {
-      deferredExercises = deferredExercises.filter((item) => item.exerciseId !== exercise.id);
+      deferredExercises = deferredExercises.filter((item) => item.exerciseId !== deferredExercise.id);
     }
   }
   const next: Progress = {
@@ -609,11 +653,42 @@ export function recordAnswer(
   );
   return updateSession({ ...next, reviewSchedule }, lessonId, {
     ...(daily ? { daily } : {}),
+    ...(session.simulation ? {
+      simulation: {
+        ...session.simulation,
+        attemptIds: [...session.simulation.attemptIds, attempt.id],
+      },
+    } : {}),
     stage: 'feedback',
     lastAttemptId: attempt.id,
     deferredRetryPending: false,
     queue,
     ...(deferredRetryQueue ? { deferredRetryQueue } : {}),
+  });
+}
+
+export function simulationUnlocked(progress: Progress, dialogueId: string): boolean {
+  return course.lessons.some((lesson) =>
+    lesson.dialogueIds.includes(dialogueId) && progress.completedLessonIds.includes(lesson.id),
+  );
+}
+
+export function startSimulation(progress: Progress, dialogueId: string): Progress {
+  if (!simulationUnlocked(progress, dialogueId)) return progress;
+  const id = simulationLessonId(dialogueId);
+  const lesson = getLesson(id);
+  const scripts = simulationScripts(dialogueId);
+  if (!lesson || scripts.length === 0) return progress;
+  const rolled = rolloverSession(progress, id);
+  const existing = rolled.activeSessions[id];
+  if (existing && existing.position < existing.queue.length) return rolled;
+  const completed = rolled.completedSimulations?.[dialogueId] ?? 0;
+  const script = completed === 0 || scripts.length === 1
+    ? scripts[0]
+    : scripts[1 + ((completed - 1) % (scripts.length - 1))];
+  return updateSession(startSession(rolled, lesson, script.turns.map((turn) => turn.id)), id, {
+    stage: 'question',
+    simulation: { scriptId: script.id, attemptIds: [] },
   });
 }
 
