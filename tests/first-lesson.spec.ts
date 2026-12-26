@@ -73,7 +73,14 @@ test('學習者完成選擇題與詞語排序，並閱讀完整問候對話', as
   }
   await page.getByRole('button', { name: '確認答案' }).click();
   await expect(feedback).toContainText('使用了提示');
-  await page.getByRole('button', { name: '完成課程' }).click();
+  await page.getByRole('button', { name: '下一題' }).click();
+
+  for (let index = 0; index < 3; index++) {
+    await expect(page.getByText('口說回想', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '顯示答案' }).click();
+    await page.getByRole('button', { name: '順利說出' }).click();
+    await page.getByRole('button', { name: index === 2 ? '完成課程' : '下一題' }).click();
+  }
 
   await expect(page.getByRole('heading', { name: '課程完成' })).toBeVisible();
   const dialogue = page.getByRole('region', { name: '初次見面' });

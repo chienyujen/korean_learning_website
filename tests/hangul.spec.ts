@@ -290,7 +290,7 @@ test('韓文練習保存提示與中斷進度，並保留既有旅遊課程進�
   await page.getByRole('button', { name: '返回首頁' }).click();
   await expect(page.getByText('累積作答紀錄：1 次')).toBeVisible();
   await page.getByRole('button', { name: '繼續練習' }).click();
-  await expect(page.getByText('第 2 / 5 題')).toBeVisible();
+  await expect(page.getByText('第 2 / 8 題')).toBeVisible();
 
   await page.clock.setSystemTime(new Date('2026-12-28T10:00:00+08:00'));
   await page.goto('./#/hangul');

@@ -25,7 +25,7 @@ export interface Dialogue {
 export interface Exercise {
   id: string;
   sentenceId: string;
-  type: 'choice' | 'ordering';
+  type: 'choice' | 'ordering' | 'speaking';
   goal: string;
   prompt: string;
   optionIds?: string[];
@@ -97,6 +97,12 @@ const sentences: Sentence[] = [
 
 const coreIds = ['hello', 'say-again', 'say-slowly'];
 
+const speakingPrompts: Record<string, string> = {
+  hello: '在首爾的飯店大廳，您第一次見到工作人員。請用韓語禮貌地向對方打招呼。',
+  'say-again': '您沒聽清楚工作人員的回答。請用韓語禮貌地請對方再說一次。',
+  'say-slowly': '工作人員說得太快，您跟不上。請用韓語禮貌地請對方說慢一點。',
+};
+
 export const course: Course = {
   scenarios: [
     {
@@ -158,6 +164,16 @@ export const course: Course = {
               prompt: `點選詞語，組成「${item.chinese.replace('。', '')}」。`,
             };
           }),
+        ...coreIds.map((id): Exercise => {
+          const item = sentences.find((entry) => entry.id === id)!;
+          return {
+            id: `first-greetings-${id}-speaking`,
+            sentenceId: id,
+            type: 'speaking',
+            goal: `說出「${item.chinese.replace('。', '')}」`,
+            prompt: speakingPrompts[id],
+          };
+        }),
       ],
     },
   ],

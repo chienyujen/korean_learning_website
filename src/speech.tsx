@@ -9,6 +9,7 @@ interface SpeechContextValue {
   stop: () => void;
   silent: boolean;
   setSilent: (silent: boolean) => void;
+  onBeforeSpeak: (listener: () => void) => () => void;
 }
 
 const SpeechContext = createContext<SpeechContextValue | null>(null);
@@ -34,6 +35,14 @@ export function useSpeechController(
   const [available, setAvailable] = useState(() => Boolean(findKoreanVoice()));
   const [error, setError] = useState<string | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const [beforeSpeak] = useState(() => new Set<() => void>());
+
+  function onBeforeSpeak(listener: () => void) {
+    beforeSpeak.add(listener);
+    return () => {
+      beforeSpeak.delete(listener);
+    };
+  }
 
   useEffect(() => {
     const synth = window.speechSynthesis;
@@ -56,6 +65,7 @@ export function useSpeechController(
 
   function speak(text: string, requestedSpeed?: SpeechSpeed) {
     if (silent) return;
+    for (const listener of beforeSpeak) listener();
     const voice = findKoreanVoice();
     setAvailable(Boolean(voice));
     setError(null);
@@ -86,11 +96,12 @@ export function useSpeechController(
 
   function setSilent(value: boolean) {
     stop();
+    if (value) for (const listener of beforeSpeak) listener();
     setError(null);
     onSilentChange(value);
   }
 
-  return { available, error, speed, speak, stop, silent, setSilent };
+  return { available, error, speed, speak, stop, silent, setSilent, onBeforeSpeak };
 }
 
 export function SpeechProvider({ value, children }: { value: SpeechContextValue; children: ReactNode }) {
