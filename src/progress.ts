@@ -1,6 +1,6 @@
 import { course, getSentence, listeningLessons, type Exercise, type Lesson } from './content';
 import type { HangulProgress } from './hangul-progress';
-import { dueReviews, RESPONSE_LIMIT_MS, sentenceReviews } from './review';
+import { dueReviews, RESPONSE_LIMIT_MS, reviewExercise, sentenceReviews } from './review';
 
 export type SpeechSpeed = 'slow' | 'normal';
 
@@ -142,6 +142,7 @@ export function saveProgress(progress: Progress): string | null {
 
 export const DEFERRED_LESSON_ID = 'deferred-practice';
 export const REVIEW_LESSON_ID = 'due-review';
+export const FAVORITES_LESSON_ID = 'favorite-practice';
 
 export function isAudioExercise(exercise: Exercise | undefined): boolean {
   return exercise?.type === 'speaking' || exercise?.type === 'listening';
@@ -158,6 +159,16 @@ export function getLesson(id: string): Lesson | undefined {
       exercises: [...course.lessons, ...listeningLessons]
         .flatMap((lesson) => lesson.exercises)
         .filter((exercise) => isAudioExercise(exercise)),
+    };
+  }
+  if (id === FAVORITES_LESSON_ID) {
+    return {
+      id,
+      scenarioId: course.scenarios[0].id,
+      title: '收藏句練習',
+      description: '集中練習您收藏的句子。',
+      dialogueIds: [],
+      exercises: [...course.lessons, ...listeningLessons].flatMap((lesson) => lesson.exercises),
     };
   }
   if (id === REVIEW_LESSON_ID) {
@@ -328,7 +339,7 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
     ...(session.nonAudioFallback !== undefined ? { nonAudioFallback: false } : {}),
     ...(session.silentExposed !== undefined ? { silentExposed: false } : {}),
   });
-  if (position >= session.queue.length && lessonId !== REVIEW_LESSON_ID) {
+  if (position >= session.queue.length && lessonId !== REVIEW_LESSON_ID && lessonId !== FAVORITES_LESSON_ID) {
     next = {
       ...next,
       completedLessonIds: [...new Set([...next.completedLessonIds, lessonId])],
@@ -587,4 +598,86 @@ export function startReviewSession(progress: Progress): Progress {
       timing: undefined,
     } : {}),
   });
+}
+
+function favoriteExercises(progress: Progress): Exercise[] {
+  const result: Exercise[] = [];
+  for (const id of new Set(progress.favorites ?? [])) {
+    const exercise = reviewExercise(id);
+    if (exercise) result.push(exercise);
+  }
+  return result;
+}
+
+function syncFavoriteSession(progress: Progress, includeNew = false): Progress {
+  const session = progress.activeSessions[FAVORITES_LESSON_ID];
+  const lesson = getLesson(FAVORITES_LESSON_ID)!;
+  if (!session || session.position >= session.queue.length) return progress;
+  const favorites = new Set(progress.favorites ?? []);
+  const remaining: string[] = [];
+  const flags: boolean[] = [];
+  for (let index = session.position; index < session.queue.length; index++) {
+    const id = session.queue[index];
+    const exercise = lesson.exercises.find((item) => item.id === id);
+    const keepAnswered = index === session.position && isAnswered(session);
+    if (keepAnswered || (exercise && favorites.has(exercise.sentenceId))) {
+      remaining.push(id);
+      flags.push(session.deferredRetryQueue?.[index] ?? false);
+    }
+  }
+  const previous = session.queue.slice(0, session.position);
+  if (includeNew) {
+    const present = new Set([...previous, ...remaining].map((id) =>
+      lesson.exercises.find((exercise) => exercise.id === id)?.sentenceId,
+    ));
+    for (const exercise of favoriteExercises(progress)) {
+      if (!present.has(exercise.sentenceId)) {
+        remaining.push(exercise.id);
+        flags.push(false);
+      }
+    }
+  }
+  const queue = [...previous, ...remaining];
+  const changedCurrent = remaining[0] !== session.queue[session.position];
+  return updateSession(progress, FAVORITES_LESSON_ID, {
+    queue,
+    ...(session.deferredRetryQueue ? {
+      deferredRetryQueue: [
+        ...previous.map((_, index) => session.deferredRetryQueue?.[index] ?? false),
+        ...flags,
+      ],
+    } : {}),
+    ...(changedCurrent ? {
+      stage: stageFor(progress, lesson, remaining[0]),
+      usedHint: false,
+      retry: flags[0] ?? false,
+      deferredRetryPending: flags[0] ?? false,
+      answerRevealed: false,
+      speakingHints: [],
+      lastAttemptId: null,
+      timing: undefined,
+      nonAudioFallback: false,
+      silentExposed: false,
+    } : {}),
+  });
+}
+
+export function toggleFavorite(progress: Progress, sentenceId: string): Progress {
+  const favorites = progress.favorites ?? [];
+  const next = {
+    ...progress,
+    favorites: favorites.includes(sentenceId)
+      ? favorites.filter((id) => id !== sentenceId)
+      : [...favorites, sentenceId],
+  };
+  return favorites.includes(sentenceId) ? syncFavoriteSession(next) : next;
+}
+
+export function startFavoriteSession(progress: Progress): Progress {
+  const queue = favoriteExercises(progress).map((exercise) => exercise.id);
+  if (queue.length === 0) return progress;
+  const next = syncFavoriteSession(rolloverSession(progress, FAVORITES_LESSON_ID), true);
+  const existing = next.activeSessions[FAVORITES_LESSON_ID];
+  if (existing && existing.position < existing.queue.length) return next;
+  return startSession(next, getLesson(FAVORITES_LESSON_ID)!, queue);
 }

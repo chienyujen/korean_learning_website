@@ -7,12 +7,14 @@ import { AssessmentInvitation, AssessmentView, HangulHome, HangulPractice } from
 import { leaveHangul, resumeHangul, rolloverHangul, getHangul } from './hangul-progress';
 import { SpeakingQuestion } from './Speaking';
 import { Recorder } from './Recorder';
+import { FavoriteButton, FavoritesView } from './Favorites';
 import { ResponseTimer, useResponseTimer } from './ResponseTimer';
 import { sentenceReviews, timerEnabled } from './review';
 import { HangulReviewQuestion, hangulReviewId, ReviewHome } from './ReviewPanel';
 import {
   currentExercise,
   DEFERRED_LESSON_ID,
+  FAVORITES_LESSON_ID,
   finishDemo,
   getLesson,
   isAnswered,
@@ -28,6 +30,7 @@ import {
   silentExerciseType,
   REVIEW_LESSON_ID,
   startDeferredSession,
+  startFavoriteSession,
   startReviewSession,
   startSession,
   updateSession,
@@ -70,6 +73,7 @@ export default function App() {
   const [storageError, setStorageError] = useState(initial.error);
   const [route, setRoute] = useState(readRoute);
   const [hangulRoute, setHangulRoute] = useState(readHangulRoute);
+  const [favoritesRoute, setFavoritesRoute] = useState(() => window.location.hash === '#/favorites');
   const speech = useSpeechController(progress.settings.speechSpeed, (speechSpeed) => {
     update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }));
   }, Boolean(progress.settings.silentMode));
@@ -103,6 +107,7 @@ export default function App() {
         }
       }
       setHangulRoute(nextHangulRoute);
+      setFavoritesRoute(window.location.hash === '#/favorites');
       setRoute(currentRoute);
       window.scrollTo(0, 0);
     };
@@ -160,6 +165,17 @@ export default function App() {
   }
 
   function begin(target: Lesson) {
+    if (target.id === FAVORITES_LESSON_ID) {
+      update(startFavoriteSession);
+      const current = progressRef.current.activeSessions[FAVORITES_LESSON_ID];
+      const exercise = current ? currentExercise(current) : undefined;
+      if (current && exercise) {
+        speech.stop();
+        if (current.stage === 'demo') speech.speak(getSentence(exercise.sentenceId).korean);
+        navigate(target.id);
+      }
+      return;
+    }
     if (target.id === REVIEW_LESSON_ID) {
       update(startReviewSession);
       const current = progressRef.current.activeSessions[REVIEW_LESSON_ID];
@@ -208,7 +224,7 @@ export default function App() {
           >
             靜音模式
           </button>
-          {(lesson || hangulRoute) && <button className="text-button" onClick={goHome}>返回首頁</button>}
+          {(lesson || hangulRoute || favoritesRoute) && <button className="text-button" onClick={goHome}>返回首頁</button>}
         </div>
       </header>
       {storageError && <p className="notice" role="alert">{storageError}</p>}
@@ -217,7 +233,13 @@ export default function App() {
           <a className="secondary-link" href="#/hangul">返回韓文課程列表</a>
         </div>
       )}
-      {hangulRoute === 'assessment' ? (
+      {favoritesRoute ? (
+        <FavoritesView
+          progress={progress}
+          update={update}
+          onStart={() => begin(getLesson(FAVORITES_LESSON_ID)!)}
+        />
+      ) : hangulRoute === 'assessment' ? (
         <AssessmentView progress={progress} update={update} onTravel={() => begin(course.lessons[0])} />
       ) : hangulRoute === 'hangul' ? (
         <HangulHome progress={progress} update={update} />
@@ -238,7 +260,7 @@ export default function App() {
         />
       ) : lesson && session ? (
         <LessonView
-          key={`${session.id}-${session.position}`}
+          key={`${session.id}-${session.position}${lesson.id === FAVORITES_LESSON_ID ? `-${session.queue[session.position] ?? ''}` : ''}`}
           lesson={lesson}
           session={session}
           progress={progress}
@@ -270,6 +292,11 @@ function Home({ progress, update, onBegin }: { progress: Progress; update: Updat
           <AssessmentInvitation progress={progress} update={update} />
         )}
         <ReviewHome progress={progress} onStart={() => onBegin(getLesson(REVIEW_LESSON_ID)!)} />
+        <section className="card" aria-label="收藏句">
+          <h2>收藏句</h2>
+          <p>收集難記或想加強的句子，集中練習。</p>
+          <a className="secondary-link" href="#/favorites">查看收藏句</a>
+        </section>
         {course.lessons.map((lesson) => {
           const session = progress.activeSessions[lesson.id];
           const scenario = course.scenarios.find((item) => item.id === lesson.scenarioId);
@@ -412,17 +439,18 @@ function LessonView({
 
   if (!exercise) {
     const isReview = lesson.id === REVIEW_LESSON_ID;
+    const isFavorites = lesson.id === FAVORITES_LESSON_ID;
     const attempts = progress.attempts.filter((attempt) => attempt.lessonId === lesson.id);
     const needs = lesson.exercises
-      .filter((item) => !isReview || session.queue.includes(item.id))
+      .filter((item) => (!isReview && !isFavorites) || session.queue.includes(item.id))
       .map((item) => item.sentenceId)
       .filter((id, index, all) => all.indexOf(id) === index && progress.itemProgress[id]?.needsPractice);
     return (
       <>
         <main>
           <p className="eyebrow">{lesson.title}</p>
-          <h1>{isReview ? '複習完成' : '課程完成'}</h1>
-          <p className="lead">{isReview ? '您已完成這次到期複習，進度已保存。' : '您已完成這堂課的練習。再讀一次完整對話，把句子連起來。'}</p>
+          <h1>{isFavorites ? '收藏句練習完成' : isReview ? '複習完成' : '課程完成'}</h1>
+          <p className="lead">{isFavorites ? '這次收藏句練習已結束，進度已保存。' : isReview ? '您已完成這次到期複習，進度已保存。' : '您已完成這堂課的練習。再讀一次完整對話，把句子連起來。'}</p>
           <section className="card">
             <p>累積作答紀錄：{attempts.length + (isReview ? (progress.hangul?.attempts.filter((item) => item.lessonId === REVIEW_LESSON_ID).length ?? 0) : 0)} 次</p>
             {attempts.some((item) => item.sessionId === session.id && item.type === 'speaking') && (
@@ -443,6 +471,7 @@ function LessonView({
               <p>本次練習沒有需要加強的句子。</p>
             )}
           </section>
+          {isFavorites && <a className="secondary-link" href="#/favorites">返回收藏句</a>}
           <DeferredPractice progress={progress} onBegin={onBegin} />
           {course.lessons.some((item) => item.id === lesson.id) && listeningLessons
             .filter((item) => item.scenarioId === lesson.scenarioId)
@@ -462,7 +491,7 @@ function LessonView({
                 <p className="muted">{dialogue.context}</p>
                 <SpeechControls text={dialogue.sentenceIds.map((id) => getSentence(id).korean).join(' ')} />
                 {dialogue.sentenceIds.map((sentenceId) => (
-                  <DialogueLine key={sentenceId} sentence={getSentence(sentenceId)} />
+                  <DialogueLine key={sentenceId} sentence={getSentence(sentenceId)} progress={progress} update={update} />
                 ))}
               </section>
             );
@@ -551,6 +580,9 @@ function LessonView({
               <p className="korean large" lang="ko">{sentence.korean}</p>
               <p className="romanization">{sentence.romanization}</p>
               <p className="translation">{sentence.chinese}</p>
+              <div className="favorite-action">
+                <FavoriteButton sentence={sentence} progress={progress} update={update} />
+              </div>
             </div>
             <SpeechControls text={sentence.korean} />
             {sentence.words.length > 1 && (
@@ -709,6 +741,9 @@ function LessonView({
               )}
             </div>
             <p>{sentence.feedback}</p>
+            <div className="favorite-action">
+              <FavoriteButton sentence={sentence} progress={progress} update={update} />
+            </div>
             <SpeechControls text={sentence.korean} />
             {attempt.silent && (
               <p className="notice">這次靜音作答不計入口說或聽力成功紀錄。恢復聲音後可以補做延後的練習。</p>
@@ -794,7 +829,7 @@ function LessonView({
             >
               再練一次
             </button>
-            <button className="primary" onClick={advance}>{isLast ? (lesson.id === REVIEW_LESSON_ID ? '完成複習' : '完成課程') : '下一題'}</button>
+            <button className="primary" onClick={advance}>{isLast ? (lesson.id === FAVORITES_LESSON_ID ? '完成收藏句練習' : lesson.id === REVIEW_LESSON_ID ? '完成複習' : '完成課程') : '下一題'}</button>
           </>
         )}
       </footer>
@@ -830,7 +865,7 @@ function feedbackMessage(exercise: Exercise, sentence: Sentence, answer: string,
   return `本題要表達的是「${meaning}」。`;
 }
 
-function DialogueLine({ sentence }: { sentence: Sentence }) {
+function DialogueLine({ sentence, progress, update }: { sentence: Sentence; progress: Progress; update: Update }) {
   const [showRomanization, setShowRomanization] = useState(false);
   return (
     <article className={`dialogue-line ${sentence.speaker}`}>
@@ -842,6 +877,9 @@ function DialogueLine({ sentence }: { sentence: Sentence }) {
         <button className="text-button" onClick={() => setShowRomanization(true)}>查看羅馬拼音</button>
       )}
       <SpeechControls text={sentence.korean} compact />
+      <div className="favorite-action">
+        <FavoriteButton sentence={sentence} progress={progress} update={update} />
+      </div>
     </article>
   );
 }
