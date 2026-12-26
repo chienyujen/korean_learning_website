@@ -1,3 +1,5 @@
+import { savedProgress } from './helpers';
+import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { course, getSentence, listeningLessons, type Exercise } from '../src/content';
 import { hangulItems } from '../src/hangul-content';
@@ -8,18 +10,7 @@ const allExercises = [...course.lessons, ...listeningLessons].flatMap((lesson) =
 const feedback = (page: Page) => page.getByRole('region', { name: '作答回饋' });
 
 function blank(): Progress {
-  return {
-    version: 1,
-    assessment: { status: 'skipped', completedAt: '2026-12-20T01:00:00.000Z' },
-    itemProgress: {},
-    attempts: [],
-    favorites: [],
-    settings: { speechSpeed: 'normal' },
-    studyDates: [],
-    introducedSentenceIds: [],
-    completedLessonIds: [],
-    activeSessions: {},
-  };
+  return savedProgress({ assessment: { status: 'skipped', completedAt: '2026-12-20T01:00:00.000Z' } });
 }
 
 function skipHangul(progress: Progress) {
@@ -123,28 +114,7 @@ function dailySession(
 
 async function setup(page: Page, progress: Progress = blank(), date = '2026-12-27', hash = '#/') {
   await page.clock.install({ time: new Date(`${date}T10:00:00+08:00`) });
-  await page.addInitScript(() => {
-    const spoken: string[] = [];
-    Object.defineProperty(window, '__spoken', { value: spoken });
-    const synth = Object.assign(new EventTarget(), {
-      speaking: false,
-      pending: false,
-      getVoices: () => [{ name: 'Yuna', lang: 'ko-KR' }],
-      cancel: () => {},
-      speak: (utterance: SpeechSynthesisUtterance) => {
-        spoken.push(utterance.text);
-        setTimeout(() => utterance.onend?.(new Event('end') as SpeechSynthesisEvent), 0);
-      },
-    });
-    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-      value: class {
-        text: string;
-        constructor(text: string) { this.text = text; }
-      },
-      configurable: true,
-    });
-  });
+  await mockSpeech(page, { recordAs: '__spoken' });
   await page.goto('./');
   await page.evaluate((value) => localStorage.setItem('korean-learning-progress', JSON.stringify(value)), progress);
   await page.goto(`./${hash}`);

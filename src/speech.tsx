@@ -10,7 +10,6 @@ interface SpeechContextValue {
   speak: (text: string, speed?: SpeechSpeed, rememberSpeed?: boolean, onEnd?: () => void) => boolean;
   stop: () => void;
   onBeforeSpeak: (listener: () => void) => () => void;
-  playing: boolean;
   isPlaying: () => boolean;
   onPlaybackChange: (listener: (playing: boolean) => void) => () => void;
 }
@@ -41,10 +40,7 @@ export function useSpeechController(
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [beforeSpeak] = useState(() => new Set<() => void>());
   const [playbackListeners] = useState(() => new Set<(playing: boolean) => void>());
-  const [playing, setPlaying] = useState(false);
-
   function setPlayback(value: boolean) {
-    setPlaying(value);
     for (const listener of playbackListeners) listener(value);
   }
 
@@ -133,7 +129,7 @@ export function useSpeechController(
 
   return {
     available, error, speed, speak, stop, onBeforeSpeak, silent, silence,
-    playing, isPlaying: () => utteranceRef.current !== null, onPlaybackChange,
+    isPlaying: () => utteranceRef.current !== null, onPlaybackChange,
   };
 }
 

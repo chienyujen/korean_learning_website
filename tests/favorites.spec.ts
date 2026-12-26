@@ -1,3 +1,5 @@
+import { expectNoHorizontalOverflow } from './helpers';
+import { mockSpeech } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test } from '@playwright/test';
 
@@ -181,31 +183,10 @@ test('只練習收藏句，結果更新共用進度與複習安排', async ({ pa
 
 test('收藏句練習支援靜音模式，接續時只練習目前的收藏句', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.addInitScript(() => {
-    const spoken: string[] = [];
-    Object.defineProperty(window, '__spoken', { value: spoken });
-    const synth = Object.assign(new EventTarget(), {
-      speaking: false,
-      pending: false,
-      getVoices: () => [{ name: 'Yuna', lang: 'ko-KR' }],
-      cancel: () => {},
-      speak: (utterance: SpeechSynthesisUtterance) => {
-        spoken.push(utterance.text);
-        setTimeout(() => utterance.onend?.(new Event('end') as SpeechSynthesisEvent), 0);
-      },
-    });
-    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-      value: class {
-        text: string;
-        constructor(text: string) { this.text = text; }
-      },
-      configurable: true,
-    });
-  });
+  await mockSpeech(page, { recordAs: '__spoken' });
   const spoken = () => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
   const checkLayout = async () => {
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await expectNoHorizontalOverflow(page);
   };
 
   await page.goto('./');

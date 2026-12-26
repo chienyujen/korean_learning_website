@@ -1,18 +1,15 @@
 import { course, getSentence, listeningLessons, type Exercise, type Lesson } from './content';
-import type { HangulProgress } from './hangul-progress';
-import { completeLearnedLessons, courseExercises } from './learning';
+import { isHangulLearned, type HangulProgress } from './hangul-progress';
+import { completeLearnedLessons, courseExercises, courseLessons } from './learning';
 import { hangulLessons } from './hangul-content';
 import { dueReviews, RESPONSE_LIMIT_MS, reviewExercise, sentenceReviews } from './review';
-import {
-  getSimulationLesson,
-  getSimulationTurn,
-  partnerListeningExercise,
-  SIMULATION_PREFIX,
-  supplementalListening,
-  simulationLessonId,
-  simulationScripts,
-  type SimulationScript,
-} from './simulation-content';
+import { getSimulationLesson, getSimulationTurn, supplementalListening, simulationLessonId, simulationScripts, type SimulationScript } from './simulation-content';
+import { decodeHangulItem, isSimulationId, simulationDialogueFromLesson } from './practice-ids';
+import { DEFERRED_LESSON_ID, REVIEW_LESSON_ID, EXTRA_LESSON_ID, FAVORITES_LESSON_ID, isDailyLesson } from './practice-ids';
+import { getPracticeMode } from './practice-modes';
+import { queueEntries, resetQuestion, withQueueEntries } from './session-queue';
+import { type SessionBase, type Timing, type DailyItemDetails } from './session-base';
+import { deferredAfterAnswer, deferPartnerListening } from './deferred-progress';
 
 export type SpeechSpeed = 'slow' | 'normal';
 
@@ -42,17 +39,8 @@ export interface Attempt {
   timedOut?: boolean;
 }
 
-export interface Session {
-  id: string;
-  lessonId: string;
-  date: string;
-  queue: string[];
-  position: number;
-  stage: 'demo' | 'question' | 'feedback';
-  usedHint: boolean;
-  retry: boolean;
+export interface Session extends SessionBase {
   lastAttemptId: string | null;
-  carriedOver: boolean;
   includesSpeaking?: boolean;
   answerRevealed?: boolean;
   speakingHints?: SpeakingHint[];
@@ -60,10 +48,10 @@ export interface Session {
   deferredRetryPending?: boolean;
   nonAudioFallback?: boolean;
   silentExposed?: boolean;
-  timing?: { elapsedMs: number; stopped: boolean; audioCompleted?: boolean };
+  timing?: Timing;
   hangulAnswer?: string;
   daily?: {
-    items: Record<string, { kind: 'review' | 'new' | 'simulation'; seconds: number }>;
+    items: Record<string, DailyItemDetails>;
     elapsedMs: number;
     newSentenceIds: string[];
   };
@@ -115,8 +103,6 @@ export interface Progress {
   completedSimulations?: Record<string, number>;
 }
 
-const STORAGE_KEY = 'korean-learning-progress';
-
 export function localDate(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -128,56 +114,16 @@ function uniqueId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function emptyProgress(): Progress {
-  return {
-    version: 1,
-    assessment: null,
-    itemProgress: {},
-    attempts: [],
-    favorites: [],
-    settings: { speechSpeed: 'normal' },
-    studyDates: [],
-    introducedSentenceIds: [],
-    completedLessonIds: [],
-    activeSessions: {},
-  };
-}
+export { emptyProgress, loadProgress, saveProgress } from './progress-storage';
 
-export function loadProgress(): { progress: Progress; error: string | null } {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { progress: emptyProgress(), error: null };
-    const parsed = JSON.parse(raw) as Progress;
-    if (parsed.version !== 1 || !parsed.activeSessions || !Array.isArray(parsed.attempts)) {
-      throw new Error('Invalid progress');
-    }
-    return { progress: parsed, error: null };
-  } catch {
-    return {
-      progress: emptyProgress(),
-      error: '無法讀取瀏覽器中的學習進度。請確認瀏覽器允許網站儲存資料。',
-    };
-  }
-}
-
-export function saveProgress(progress: Progress): string | null {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    return null;
-  } catch {
-    return '無法儲存學習進度。瀏覽器儲存空間可能無法使用或已滿，這次仍可繼續練習。';
-  }
-}
-
-export const DEFERRED_LESSON_ID = 'deferred-practice';
-export const REVIEW_LESSON_ID = 'due-review';
-export const DAILY_LESSON_ID = 'daily-practice';
-export const EXTRA_LESSON_ID = 'daily-extra';
-
-export function isDailyLesson(id: string | undefined): boolean {
-  return id === DAILY_LESSON_ID || id === EXTRA_LESSON_ID;
-}
-export const FAVORITES_LESSON_ID = 'favorite-practice';
+export {
+  DEFERRED_LESSON_ID,
+  REVIEW_LESSON_ID,
+  DAILY_LESSON_ID,
+  EXTRA_LESSON_ID,
+  FAVORITES_LESSON_ID,
+  isDailyLesson,
+} from './practice-ids';
 
 export function isAudioExercise(exercise: Exercise | undefined): boolean {
   return exercise?.type === 'speaking' || exercise?.type === 'listening';
@@ -186,48 +132,19 @@ export function isAudioExercise(exercise: Exercise | undefined): boolean {
 export function getLesson(id: string): Lesson | undefined {
   const simulation = getSimulationLesson(id);
   if (simulation) return simulation;
-  if (id === DEFERRED_LESSON_ID) {
+  const mode = getPracticeMode(id);
+  if (mode) {
+    const exercises = [...courseExercises, ...supplementalListening];
     return {
       id,
       scenarioId: course.scenarios[0].id,
-      title: '補做延後練習',
-      description: '補做先前延後的口說回想與聽力練習。',
+      title: mode.title,
+      description: mode.description,
       dialogueIds: [],
-      exercises: [...courseExercises, ...supplementalListening]
-        .filter((exercise) => isAudioExercise(exercise)),
+      exercises: mode.audioOnly ? exercises.filter((exercise) => isAudioExercise(exercise)) : exercises,
     };
   }
-  if (isDailyLesson(id)) {
-    return {
-      id,
-      scenarioId: course.scenarios[0].id,
-      title: id === DAILY_LESSON_ID ? '每日練習' : '加練',
-      description: '複習已學內容，並學習韓文拼讀與旅遊句子。',
-      dialogueIds: [],
-      exercises: [...courseExercises, ...supplementalListening],
-    };
-  }
-  if (id === FAVORITES_LESSON_ID) {
-    return {
-      id,
-      scenarioId: course.scenarios[0].id,
-      title: '收藏句練習',
-      description: '集中練習您收藏的句子。',
-      dialogueIds: [],
-      exercises: [...courseExercises, ...supplementalListening],
-    };
-  }
-  if (id === REVIEW_LESSON_ID) {
-    return {
-      id,
-      scenarioId: course.scenarios[0].id,
-      title: '間隔複習',
-      description: '複習已學過且到期的句子與韓文項目。',
-      dialogueIds: [],
-      exercises: [...courseExercises, ...supplementalListening],
-    };
-  }
-  return [...course.lessons, ...listeningLessons].find((lesson) => lesson.id === id);
+  return courseLessons.find((lesson) => lesson.id === id);
 }
 
 export function isSilentSubstitute(progress: Progress, session: Session): boolean {
@@ -265,46 +182,19 @@ export function startDeferredSession(progress: Progress): Progress {
 
   // Skip remaining items that were completed elsewhere, preserving answered feedback.
   const current = existing;
+  const entries = queueEntries(current);
   const start = current.position;
-  const remaining: string[] = [];
-  const flags: boolean[] = [];
-  for (let index = start; index < current.queue.length; index++) {
-    const id = current.queue[index];
-    const keepCurrentAnswered = index === start && isAnswered(current);
-    const scheduledRetry = Boolean(current.deferredRetryQueue?.[index]);
-    if (keepCurrentAnswered || scheduledRetry || pending.includes(id)) {
-      remaining.push(id);
-      flags.push(current.deferredRetryQueue?.[index] ?? false);
-    }
-  }
+  const remaining = entries.slice(start).filter((entry, offset) =>
+    (offset === 0 && isAnswered(current)) || entry.retry || pending.includes(entry.id));
   for (const id of pending) {
-    if (!remaining.includes(id)) {
-      remaining.push(id);
-      flags.push(false);
-    }
+    if (!remaining.some((entry) => entry.id === id)) remaining.push({ id, retry: false });
   }
   if (remaining.length === 0) return next;
-  const queue = [...current.queue.slice(0, start), ...remaining];
-  const allFlags = [
-    ...current.queue.slice(0, start).map((_, index) => current.deferredRetryQueue?.[index] ?? false),
-    ...flags,
-  ];
-  const changedCurrent = remaining[0] !== current.queue[start];
+  const changedCurrent = remaining[0].id !== current.queue[start];
   next = updateSession(next, DEFERRED_LESSON_ID, {
-    queue,
-    ...(current.deferredRetryQueue ? { deferredRetryQueue: allFlags } : {}),
+    ...withQueueEntries(current, [...entries.slice(0, start), ...remaining]),
     ...(changedCurrent
-      ? {
-          stage: stageFor(next, lesson, remaining[0]),
-          usedHint: false,
-          retry: flags[0],
-          deferredRetryPending: flags[0],
-          answerRevealed: false,
-          speakingHints: [],
-          lastAttemptId: null,
-          nonAudioFallback: false,
-          silentExposed: false,
-        }
+      ? resetQuestion(stageFor(next, lesson, remaining[0].id), remaining[0].retry)
       : {}),
   });
   return next;
@@ -313,7 +203,7 @@ export function startDeferredSession(progress: Progress): Progress {
 export function currentExercise(session: Session): Exercise | undefined {
   const lesson = getLesson(session.lessonId);
   const id = session.queue[session.position];
-  if (isDailyLesson(session.lessonId) && id?.startsWith(SIMULATION_PREFIX)) {
+  if (isDailyLesson(session.lessonId) && isSimulationId(id)) {
     const script = dailySimulationScript(session, id);
     return script ? getSimulationLesson(simulationLessonId(script.dialogueId))?.exercises
       .find((exercise) => exercise.id === id) : undefined;
@@ -331,7 +221,7 @@ function dailySimulationScript(session: Session, id: string | undefined): Simula
   return undefined;
 }
 
-export function outsideDailySimulation(session: Session, index: number): number {
+export function skipRemainingSimulationTurns(session: Session, index: number): number {
   if (!isDailyLesson(session.lessonId) || index <= 0 || index >= session.queue.length) return index;
   const previous = dailySimulationScript(session, session.queue[index - 1]);
   if (!previous) return index;
@@ -342,7 +232,7 @@ export function outsideDailySimulation(session: Session, index: number): number 
 }
 
 export function simulationDialogueId(session: Session): string {
-  if (!isDailyLesson(session.lessonId)) return session.lessonId.slice(SIMULATION_PREFIX.length);
+  if (!isDailyLesson(session.lessonId)) return simulationDialogueFromLesson(session.lessonId);
   return dailySimulationScript(session, session.queue[session.position])?.dialogueId ?? '';
 }
 
@@ -354,8 +244,9 @@ function withSession(progress: Progress, session: Session): Progress {
 }
 
 function stageFor(progress: Progress, lesson: Lesson, exerciseId: string | undefined): Session['stage'] {
-  if (isDailyLesson(lesson.id) && exerciseId?.startsWith('review-hangul:')) {
-    const id = exerciseId.slice('review-hangul:'.length);
+  const hangulId = decodeHangulItem(exerciseId);
+  if (isDailyLesson(lesson.id) && hangulId !== null) {
+    const id = hangulId;
     return progress.hangul?.items[id]?.introduced ? 'question' : 'demo';
   }
   const exercise = lesson.exercises.find((item) => item.id === exerciseId);
@@ -444,19 +335,17 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
           : nextScript ? { scriptId: nextScript.id, attemptIds: [] } : undefined,
       }
     : resetSimulationTurn(session);
+  const reset = resetQuestion(
+    stageFor(progress, lesson, session.queue[position]),
+    session.deferredRetryQueue?.[position] ?? false,
+  );
+  if (session.nonAudioFallback === undefined) delete reset.nonAudioFallback;
+  if (session.silentExposed === undefined) delete reset.silentExposed;
   let next = updateSession(progress, lessonId, {
     ...simulationChanges,
     position,
-    stage: stageFor(progress, lesson, session.queue[position]),
-    usedHint: false,
-    retry: session.deferredRetryQueue?.[position] ?? false,
-    deferredRetryPending: session.deferredRetryQueue?.[position] ?? false,
-    answerRevealed: false,
-    speakingHints: [],
-    lastAttemptId: null,
+    ...reset,
     ...(session.timing !== undefined ? { timing: undefined } : {}),
-    ...(session.nonAudioFallback !== undefined ? { nonAudioFallback: false } : {}),
-    ...(session.silentExposed !== undefined ? { silentExposed: false } : {}),
   });
   if ((position >= session.queue.length && session.simulation) || (embedded && !continuesDialogue)) {
     const dialogueId = embedded ? currentScript!.dialogueId : lesson.dialogueIds[0];
@@ -479,7 +368,7 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
       }
     }
   }
-  if (position >= session.queue.length && lessonId !== REVIEW_LESSON_ID && lessonId !== FAVORITES_LESSON_ID && !session.simulation && !isDailyLesson(lessonId)) {
+  if (position >= session.queue.length && (getPracticeMode(lessonId)?.marksLessonComplete ?? true) && !session.simulation) {
     next = {
       ...next,
       completedLessonIds: [...new Set([...next.completedLessonIds, lessonId])],
@@ -491,8 +380,7 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
     if (hangul) {
       const finished = hangulLessons
         .filter((item) => !hangul.completedLessonIds.includes(item.id) &&
-          item.itemIds.every((id) => (hangul.items[id]?.attempts ?? 0) > 0 ||
-            Boolean(hangul.items[id]?.introduced && !hangul.items[id]?.needsPractice)))
+          item.itemIds.every((id) => isHangulLearned(next, id)))
         .map((item) => item.id);
       if (finished.length > 0) {
         next = { ...next, hangul: { ...hangul, completedLessonIds: [...hangul.completedLessonIds, ...finished] } };
@@ -608,23 +496,31 @@ export function listeningSpeed(progress: Progress, sentenceId: string): SpeechSp
   ) ? 'normal' : 'slow';
 }
 
-type DeferredExercise = NonNullable<Progress['deferredExercises']>[number];
-
-function deferPartnerListening(
-  deferred: DeferredExercise[] | undefined,
-  dialogueId: string,
-  partnerIds: string[],
-): DeferredExercise[] | undefined {
-  let result = deferred;
-  for (const partnerId of partnerIds) {
-    const exercise = partnerListeningExercise(dialogueId, partnerId);
-    if (!exercise) continue;
-    const existing = result ?? [];
-    if (existing.some((item) => item.exerciseId === exercise.id)) continue;
-    const lesson = listeningLessons.find((item) => item.exercises.some((entry) => entry.id === exercise.id));
-    result = [...existing, { lessonId: lesson?.id ?? DEFERRED_LESSON_ID, exerciseId: exercise.id }];
+function queueAfterAnswer(
+  session: Session,
+  exercise: Exercise,
+  correct: boolean,
+  speakingRating?: SpeakingRating,
+): Pick<Session, 'queue' | 'deferredRetryQueue'> {
+  const lessonId = session.lessonId;
+  const entries = queueEntries(session);
+  let persistRetryFlags = Boolean(session.deferredRetryQueue);
+  if (!correct && speakingRating !== 'hesitant' && !session.retry) {
+    // Keep the original dialogue continuous and retry failed turns after it ends.
+    let index = session.simulation ? entries.length : Math.min(session.position + 3, entries.length);
+    if (isDailyLesson(lessonId)) {
+      if (session.simulation) {
+        index = session.position + 1;
+        while (index < entries.length &&
+          dailySimulationScript(session, entries[index].id)?.id === session.simulation.scriptId) index++;
+      } else {
+        index = skipRemainingSimulationTurns(session, index);
+      }
+    }
+    entries.splice(index, 0, { id: exercise.id, retry: true });
+    persistRetryFlags = true;
   }
-  return result;
+  return withQueueEntries(session, entries, persistRetryFlags);
 }
 
 export function recordAnswer(
@@ -649,25 +545,7 @@ export function recordAnswer(
     session.timing !== undefined;
   const timedOut = timed && session.timing!.elapsedMs > RESPONSE_LIMIT_MS;
   const needsPractice = !correct || usedHint || session.retry || timedOut;
-  const queue = [...session.queue];
-  let deferredRetryQueue = session.deferredRetryQueue;
-  if (!correct && speakingRating !== 'hesitant' && !session.retry) {
-    const flags = session.queue.map((_, index) => session.deferredRetryQueue?.[index] ?? false);
-    // Keep the original dialogue continuous and retry failed turns after it ends.
-    let index = session.simulation ? queue.length : Math.min(session.position + 3, queue.length);
-    if (isDailyLesson(lessonId)) {
-      if (session.simulation) {
-        index = session.position + 1;
-        while (index < queue.length &&
-          dailySimulationScript(session, queue[index])?.id === session.simulation.scriptId) index++;
-      } else {
-        index = outsideDailySimulation(session, index);
-      }
-    }
-    queue.splice(index, 0, exercise.id);
-    flags.splice(index, 0, true);
-    deferredRetryQueue = flags;
-  }
+  const updatedQueue = queueAfterAnswer(session, exercise, correct, speakingRating);
   const attempt: Attempt = {
     id: uniqueId(),
     sessionId: session.id,
@@ -708,38 +586,9 @@ export function recordAnswer(
     }
   }
   const previous = progress.itemProgress[attempt.itemId];
-  let deferredExercises = progress.deferredExercises;
-  if (session.simulation) {
-    const turn = getSimulationTurn(exercise.id);
-    const immediateRetry = session.retry && !session.deferredRetryPending;
-    const previousAttempt = progress.attempts.find((item) => item.id === session.lastAttemptId);
-    if (turn && silent && (!immediateRetry || previousAttempt?.silent)) {
-      deferredExercises = deferPartnerListening(deferredExercises, simulationDialogueId(session), turn.partnerIds);
-    }
-  }
-  if (isAudioExercise(exercise)) {
-    const immediateRetry = session.retry && !session.deferredRetryPending;
-    const previousAttempt = progress.attempts.find((item) => item.id === session.lastAttemptId);
-    const deferredExercise = session.simulation
-      ? [...course.lessons, ...listeningLessons].flatMap((lesson) => lesson.exercises)
-          .find((item) => item.type === exercise.type && item.sentenceId === exercise.sentenceId) ?? exercise
-      : exercise;
-    if (silent) {
-      if (!immediateRetry || previousAttempt?.silent) {
-        const existing = deferredExercises ?? [];
-        if (!existing.some((item) => item.exerciseId === deferredExercise.id)) {
-          const originalLesson = [...course.lessons, ...listeningLessons]
-            .find((lesson) => lesson.exercises.some((item) => item.id === deferredExercise.id));
-          deferredExercises = [
-            ...existing,
-            { lessonId: originalLesson?.id ?? lessonId, exerciseId: deferredExercise.id },
-          ];
-        }
-      }
-    } else if (deferredExercises) {
-      deferredExercises = deferredExercises.filter((item) => item.exerciseId !== deferredExercise.id);
-    }
-  }
+  const deferredExercises = deferredAfterAnswer(
+    progress, session, exercise, silent, session.simulation ? simulationDialogueId(session) : '',
+  );
   const next: Progress = {
     ...progress,
     ...(deferredExercises ? { deferredExercises } : {}),
@@ -770,8 +619,7 @@ export function recordAnswer(
     stage: 'feedback',
     lastAttemptId: attempt.id,
     deferredRetryPending: false,
-    queue,
-    ...(deferredRetryQueue ? { deferredRetryQueue } : {}),
+    ...updatedQueue,
   });
 }
 
@@ -815,42 +663,23 @@ export function startReviewSession(progress: Progress): Progress {
     return due.length ? startSession(next, lesson, due) : next;
   }
 
-  const remaining: string[] = [];
-  const flags: boolean[] = [];
-  for (let index = existing.position; index < existing.queue.length; index++) {
-    const id = existing.queue[index];
-    const retry = Boolean(existing.deferredRetryQueue?.[index]) || (index === existing.position && existing.retry);
-    if ((index === existing.position && isAnswered(existing)) || retry || due.includes(id)) {
-      remaining.push(id);
-      flags.push(existing.deferredRetryQueue?.[index] ?? false);
-    }
-  }
+  const entries = queueEntries(existing);
+  const remaining = entries.slice(existing.position).filter((entry, offset) => {
+    const isCurrent = offset === 0;
+    const retry = entry.retry || (isCurrent && existing.retry);
+    return (isCurrent && isAnswered(existing)) || retry || due.includes(entry.id);
+  });
   for (const id of due) {
-    if (!remaining.includes(id)) {
-      remaining.push(id);
-      flags.push(false);
-    }
+    if (!remaining.some((entry) => entry.id === id)) remaining.push({ id, retry: false });
   }
   if (remaining.length === 0) {
     return updateSession(next, REVIEW_LESSON_ID, { position: existing.queue.length });
   }
-  const changed = remaining[0] !== existing.queue[existing.position];
+  const changed = remaining[0].id !== existing.queue[existing.position];
   return updateSession(next, REVIEW_LESSON_ID, {
-    queue: [...existing.queue.slice(0, existing.position), ...remaining],
-    deferredRetryQueue: [
-      ...existing.queue.slice(0, existing.position).map((_, index) => existing.deferredRetryQueue?.[index] ?? false),
-      ...flags,
-    ],
+    ...withQueueEntries(existing, [...entries.slice(0, existing.position), ...remaining], true),
     ...(changed ? {
-      stage: stageFor(next, lesson, remaining[0]),
-      usedHint: false,
-      retry: flags[0],
-      deferredRetryPending: flags[0],
-      answerRevealed: false,
-      speakingHints: [],
-      lastAttemptId: null,
-      nonAudioFallback: false,
-      silentExposed: false,
+      ...resetQuestion(stageFor(next, lesson, remaining[0].id), remaining[0].retry),
       timing: undefined,
     } : {}),
   });
@@ -870,50 +699,29 @@ function syncFavoriteSession(progress: Progress, includeNew = false): Progress {
   const lesson = getLesson(FAVORITES_LESSON_ID)!;
   if (!session || session.position >= session.queue.length) return progress;
   const favorites = new Set(progress.favorites ?? []);
-  const remaining: string[] = [];
-  const flags: boolean[] = [];
-  for (let index = session.position; index < session.queue.length; index++) {
-    const id = session.queue[index];
-    const exercise = lesson.exercises.find((item) => item.id === id);
-    const keepAnswered = index === session.position && isAnswered(session);
-    if (keepAnswered || (exercise && favorites.has(exercise.sentenceId))) {
-      remaining.push(id);
-      flags.push(session.deferredRetryQueue?.[index] ?? false);
-    }
-  }
-  const previous = session.queue.slice(0, session.position);
+  const entries = queueEntries(session);
+  const previous = entries.slice(0, session.position);
+  const remaining = entries.slice(session.position).filter((entry, offset) => {
+    const exercise = lesson.exercises.find((item) => item.id === entry.id);
+    const keepAnswered = offset === 0 && isAnswered(session);
+    return keepAnswered || (exercise && favorites.has(exercise.sentenceId));
+  });
   if (includeNew) {
-    const present = new Set([...previous, ...remaining].map((id) =>
-      lesson.exercises.find((exercise) => exercise.id === id)?.sentenceId,
+    const present = new Set(entries.slice(0, session.position).concat(remaining).map((entry) =>
+      lesson.exercises.find((exercise) => exercise.id === entry.id)?.sentenceId,
     ));
     for (const exercise of favoriteExercises(progress)) {
       if (!present.has(exercise.sentenceId)) {
-        remaining.push(exercise.id);
-        flags.push(false);
+        remaining.push({ id: exercise.id, retry: false });
       }
     }
   }
-  const queue = [...previous, ...remaining];
-  const changedCurrent = remaining[0] !== session.queue[session.position];
+  const changedCurrent = remaining[0]?.id !== session.queue[session.position];
   return updateSession(progress, FAVORITES_LESSON_ID, {
-    queue,
-    ...(session.deferredRetryQueue ? {
-      deferredRetryQueue: [
-        ...previous.map((_, index) => session.deferredRetryQueue?.[index] ?? false),
-        ...flags,
-      ],
-    } : {}),
+    ...withQueueEntries(session, [...previous, ...remaining]),
     ...(changedCurrent ? {
-      stage: stageFor(progress, lesson, remaining[0]),
-      usedHint: false,
-      retry: flags[0] ?? false,
-      deferredRetryPending: flags[0] ?? false,
-      answerRevealed: false,
-      speakingHints: [],
-      lastAttemptId: null,
+      ...resetQuestion(stageFor(progress, lesson, remaining[0]?.id), remaining[0]?.retry ?? false),
       timing: undefined,
-      nonAudioFallback: false,
-      silentExposed: false,
     } : {}),
   });
 }

@@ -1,3 +1,5 @@
+import { neighboringChoices, rotate } from './arrays.ts';
+
 export interface HangulOption {
   label: string;
   explanation: string;
@@ -34,11 +36,6 @@ interface Letter {
   explanation: string;
 }
 
-function rotate<T>(items: T[], offset: number): T[] {
-  const index = offset % items.length;
-  return [...items.slice(index), ...items.slice(0, index)];
-}
-
 export function vowelAssessmentOptions(id: string): string[] {
   const index = vowelLetters.findIndex((vowel) => vowel.id === id);
   const vowel = vowelLetters[index];
@@ -46,31 +43,31 @@ export function vowelAssessmentOptions(id: string): string[] {
   return rotate([vowel.romanization, ...distractors], index % 3);
 }
 
-const vowelData: [string, string, string, string][] = [
-  ['ㅏ', '아', 'a', '嘴巴自然張開，近似「啊」。'],
-  ['ㅑ', '야', 'ya', 'ㅏ 多加一短橫，先發 i 再滑向 a，近似「呀」。'],
-  ['ㅓ', '어', 'eo', '短橫在長豎線左側。嘴巴張開，雙唇放鬆，不要收圓。'],
-  ['ㅕ', '여', 'yeo', '先發 i 再滑向 ㅓ，左側有兩短橫。'],
-  ['ㅗ', '오', 'o', '短豎線在長橫線上方。雙唇收圓並向前突出，近似「喔」。'],
-  ['ㅛ', '요', 'yo', '先發 i 再滑向 ㅗ，橫線上方有兩短豎線。'],
-  ['ㅜ', '우', 'u', '短豎線在長橫線下方。雙唇收圓，近似「烏」。'],
-  ['ㅠ', '유', 'yu', '先發 i 再滑向 ㅜ，橫線下方有兩短豎線。'],
-  ['ㅡ', '으', 'eu', '只有一橫。雙唇向兩側平展，舌頭往後縮。'],
-  ['ㅣ', '이', 'i', '只有一豎。雙唇向兩側展開，近似「衣」。'],
-  ['ㅐ', '애', 'ae', '由 ㅏ 和 ㅣ 組成。現代韓語中常與 ㅔ 讀音相同，需記住字形。'],
-  ['ㅒ', '얘', 'yae', '由 ㅑ 和 ㅣ 組成。先發 i 再滑向 ㅐ。'],
-  ['ㅔ', '에', 'e', '由 ㅓ 和 ㅣ 組成。現代韓語中常與 ㅐ 讀音相同，需記住字形。'],
-  ['ㅖ', '예', 'ye', '由 ㅕ 和 ㅣ 組成，近似「耶」。'],
-  ['ㅘ', '와', 'wa', '由 ㅗ 和 ㅏ 組成，快速連讀成 wa。'],
-  ['ㅙ', '왜', 'wae', '由 ㅗ 和 ㅐ 組成，右側是 ㅐ。'],
-  ['ㅚ', '외', 'oe', '由 ㅗ 和 ㅣ 組成，現代韓語常讀作類似 we 的音。'],
-  ['ㅝ', '워', 'wo', '由 ㅜ 和 ㅓ 組成，右側是 ㅓ。'],
-  ['ㅞ', '웨', 'we', '由 ㅜ 和 ㅔ 組成，右側是 ㅔ。'],
-  ['ㅟ', '위', 'wi', '由 ㅜ 和 ㅣ 組成，快速連讀成 wi。'],
-  ['ㅢ', '의', 'ui', '由 ㅡ 和 ㅣ 組成，從 ㅡ 快速滑向 ㅣ。'],
+const vowelData: LetterData[] = [
+  { letter: 'ㅏ', speech: '아', romanization: 'a', explanation: '嘴巴自然張開，近似「啊」。' },
+  { letter: 'ㅑ', speech: '야', romanization: 'ya', explanation: 'ㅏ 多加一短橫，先發 i 再滑向 a，近似「呀」。' },
+  { letter: 'ㅓ', speech: '어', romanization: 'eo', explanation: '短橫在長豎線左側。嘴巴張開，雙唇放鬆，不要收圓。' },
+  { letter: 'ㅕ', speech: '여', romanization: 'yeo', explanation: '先發 i 再滑向 ㅓ，左側有兩短橫。' },
+  { letter: 'ㅗ', speech: '오', romanization: 'o', explanation: '短豎線在長橫線上方。雙唇收圓並向前突出，近似「喔」。' },
+  { letter: 'ㅛ', speech: '요', romanization: 'yo', explanation: '先發 i 再滑向 ㅗ，橫線上方有兩短豎線。' },
+  { letter: 'ㅜ', speech: '우', romanization: 'u', explanation: '短豎線在長橫線下方。雙唇收圓，近似「烏」。' },
+  { letter: 'ㅠ', speech: '유', romanization: 'yu', explanation: '先發 i 再滑向 ㅜ，橫線下方有兩短豎線。' },
+  { letter: 'ㅡ', speech: '으', romanization: 'eu', explanation: '只有一橫。雙唇向兩側平展，舌頭往後縮。' },
+  { letter: 'ㅣ', speech: '이', romanization: 'i', explanation: '只有一豎。雙唇向兩側展開，近似「衣」。' },
+  { letter: 'ㅐ', speech: '애', romanization: 'ae', explanation: '由 ㅏ 和 ㅣ 組成。現代韓語中常與 ㅔ 讀音相同，需記住字形。' },
+  { letter: 'ㅒ', speech: '얘', romanization: 'yae', explanation: '由 ㅑ 和 ㅣ 組成。先發 i 再滑向 ㅐ。' },
+  { letter: 'ㅔ', speech: '에', romanization: 'e', explanation: '由 ㅓ 和 ㅣ 組成。現代韓語中常與 ㅐ 讀音相同，需記住字形。' },
+  { letter: 'ㅖ', speech: '예', romanization: 'ye', explanation: '由 ㅕ 和 ㅣ 組成，近似「耶」。' },
+  { letter: 'ㅘ', speech: '와', romanization: 'wa', explanation: '由 ㅗ 和 ㅏ 組成，快速連讀成 wa。' },
+  { letter: 'ㅙ', speech: '왜', romanization: 'wae', explanation: '由 ㅗ 和 ㅐ 組成，右側是 ㅐ。' },
+  { letter: 'ㅚ', speech: '외', romanization: 'oe', explanation: '由 ㅗ 和 ㅣ 組成，現代韓語常讀作類似 we 的音。' },
+  { letter: 'ㅝ', speech: '워', romanization: 'wo', explanation: '由 ㅜ 和 ㅓ 組成，右側是 ㅓ。' },
+  { letter: 'ㅞ', speech: '웨', romanization: 'we', explanation: '由 ㅜ 和 ㅔ 組成，右側是 ㅔ。' },
+  { letter: 'ㅟ', speech: '위', romanization: 'wi', explanation: '由 ㅜ 和 ㅣ 組成，快速連讀成 wi。' },
+  { letter: 'ㅢ', speech: '의', romanization: 'ui', explanation: '由 ㅡ 和 ㅣ 組成，從 ㅡ 快速滑向 ㅣ。' },
 ];
 
-export const vowelLetters: Letter[] = vowelData.map(([letter, speech, romanization, explanation]) => ({
+export const vowelLetters: Letter[] = vowelData.map(({ letter, speech, romanization, explanation }) => ({
   id: `hangul-vowel-${romanization}`,
   letter,
   speech,
@@ -78,10 +75,28 @@ export const vowelLetters: Letter[] = vowelData.map(([letter, speech, romanizati
   explanation,
 }));
 
+type LetterData = Omit<Letter, 'id'>;
+
+interface SyllableData {
+  id: string;
+  syllable: string;
+  initial: string;
+  vowel: string;
+  romanization: string;
+  note: string;
+}
+
+interface FinalData {
+  id: string;
+  syllable: string;
+  final: string;
+  romanization: string;
+  explanation: string;
+}
+
 function letterItems(letters: Letter[], category: string): HangulItem[] {
   return letters.map((letter, index) => {
-    const others = [1, 2].map((step) => letters[(index + step) % letters.length]);
-    const choices = rotate([letter, ...others], index % 3);
+    const choices = neighboringChoices(letters, index);
     const recognition = index % 2 === 1;
     return {
       id: letter.id,
@@ -106,10 +121,9 @@ function letterItems(letters: Letter[], category: string): HangulItem[] {
   });
 }
 
-function consonantItems(data: [string, string, string, string][], category: string): HangulItem[] {
-  return data.map(([letter, speech, romanization, explanation], index) => {
-    const others = [1, 2].map((step) => data[(index + step) % data.length]);
-    const choices = rotate([data[index], ...others], index % 3);
+function consonantItems(data: LetterData[], category: string): HangulItem[] {
+  return data.map(({ letter, speech, romanization, explanation }, index) => {
+    const choices = neighboringChoices(data, index);
     const recognition = index % 2 === 1;
     return {
       id: `hangul-consonant-${letter}`,
@@ -125,8 +139,8 @@ function consonantItems(data: [string, string, string, string][], category: stri
       question: recognition ? undefined : speech,
       answer: recognition ? speech : romanization,
       options: choices.map((choice) => ({
-        label: recognition ? choice[1] : choice[2],
-        explanation: `「${choice[1]}」由「${choice[0]}」和「ㅏ」組成，讀作「${choice[2]}」。`,
+        label: recognition ? choice.speech : choice.romanization,
+        explanation: `「${choice.speech}」由「${choice.letter}」和「ㅏ」組成，讀作「${choice.romanization}」。`,
         korean: recognition,
       })),
       hint: `「${speech}」讀作「${romanization}」。${explanation}`,
@@ -135,45 +149,44 @@ function consonantItems(data: [string, string, string, string][], category: stri
 }
 
 const basicConsonants = consonantItems([
-  ['ㄱ', '가', 'ga', 'ㄱ 是不送氣的子音，位於字首時介於 g 和 k 之間，在兩個母音之間常讀作 g。'],
-  ['ㄴ', '나', 'na', 'ㄴ 是鼻音，舌尖抵住上齒後方，讀作 n。'],
-  ['ㄷ', '다', 'da', 'ㄷ 是不送氣的子音，舌尖抵住上齒後方，位於字首時介於 d 和 t 之間。'],
-  ['ㄹ', '라', 'ra', 'ㄹ 放在音節開頭時，舌尖輕彈一下，讀作 r。'],
-  ['ㅁ', '마', 'ma', 'ㅁ 是鼻音，雙唇閉合，讀作 m。'],
-  ['ㅂ', '바', 'ba', 'ㅂ 是不送氣的子音，雙唇閉合後打開，位於字首時介於 b 和 p 之間。'],
-  ['ㅅ', '사', 'sa', 'ㅅ 讓氣流從牙齒間通過，讀作 s。'],
-  ['ㅇ', '아', 'a', 'ㅇ 放在音節開頭時不發音，只表示這個音節以母音開始。'],
-  ['ㅈ', '자', 'ja', 'ㅈ 是不送氣的子音，讀作 j，發音時不要送出大量氣流。'],
-  ['ㅎ', '하', 'ha', 'ㅎ 從喉嚨送出輕柔的氣流，讀作 h。'],
+  { letter: 'ㄱ', speech: '가', romanization: 'ga', explanation: 'ㄱ 是不送氣的子音，位於字首時介於 g 和 k 之間，在兩個母音之間常讀作 g。' },
+  { letter: 'ㄴ', speech: '나', romanization: 'na', explanation: 'ㄴ 是鼻音，舌尖抵住上齒後方，讀作 n。' },
+  { letter: 'ㄷ', speech: '다', romanization: 'da', explanation: 'ㄷ 是不送氣的子音，舌尖抵住上齒後方，位於字首時介於 d 和 t 之間。' },
+  { letter: 'ㄹ', speech: '라', romanization: 'ra', explanation: 'ㄹ 放在音節開頭時，舌尖輕彈一下，讀作 r。' },
+  { letter: 'ㅁ', speech: '마', romanization: 'ma', explanation: 'ㅁ 是鼻音，雙唇閉合，讀作 m。' },
+  { letter: 'ㅂ', speech: '바', romanization: 'ba', explanation: 'ㅂ 是不送氣的子音，雙唇閉合後打開，位於字首時介於 b 和 p 之間。' },
+  { letter: 'ㅅ', speech: '사', romanization: 'sa', explanation: 'ㅅ 讓氣流從牙齒間通過，讀作 s。' },
+  { letter: 'ㅇ', speech: '아', romanization: 'a', explanation: 'ㅇ 放在音節開頭時不發音，只表示這個音節以母音開始。' },
+  { letter: 'ㅈ', speech: '자', romanization: 'ja', explanation: 'ㅈ 是不送氣的子音，讀作 j，發音時不要送出大量氣流。' },
+  { letter: 'ㅎ', speech: '하', romanization: 'ha', explanation: 'ㅎ 從喉嚨送出輕柔的氣流，讀作 h。' },
 ], '基本子音');
 
 const aspiratedConsonants = consonantItems([
-  ['ㅋ', '카', 'ka', 'ㅋ 對應 ㄱ，發音時要從嘴裡送出較強的氣流。'],
-  ['ㅌ', '타', 'ta', 'ㅌ 對應 ㄷ，舌尖位置相同，但要送出較強的氣流。'],
-  ['ㅍ', '파', 'pa', 'ㅍ 對應 ㅂ，雙唇打開時要送出較強的氣流。'],
-  ['ㅊ', '차', 'cha', 'ㅊ 對應 ㅈ，發音時要送出較強的氣流，讀作 ch。'],
+  { letter: 'ㅋ', speech: '카', romanization: 'ka', explanation: 'ㅋ 對應 ㄱ，發音時要從嘴裡送出較強的氣流。' },
+  { letter: 'ㅌ', speech: '타', romanization: 'ta', explanation: 'ㅌ 對應 ㄷ，舌尖位置相同，但要送出較強的氣流。' },
+  { letter: 'ㅍ', speech: '파', romanization: 'pa', explanation: 'ㅍ 對應 ㅂ，雙唇打開時要送出較強的氣流。' },
+  { letter: 'ㅊ', speech: '차', romanization: 'cha', explanation: 'ㅊ 對應 ㅈ，發音時要送出較強的氣流，讀作 ch。' },
 ], '送氣音');
 
 const tenseConsonants = consonantItems([
-  ['ㄲ', '까', 'kka', 'ㄲ 由兩個 ㄱ 組成。喉嚨收緊，發音短促，幾乎不送氣。'],
-  ['ㄸ', '따', 'tta', 'ㄸ 由兩個 ㄷ 組成。喉嚨收緊，舌尖抵住上齒後方後短促發音。'],
-  ['ㅃ', '빠', 'ppa', 'ㅃ 由兩個 ㅂ 組成。喉嚨收緊，雙唇閉合後短促打開，幾乎不送氣。'],
-  ['ㅆ', '싸', 'ssa', 'ㅆ 由兩個 ㅅ 組成。比 ㅅ 更用力、更緊，讀作 ss。'],
-  ['ㅉ', '짜', 'jja', 'ㅉ 由兩個 ㅈ 組成。喉嚨收緊，比 ㅈ 更用力，幾乎不送氣。'],
+  { letter: 'ㄲ', speech: '까', romanization: 'kka', explanation: 'ㄲ 由兩個 ㄱ 組成。喉嚨收緊，發音短促，幾乎不送氣。' },
+  { letter: 'ㄸ', speech: '따', romanization: 'tta', explanation: 'ㄸ 由兩個 ㄷ 組成。喉嚨收緊，舌尖抵住上齒後方後短促發音。' },
+  { letter: 'ㅃ', speech: '빠', romanization: 'ppa', explanation: 'ㅃ 由兩個 ㅂ 組成。喉嚨收緊，雙唇閉合後短促打開，幾乎不送氣。' },
+  { letter: 'ㅆ', speech: '싸', romanization: 'ssa', explanation: 'ㅆ 由兩個 ㅅ 組成。比 ㅅ 更用力、更緊，讀作 ss。' },
+  { letter: 'ㅉ', speech: '짜', romanization: 'jja', explanation: 'ㅉ 由兩個 ㅈ 組成。喉嚨收緊，比 ㅈ 更用力，幾乎不送氣。' },
 ], '緊音');
 
-const syllableData: [string, string, string, string, string, string][] = [
-  ['go', '고', 'ㄱ', 'ㅗ', 'go', '橫向母音 ㅗ 放在子音下方。'],
-  ['ne', '네', 'ㄴ', 'ㅔ', 'ne', '直向母音 ㅔ 放在子音右側。「네」的意思是「是」。'],
-  ['si', '시', 'ㅅ', 'ㅣ', 'si', 'ㅅ 遇到 ㅣ 時讀作近似 sh 的音，羅馬拼音仍寫作 si。'],
-  ['mu', '무', 'ㅁ', 'ㅜ', 'mu', '橫向母音 ㅜ 放在子音下方。'],
-  ['ju', '주', 'ㅈ', 'ㅜ', 'ju', '「주세요」的第一個音節是 주，由 ㅈ 和 ㅜ 組成。'],
-  ['hae', '해', 'ㅎ', 'ㅐ', 'hae', '複合母音 ㅐ 放在子音 ㅎ 的右側。'],
+const syllableData: SyllableData[] = [
+  { id: 'go', syllable: '고', initial: 'ㄱ', vowel: 'ㅗ', romanization: 'go', note: '橫向母音 ㅗ 放在子音下方。' },
+  { id: 'ne', syllable: '네', initial: 'ㄴ', vowel: 'ㅔ', romanization: 'ne', note: '直向母音 ㅔ 放在子音右側。「네」的意思是「是」。' },
+  { id: 'si', syllable: '시', initial: 'ㅅ', vowel: 'ㅣ', romanization: 'si', note: 'ㅅ 遇到 ㅣ 時讀作近似 sh 的音，羅馬拼音仍寫作 si。' },
+  { id: 'mu', syllable: '무', initial: 'ㅁ', vowel: 'ㅜ', romanization: 'mu', note: '橫向母音 ㅜ 放在子音下方。' },
+  { id: 'ju', syllable: '주', initial: 'ㅈ', vowel: 'ㅜ', romanization: 'ju', note: '「주세요」的第一個音節是 주，由 ㅈ 和 ㅜ 組成。' },
+  { id: 'hae', syllable: '해', initial: 'ㅎ', vowel: 'ㅐ', romanization: 'hae', note: '複合母音 ㅐ 放在子音 ㅎ 的右側。' },
 ];
 
-const syllableItems: HangulItem[] = syllableData.map(([id, syllable, initial, vowel, romanization, note], index) => {
-  const others = [1, 2].map((step) => syllableData[(index + step) % syllableData.length]);
-  const choices = rotate([syllableData[index], ...others], index % 3);
+const syllableItems: HangulItem[] = syllableData.map(({ id, syllable, initial, vowel, romanization, note }, index) => {
+  const choices = neighboringChoices(syllableData, index);
   const compose = index % 2 === 0;
   const explanation = `「${syllable}」由子音「${initial}」和母音「${vowel}」組成，讀作「${romanization}」。${note}`;
   return {
@@ -188,27 +201,26 @@ const syllableItems: HangulItem[] = syllableData.map(([id, syllable, initial, vo
     question: compose ? undefined : syllable,
     answer: compose ? syllable : romanization,
     options: choices.map((choice) => ({
-      label: compose ? choice[1] : choice[4],
-      explanation: `「${choice[1]}」由「${choice[2]}」和「${choice[3]}」組成，讀作「${choice[4]}」。`,
+      label: compose ? choice.syllable : choice.romanization,
+      explanation: `「${choice.syllable}」由「${choice.initial}」和「${choice.vowel}」組成，讀作「${choice.romanization}」。`,
       korean: compose,
     })),
     hint: explanation,
   };
 });
 
-const finalData: [string, string, string, string, string][] = [
-  ['an', '안', 'ㄴ', 'an', '「안」由 ㅇ、ㅏ 和底部的收音 ㄴ 組成，結尾讀 n。「안녕하세요」的第一個音節就是 안。'],
-  ['mal', '말', 'ㄹ', 'mal', '收音 ㄹ 讓舌尖抵住上齒後方，讀 l。「말」的意思是「話」。'],
-  ['bang', '방', 'ㅇ', 'bang', 'ㅇ 放在音節底部時讀 ng，和放在開頭時不發音不同。「방」的意思是「房間」。'],
-  ['gam', '감', 'ㅁ', 'gam', '收音 ㅁ 要閉合雙唇，讀 m。「감」的意思是「柿子」。'],
-  ['guk', '국', 'ㄱ', 'guk', '收音 ㄱ 用舌根抵住軟顎後停止，不要再送出氣流。「국」的意思是「湯」。'],
-  ['bap', '밥', 'ㅂ', 'bap', '收音 ㅂ 要閉合雙唇並停止，不要再打開送氣。「밥」的意思是「飯」。'],
-  ['ot', '옷', 'ㅅ', 'ot', '收音 ㅅ 在字尾讀作 t，舌尖抵住上齒後方後停止。「옷」的意思是「衣服」。'],
+const finalData: FinalData[] = [
+  { id: 'an', syllable: '안', final: 'ㄴ', romanization: 'an', explanation: '「안」由 ㅇ、ㅏ 和底部的收音 ㄴ 組成，結尾讀 n。「안녕하세요」的第一個音節就是 안。' },
+  { id: 'mal', syllable: '말', final: 'ㄹ', romanization: 'mal', explanation: '收音 ㄹ 讓舌尖抵住上齒後方，讀 l。「말」的意思是「話」。' },
+  { id: 'bang', syllable: '방', final: 'ㅇ', romanization: 'bang', explanation: 'ㅇ 放在音節底部時讀 ng，和放在開頭時不發音不同。「방」的意思是「房間」。' },
+  { id: 'gam', syllable: '감', final: 'ㅁ', romanization: 'gam', explanation: '收音 ㅁ 要閉合雙唇，讀 m。「감」的意思是「柿子」。' },
+  { id: 'guk', syllable: '국', final: 'ㄱ', romanization: 'guk', explanation: '收音 ㄱ 用舌根抵住軟顎後停止，不要再送出氣流。「국」的意思是「湯」。' },
+  { id: 'bap', syllable: '밥', final: 'ㅂ', romanization: 'bap', explanation: '收音 ㅂ 要閉合雙唇並停止，不要再打開送氣。「밥」的意思是「飯」。' },
+  { id: 'ot', syllable: '옷', final: 'ㅅ', romanization: 'ot', explanation: '收音 ㅅ 在字尾讀作 t，舌尖抵住上齒後方後停止。「옷」的意思是「衣服」。' },
 ];
 
-const finalItems: HangulItem[] = finalData.map(([id, syllable, final, romanization, explanation], index) => {
-  const others = [1, 2].map((step) => finalData[(index + step) % finalData.length]);
-  const choices = rotate([finalData[index], ...others], index % 3);
+const finalItems: HangulItem[] = finalData.map(({ id, syllable, final, romanization, explanation }, index) => {
+  const choices = neighboringChoices(finalData, index);
   const recognition = index % 2 === 1;
   return {
     id: `hangul-final-${id}`,
@@ -222,8 +234,8 @@ const finalItems: HangulItem[] = finalData.map(([id, syllable, final, romanizati
     question: syllable,
     answer: recognition ? final : romanization,
     options: choices.map((choice) => ({
-      label: recognition ? choice[2] : choice[3],
-      explanation: `「${choice[1]}」的收音是「${choice[2]}」，讀作「${choice[3]}」。`,
+      label: recognition ? choice.final : choice.romanization,
+      explanation: `「${choice.syllable}」的收音是「${choice.final}」，讀作「${choice.romanization}」。`,
       korean: recognition,
     })),
     hint: explanation,
@@ -386,6 +398,8 @@ export function validateHangulContent(): void {
   }
   if (errors.length > 0) throw new Error(errors.join('\n'));
 }
+
+export const QUICK_VOWELS = ['hangul-vowel-a', 'hangul-vowel-eo', 'hangul-vowel-o', 'hangul-vowel-eu'];
 
 export function getHangulItem(id: string): HangulItem {
   const item = hangulItems.find((entry) => entry.id === id);

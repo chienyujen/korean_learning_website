@@ -1,3 +1,4 @@
+import { expectNoHorizontalOverflow } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -117,10 +118,6 @@ async function hidden(page: Page) {
   }
 }
 
-async function noOverflow(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-}
-
 test('學習者依序完成整段對話模擬並保存每回合結果', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await setup(page);
@@ -129,7 +126,7 @@ test('學習者依序完成整段對話模擬並保存每回合結果', async ({
   await expect(page.getByText('第 1 / 3 回合')).toBeVisible();
   await hidden(page);
   await rate(page, '안녕하세요.');
-  await noOverflow(page);
+  await expectNoHorizontalOverflow(page);
 
   await next(page);
   await expect(page.getByText('第 2 / 3 回合')).toBeVisible();
@@ -158,7 +155,7 @@ test('學習者依序完成整段對話模擬並保存每回合結果', async ({
   await expect(fluent).toContainText('안녕하세요.');
   await expect(fluent).toContainText('천천히 말해 주세요.');
   await expect(practice).toContainText('다시 한번 말해 주세요.');
-  await noOverflow(page);
+  await expectNoHorizontalOverflow(page);
 
   await page.reload();
   await expect(fluent).toContainText('안녕하세요.');
@@ -365,7 +362,7 @@ test('靜音模式可完成對話模擬，恢復聲音後補做延後的口說',
   for (const word of ['다시', '한번', '말해', '주세요']) {
     await bank.getByRole('button', { name: word, exact: true }).click();
   }
-  await noOverflow(page);
+  await expectNoHorizontalOverflow(page);
   await page.getByRole('button', { name: '確認答案' }).click();
   await next(page);
 
@@ -390,7 +387,7 @@ test('靜音模式可完成對話模擬，恢復聲音後補做延後的口說',
   await expect(page.getByRole('region', { name: '需要再練習的回合' })).toContainText('천천히 말해 주세요.');
   await expect(page.getByRole('region', { name: '順利的回合' }).getByRole('listitem')).toHaveCount(0);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await noOverflow(page);
+  await expectNoHorizontalOverflow(page);
   expect(await spoken(page)).toEqual([]);
 
   await page.getByRole('button', { name: '回到首頁' }).click();

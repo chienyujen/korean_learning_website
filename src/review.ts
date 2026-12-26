@@ -5,9 +5,10 @@ import { localDate, type Attempt, type Progress } from './progress.ts';
 import { REVIEW_INTERVALS } from './review-intervals.ts';
 import { courseExercises } from './learning.ts';
 import { supplementalListening } from './simulation-content.ts';
+import { encodeHangulItem } from './practice-ids.ts';
 
 export const RESPONSE_LIMIT_MS = 15000;
-export const HANGUL_REVIEW_PREFIX = 'review-hangul:';
+export { HANGUL_REVIEW_PREFIX } from './practice-ids.ts';
 
 export interface SentenceReview {
   sentenceId: string;
@@ -27,6 +28,22 @@ export interface SentenceReview {
 export function addDays(date: string, days: number): string {
   const [year, month, day] = date.split('-').map(Number);
   return localDate(new Date(year, month - 1, day + days));
+}
+
+export function scenarioMastery(
+  progress: Progress,
+  scenarioId: string,
+  reviews: Record<string, SentenceReview> = sentenceReviews(progress),
+) {
+  const ids = new Set(course.lessons.filter((lesson) => lesson.scenarioId === scenarioId)
+    .flatMap((lesson) => lesson.exercises.map((exercise) => exercise.sentenceId)));
+  const sentences = course.sentences.filter((sentence) => sentence.core && ids.has(sentence.id));
+  const attempted = new Set(progress.attempts.map((attempt) => attempt.itemId));
+  return {
+    total: sentences.length,
+    mastered: sentences.filter((sentence) => reviews[sentence.id]?.mastered).length,
+    learned: sentences.filter((sentence) => attempted.has(sentence.id)).length,
+  };
 }
 
 export function completedRecalls(progress: Progress, sentenceId: string, type: 'speaking' | 'listening' = 'speaking'): number {
@@ -190,7 +207,7 @@ export function reviewExercise(
   progress?: Progress,
   reviews?: Record<string, SentenceReview>,
 ): Exercise | undefined {
-  const exercises = [...course.lessons, ...listeningLessons].flatMap((lesson) => lesson.exercises);
+  const exercises = courseExercises;
   const speaking = exercises.find((exercise) => exercise.sentenceId === sentenceId && exercise.type === 'speaking');
   if (speaking) return speaking;
   if (progress) {
@@ -277,7 +294,7 @@ export function dueReviews(progress: Progress): DueReview[] {
     if (!hangulItems.some((item) => item.id === id)) continue;
     const item = hangul.items[id];
     due.push({
-      id: `${HANGUL_REVIEW_PREFIX}${id}`,
+      id: encodeHangulItem(id),
       kind: 'hangul',
       itemId: id,
       priority: item.needsPractice ? 1 : 2,

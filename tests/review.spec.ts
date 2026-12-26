@@ -1,3 +1,5 @@
+import { expectNoHorizontalOverflow } from './helpers';
+import { mockSpeech } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -10,28 +12,7 @@ function at(day: number, time = '10:00:00') {
 
 async function setup(page: Page, sentences = ['hello']) {
   await page.clock.install({ time: at(0) });
-  await page.addInitScript(() => {
-    const state = { autoEnd: true, current: null as SpeechSynthesisUtterance | null };
-    Object.defineProperty(window, '__reviewAudio', { value: state });
-    const synth = Object.assign(new EventTarget(), {
-      speaking: false,
-      pending: false,
-      getVoices: () => [{ name: 'Yuna', lang: 'ko-KR' }],
-      cancel: () => {},
-      speak: (utterance: SpeechSynthesisUtterance) => {
-        state.current = utterance;
-        if (state.autoEnd) setTimeout(() => utterance.onend?.(new Event('end') as SpeechSynthesisEvent), 0);
-      },
-    });
-    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-      value: class {
-        text: string;
-        constructor(text: string) { this.text = text; }
-      },
-      configurable: true,
-    });
-  });
+  await mockSpeech(page, { controllable: true });
   await page.goto('./');
   await page.evaluate((ids) => {
     localStorage.setItem('korean-learning-progress', JSON.stringify({
@@ -374,9 +355,9 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
   await home(page);
 
   await expect(sentenceCard(page, '請說慢一點')).toContainText('成功口說 2 天');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expectNoHorizontalOverflow(page);
   await page.emulateMedia({ colorScheme: 'dark' });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expectNoHorizontalOverflow(page);
 
   await page.getByRole('button', { name: '靜音模式' }).click();
   await expect(review(page)).toContainText('今天有 1 項到期複習。');

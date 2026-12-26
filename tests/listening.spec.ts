@@ -1,3 +1,4 @@
+import { expectNoHorizontalOverflow } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -271,8 +272,7 @@ test('聽力與靜音練習在手機畫面沒有水平捲動', async ({ page }) 
   await page.setViewportSize({ width: 320, height: 568 });
 
   async function check() {
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoHorizontalOverflow(page);
     for (const button of await page.locator('button:visible').all()) {
       const box = await button.boundingBox();
       expect(box).not.toBeNull();

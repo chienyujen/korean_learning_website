@@ -7,7 +7,8 @@ import {
   REVIEW_LESSON_ID,
   type Progress,
 } from './progress';
-import { getSimulationTurn, SIMULATION_PREFIX, simulationLessonId, simulationScripts } from './simulation-content';
+import { getSimulationTurn, simulationLessonId, simulationScripts } from './simulation-content';
+import { decodeQueueItem, isSimulationId, simulationDialogueFromLesson } from './practice-ids';
 
 type Data = Record<string, unknown>;
 type Check = (value: unknown) => void;
@@ -226,19 +227,20 @@ function validateProgress(value: unknown): asserts value is Progress {
     ensure(lesson && active.lessonId === key && active.position <= active.queue.length);
     const exerciseIds = new Set(lesson.exercises.map((exercise) => exercise.id));
     for (const id of active.queue) {
-      if ((isDailyLesson(key) || key === REVIEW_LESSON_ID) && id.startsWith('review-hangul:')) {
-        hangul(id.slice('review-hangul:'.length));
-      } else if (isDailyLesson(key) && id.startsWith(SIMULATION_PREFIX)) {
+      const decoded = decodeQueueItem(id);
+      if ((isDailyLesson(key) || key === REVIEW_LESSON_ID) && decoded.kind === 'hangul') {
+        hangul(decoded.hangulId);
+      } else if (isDailyLesson(key) && decoded.kind === 'simulation') {
         ensure(getSimulationTurn(id) && active.daily?.items[id]?.kind === 'simulation');
       } else {
         ensure(exerciseIds.has(id));
       }
     }
-    const standalone = key.startsWith(SIMULATION_PREFIX);
+    const standalone = isSimulationId(key);
     if (standalone) ensure(active.simulation);
     if (active.simulation) {
       const scripts = standalone
-        ? simulationScripts(key.slice(SIMULATION_PREFIX.length))
+        ? simulationScripts(simulationDialogueFromLesson(key))
         : isDailyLesson(key)
           ? course.dialogues.flatMap((dialogue) => simulationScripts(dialogue.id))
           : [];
@@ -252,7 +254,7 @@ function validateProgress(value: unknown): asserts value is Progress {
         ensure(getLesson(simulationLessonId(script.dialogueId)));
       }
     } else if (isDailyLesson(key) && active.position < active.queue.length) {
-      ensure(!active.queue[active.position].startsWith(SIMULATION_PREFIX));
+      ensure(!isSimulationId(active.queue[active.position]));
     }
   }
 

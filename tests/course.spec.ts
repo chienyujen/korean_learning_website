@@ -1,3 +1,5 @@
+import { expectNoHorizontalOverflow } from './helpers';
+import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 const scenarios = [
@@ -27,7 +29,7 @@ test('新學習者可以自由選擇七種旅遊情境，情境依常用程度�
     for (const lesson of await lessons.all()) {
       await expect(lesson.getByRole('button', { name: /^開始課程/ })).toBeEnabled();
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await expectNoHorizontalOverflow(page);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: scenario })).toBeVisible();
     await page.getByRole('link', { name: '返回所有旅遊情境' }).click();
@@ -509,33 +511,7 @@ const remaining: Fixture[] = [
 ];
 
 async function mockAudio(page: Page) {
-  await page.addInitScript(() => {
-    const spoken: string[] = [];
-    Object.defineProperty(window, '__courseAudio', { value: spoken });
-    const synth = Object.assign(new EventTarget(), {
-      speaking: false,
-      pending: false,
-      getVoices: () => [{ name: 'Yuna', lang: 'ko-KR' }],
-      cancel: () => {},
-      speak: (utterance: SpeechSynthesisUtterance) => {
-        spoken.push(utterance.text);
-        setTimeout(() => utterance.onend?.(new Event('end') as SpeechSynthesisEvent), 0);
-      },
-    });
-    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-      value: class {
-        text: string;
-        rate = 1;
-        constructor(text: string) { this.text = text; }
-      },
-      configurable: true,
-    });
-  });
-}
-
-async function noOverflow(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await mockSpeech(page, { recordAs: '__courseAudio', defaultRate: true });
 }
 
 const meaning = (line: Line) => line.zh.replace(/[。！]$/, '');
@@ -590,7 +566,7 @@ async function completeLesson(page: Page, fixture: Fixture) {
       await expect(page.getByRole('main')).toContainText(line!.ko);
       await page.getByRole('button', { name: '順利說出', exact: true }).click();
     }
-    await noOverflow(page);
+    await expectNoHorizontalOverflow(page);
     await page.getByRole('button', { name: /^(下一題|完成課程)$/ }).click();
   }
 
@@ -605,7 +581,7 @@ async function completeLesson(page: Page, fixture: Fixture) {
     const customs = ['您有需要申報的物品嗎？', '好的，請往這邊通過。'].includes(line.zh);
     await expect(article.locator('.speaker')).toHaveText(line.learner ? '您' : customs ? '海關人員' : fixture.role);
   }
-  await noOverflow(page);
+  await expectNoHorizontalOverflow(page);
 }
 
 async function completeSimulation(page: Page, lines: Line[]) {
@@ -621,7 +597,7 @@ async function completeSimulation(page: Page, lines: Line[]) {
     await page.getByRole('button', { name: '顯示答案', exact: true }).click();
     await expect(page.locator('.demonstration .korean')).toHaveText(line.ko);
     await page.getByRole('button', { name: '順利說出', exact: true }).click();
-    await noOverflow(page);
+    await expectNoHorizontalOverflow(page);
     await page.getByRole('button', { name: /^(下一回合|完成對話模擬)$/ }).click();
   }
   await expect(page.getByRole('heading', { name: '對話模擬完成', exact: true })).toBeVisible();
@@ -648,7 +624,7 @@ for (const fixture of representative) {
       expect(line, `聽力句子：${heard}`).toBeDefined();
       await page.getByRole('button', { name: line!.zh, exact: true }).click();
       await expect(page.getByRole('region', { name: '作答回饋' })).toContainText('答對了');
-      await noOverflow(page);
+      await expectNoHorizontalOverflow(page);
       await page.getByRole('button', { name: /^(下一題|完成課程)$/ }).click();
     }
     await expect(page.getByRole('heading', { name: '課程完成', exact: true })).toBeVisible();

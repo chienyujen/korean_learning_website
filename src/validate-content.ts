@@ -1,8 +1,6 @@
 import type { Course, Lesson } from './content';
 
-export function validateContent(course: Course): void {
-  const errors: string[] = [];
-
+function contentChecks(errors: string[]) {
   function unique(kind: string, items: { id: string }[]) {
     const ids = new Set<string>();
     for (const item of items) {
@@ -15,6 +13,18 @@ export function validateContent(course: Course): void {
   function requireText(label: string, value: string) {
     if (typeof value !== 'string' || !value.trim()) errors.push(`缺少內容：${label}`);
   }
+
+  function requireReference(ids: { has(id: string): boolean }, owner: string, kind: string, id: string) {
+    if (!ids.has(id)) errors.push(`${owner} 參照不存在的${kind}：${id}`);
+  }
+
+  return { unique, requireText, requireReference };
+}
+
+export function validateContent(course: Course): void {
+  const errors: string[] = [];
+
+  const { unique, requireText, requireReference } = contentChecks(errors);
 
   const scenarios = unique('旅遊情境', course.scenarios);
   unique('課程', course.lessons);
@@ -46,14 +56,14 @@ export function validateContent(course: Course): void {
 
   for (const dialogue of course.dialogues) {
     for (const id of dialogue.sentenceIds) {
-      if (!sentences.has(id)) errors.push(`${dialogue.id} 參照不存在的句子：${id}`);
+      requireReference(sentences, dialogue.id, '句子', id);
     }
   }
 
   for (const lesson of course.lessons) {
     if (!scenarios.has(lesson.scenarioId)) errors.push(`${lesson.id} 參照不存在的旅遊情境`);
     for (const id of lesson.dialogueIds) {
-      if (!dialogues.has(id)) errors.push(`${lesson.id} 參照不存在的旅遊對話：${id}`);
+      requireReference(dialogues, lesson.id, '旅遊對話', id);
     }
     if (lesson.exercises.length === 0) errors.push(`${lesson.id} 沒有練習`);
     for (const exercise of lesson.exercises) {
@@ -66,7 +76,7 @@ export function validateContent(course: Course): void {
           errors.push(`${exercise.id} 的選項無效`);
         }
         for (const id of options) {
-          if (!sentences.has(id)) errors.push(`${exercise.id} 參照不存在的選項：${id}`);
+          requireReference(sentences, exercise.id, '選項', id);
         }
       }
       if (exercise.type === 'listening') {
@@ -77,10 +87,10 @@ export function validateContent(course: Course): void {
           errors.push(`${exercise.id} 的聽力選項無效`);
         }
         for (const id of options) {
-          if (!sentences.has(id)) errors.push(`${exercise.id} 參照不存在的選項：${id}`);
+          requireReference(sentences, exercise.id, '選項', id);
         }
-        if (exercise.relatedSentenceId && !sentences.has(exercise.relatedSentenceId)) {
-          errors.push(`${exercise.id} 參照不存在的對應句子：${exercise.relatedSentenceId}`);
+        if (exercise.relatedSentenceId) {
+          requireReference(sentences, exercise.id, '對應句子', exercise.relatedSentenceId);
         }
       }
     }
@@ -105,24 +115,19 @@ export function validateCompleteCourse(course: Course, listeningLessons: Lesson[
     errors.push(`核心句子數量必須為 60 到 80 句，目前為 ${core.length} 句`);
   }
 
+  const { unique, requireText, requireReference } = contentChecks(errors);
   const allLessons = [...course.lessons, ...listeningLessons];
-  const lessonIds = new Set<string>();
-  const exerciseIds = new Set<string>();
+  unique('課程', allLessons);
+  unique('練習', allLessons.flatMap((lesson) => lesson.exercises));
   for (const lesson of allLessons) {
-    if (lessonIds.has(lesson.id)) errors.push(`課程識別碼重複：${lesson.id}`);
-    lessonIds.add(lesson.id);
     for (const field of ['title', 'description'] as const) {
-      if (!lesson[field]?.trim()) errors.push(`缺少內容：${lesson.id}.${field}`);
-    }
-    for (const exercise of lesson.exercises) {
-      if (exerciseIds.has(exercise.id)) errors.push(`練習識別碼重複：${exercise.id}`);
-      exerciseIds.add(exercise.id);
+      requireText(`${lesson.id}.${field}`, lesson[field]);
     }
   }
 
   for (const scenario of course.scenarios) {
-    if (!scenario.title?.trim()) errors.push(`缺少內容：${scenario.id}.title`);
-    if (!scenario.description?.trim()) errors.push(`缺少內容：${scenario.id}.description`);
+    requireText(`${scenario.id}.title`, scenario.title);
+    requireText(`${scenario.id}.description`, scenario.description);
     const ids = new Set(course.lessons.filter((lesson) => lesson.scenarioId === scenario.id)
       .flatMap((lesson) => lesson.dialogueIds));
     if (ids.size < 3 || ids.size > 4) {
@@ -132,8 +137,8 @@ export function validateCompleteCourse(course: Course, listeningLessons: Lesson[
 
   const sentences = new Map(course.sentences.map((sentence) => [sentence.id, sentence]));
   for (const dialogue of course.dialogues) {
-    if (!dialogue.title?.trim()) errors.push(`缺少內容：${dialogue.id}.title`);
-    if (!dialogue.context?.trim()) errors.push(`缺少內容：${dialogue.id}.context`);
+    requireText(`${dialogue.id}.title`, dialogue.title);
+    requireText(`${dialogue.id}.context`, dialogue.context);
     if (dialogue.sentenceIds.length < 4 || dialogue.sentenceIds.length > 6) {
       errors.push(`${dialogue.id} 必須包含 4 到 6 句`);
     }
@@ -164,8 +169,8 @@ export function validateCompleteCourse(course: Course, listeningLessons: Lesson[
       if ((exercise.type === 'choice' || exercise.type === 'listening') && (exercise.optionIds?.length ?? 0) < 2) {
         errors.push(`${exercise.id} 缺少選項`);
       }
-      if (exercise.relatedSentenceId && !sentences.has(exercise.relatedSentenceId)) {
-        errors.push(`${exercise.id} 參照不存在的對應句子：${exercise.relatedSentenceId}`);
+      if (exercise.relatedSentenceId) {
+        requireReference(sentences, exercise.id, '對應句子', exercise.relatedSentenceId);
       }
     }
   }

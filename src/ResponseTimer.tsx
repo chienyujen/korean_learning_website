@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { RESPONSE_LIMIT_MS } from './review';
 import { useSpeech } from './speech';
+import { updateSession, type Session } from './progress';
+import type { UpdateProgress } from './practice-ui';
 
-export interface Timing {
-  elapsedMs: number;
-  stopped: boolean;
-  audioCompleted?: boolean;
-}
+import type { Timing } from './session-base';
+export type { Timing };
 
 interface Options {
   enabled: boolean;
@@ -139,6 +138,27 @@ export function useResponseTimer(options: Options) {
     stopped: state.current.stopped,
     waitingForAudio: options.requiresAudio && (!state.current.audioCompleted || state.current.audioPlaying),
   };
+}
+
+export function useSessionTimer({
+  session,
+  update,
+  ...options
+}: Omit<Options, 'persist'> & {
+  session: Session;
+  update: UpdateProgress;
+}) {
+  return useResponseTimer({
+    ...options,
+    persist: (timing) => {
+      update((current) => {
+        const active = current.activeSessions[session.lessonId];
+        if (!active || active.id !== session.id || active.position !== session.position ||
+            active.stage !== 'question') return current;
+        return updateSession(current, session.lessonId, { timing });
+      });
+    },
+  });
 }
 
 export function ResponseTimer({

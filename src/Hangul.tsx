@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getHangulItem, hangulLessons, vowelAssessmentOptions, vowelItems, vowelLetters, type HangulItem } from './hangul-content';
+import { getHangulItem, hangulLessons, QUICK_VOWELS, vowelAssessmentOptions, vowelItems, vowelLetters, type HangulItem } from './hangul-content';
 import {
   answerAssessment,
   dueHangulIds,
@@ -18,14 +18,17 @@ import {
 } from './hangul-progress';
 import type { Progress } from './progress';
 import { SpeechControls, useSpeech } from './speech';
+import { type UpdateProgress } from './practice-ui';
+import { HangulDemo, HangulFeedback, HangulQuestion } from './HangulPracticeParts';
+import { type ProgressProps } from './practice-ui';
 
-export type Update = (change: (current: Progress) => Progress) => void;
+
 
 export function goTo(path: string) {
   window.location.hash = `#/${path}`;
 }
 
-export function AssessmentInvitation({ progress, update }: { progress: Progress; update: Update }) {
+export function AssessmentInvitation({ progress, update }: { progress: Progress; update: UpdateProgress }) {
   const inProgress = progress.assessment?.status === 'in-progress';
   return (
     <section className="card assessment-invitation">
@@ -60,7 +63,7 @@ export function AssessmentView({
   onTravel,
 }: {
   progress: Progress;
-  update: Update;
+  update: UpdateProgress;
   onTravel: () => void;
 }) {
   const assessment = progress.assessment;
@@ -155,17 +158,14 @@ export function AssessmentView({
   );
 }
 
-interface HangulProps {
-  progress: Progress;
-  update: Update;
-}
+type HangulProps = ProgressProps;
 
 function useBeginHangul({ progress, update }: HangulProps) {
   const speech = useSpeech();
   return (lessonId: string) => {
     let queue: string[];
     if (lessonId === 'priority') queue = priorityVowelIds(progress);
-    else if (lessonId === 'quick-vowels') queue = ['hangul-vowel-a', 'hangul-vowel-eo', 'hangul-vowel-o', 'hangul-vowel-eu'];
+    else if (lessonId === 'quick-vowels') queue = [...QUICK_VOWELS];
     else if (lessonId === 'review') queue = dueHangulIds(progress);
     else {
       queue = hangulLessons.find((lesson) => lesson.id === lessonId)?.itemIds ?? [];
@@ -240,7 +240,7 @@ export function HangulHome(props: HangulProps) {
           <p className="eyebrow">建議下一步</p>
           <h2>{hangulTitle(recommended.id)}</h2>
           <p>{recommended.description}</p>
-          <button className="primary hangul-wide" onClick={() => begin(recommended!.id)}>
+          <button className="primary full-width" onClick={() => begin(recommended!.id)}>
             {isActive(hangul.sessions[recommended.id]) ? `繼續${hangulTitle(recommended.id)}` : recommended.label}
           </button>
         </section>
@@ -252,7 +252,7 @@ export function HangulHome(props: HangulProps) {
           {due.length > 0 || isActive(hangul.sessions.review) ? (
             <>
               <p>今天可以複習 {due.length} 個韓文項目。</p>
-              <button className="secondary hangul-wide" onClick={() => begin('review')}>
+              <button className="secondary full-width" onClick={() => begin('review')}>
                 {isActive(hangul.sessions.review) ? '繼續韓文複習' : '開始韓文複習'}
               </button>
             </>
@@ -280,7 +280,7 @@ export function HangulHome(props: HangulProps) {
                 已練習 {count} / {lesson.itemIds.length} 項
                 {completed && <span className="success-text"> · 已完成</span>}
               </p>
-              <button className="secondary hangul-wide" onClick={() => begin(lesson.id)}>
+              <button className="secondary full-width" onClick={() => begin(lesson.id)}>
                 {active ? '繼續' : completed ? '再練' : '開始'}{lesson.id === 'vowels' ? ' ' : ''}{lesson.title}
               </button>
             </section>
@@ -356,64 +356,26 @@ export function HangulPractice({
           <p className="notice">先前完成的作答已保留，今天從剩下的題目繼續。</p>
         )}
 
-        {session.stage === 'demo' && (
-          <section aria-label="韓文示範">
-            <p className="eyebrow">先看示範</p>
-            <h1>{item.goal}</h1>
-            <HangulCard item={item} showRomanization />
-            <p>{item.explanation}</p>
-            <SpeechControls text={item.speech} />
-          </section>
-        )}
+        {session.stage === 'demo' && <HangulDemo item={item} />}
 
         {session.stage === 'question' && (
-          <section>
-            <p className="eyebrow">{session.retry ? '再練一次' : '點選練習'}</p>
-            <h1>{item.goal}</h1>
-            <p className="lead">{item.prompt}</p>
-            {item.question && (
-              <div className="card demonstration">
-                <p className={`korean large ${item.question.length > 3 ? 'hangul-phrase' : 'hangul-letter'}`} lang="ko" aria-label="題目韓文">{item.question}</p>
-              </div>
-            )}
-            <div className="choices hangul-choices" role="group" aria-label="答案選項">
-              {item.options.map((option) => (
-                <button className="choice" key={option.label} onClick={() => submit(option.label)}>
-                  {option.korean ? <span className="korean" lang="ko">{option.label}</span> : option.label}
-                </button>
-              ))}
-            </div>
-            <div className="hint-area">
-              {session.usedHint ? (
-                <p className="notice">提示：{item.hint} 這次作答會記錄為需要再練習。</p>
-              ) : (
-                <button className="secondary" onClick={() => update((current) => updateHangulSession(current, lessonId, { usedHint: true }))}>
-                  查看提示
-                </button>
-              )}
-            </div>
-          </section>
+          <HangulQuestion
+            item={item}
+            label={session.retry ? '再練一次' : '點選練習'}
+            usedHint={session.usedHint}
+            onSubmit={submit}
+            onHint={() => update((current) => updateHangulSession(current, lessonId, { usedHint: true }))}
+          />
         )}
 
         {session.stage === 'feedback' && (
-          <section
-            className={`feedback ${session.selected === item.answer ? 'correct' : 'incorrect'}`}
-            aria-label="作答回饋"
-            aria-live="polite"
-          >
-            <h1>{session.selected === item.answer ? '答對了' : '再看一次正確答案'}</h1>
-            <p>
-              {session.selected !== item.answer && (
-                <>您選擇了「{session.selected}」。{item.options.find((option) => option.label === session.selected)?.explanation} </>
-              )}
-              正確答案是「{item.answer}」。
-            </p>
+          <HangulFeedback item={item} answer={session.selected}>
             <HangulCard key={`${session.id}-${session.position}-${hangul.attempts.length}`} item={item} showRomanization={false} />
             <p>{item.explanation}</p>
             <SpeechControls text={item.speech} />
             {session.usedHint && <p className="notice">這次作答使用了提示，這個項目需要再練習。</p>}
             {session.retry && <p className="muted">這次重練用於加強記憶。</p>}
-          </section>
+          </HangulFeedback>
         )}
       </main>
       <footer className="actions">

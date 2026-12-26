@@ -1,9 +1,9 @@
 import { course, listeningLessons, type Exercise } from './content';
 import { findSimulationScript, simulationScripts, supplementalListening } from './simulation-content';
-import { learnedExerciseCheck } from './learning';
-import { queueEntries, withQueueEntries, type QueueEntry } from './session-queue';
-import { hangulItems, hangulLessons } from './hangul-content';
-import { getHangul, priorityVowelIds } from './hangul-progress';
+import { courseLessons, learnedExerciseCheck } from './learning';
+import { queueEntries, resetQuestion, withQueueEntries, type QueueEntry } from './session-queue';
+import { hangulItems, hangulLessons, QUICK_VOWELS } from './hangul-content';
+import { getHangul, isHangulLearned as hangulLearned, priorityVowelIds } from './hangul-progress';
 import {
   DAILY_LESSON_ID,
   EXTRA_LESSON_ID,
@@ -18,18 +18,18 @@ import {
   type Progress,
   type Session,
 } from './progress';
-import { addDays, dueReviews, HANGUL_REVIEW_PREFIX, reviewExercise, sentenceReviews } from './review';
+import { addDays, dueReviews, reviewExercise, sentenceReviews } from './review';
+import { decodeHangulItem, encodeHangulItem } from './practice-ids';
+import type { DailyItemDetails } from './session-base';
 
-export interface DailyItem {
+export interface DailyItem extends DailyItemDetails {
   id: string;
-  kind: 'review' | 'new' | 'simulation';
-  seconds: number;
 }
 
 const ITEM_SECONDS = 60;
 const TOTAL_SECONDS = 15 * 60;
 const REVIEW_SECONDS = 5 * 60;
-const QUICK_VOWELS = ['hangul-vowel-a', 'hangul-vowel-eo', 'hangul-vowel-o', 'hangul-vowel-eu'];
+
 
 export function travelCourse(): Exercise[] {
   const result: Exercise[] = [];
@@ -52,10 +52,7 @@ export function travelCourse(): Exercise[] {
 
 export { learnedExerciseCheck } from './learning';
 
-export function hangulLearned(progress: Progress, id: string): boolean {
-  const item = getHangul(progress).items[id];
-  return Boolean(item && (item.attempts > 0 || (item.introduced && !item.needsPractice)));
-}
+export { isHangulLearned as hangulLearned } from './hangul-progress';
 
 function newHangul(progress: Progress): string[] {
   const hangul = getHangul(progress);
@@ -71,7 +68,7 @@ function newHangul(progress: Progress): string[] {
   ];
   return [...new Set(ordered)]
     .filter((id) => !hangulLearned(progress, id))
-    .map((id) => `${HANGUL_REVIEW_PREFIX}${id}`);
+    .map((id) => encodeHangulItem(id));
 }
 
 export function dailyReviews(progress: Progress): string[] {
@@ -118,7 +115,7 @@ function furtherReviews(progress: Progress): string[] {
     .sort(([, a], [, b]) =>
       Number(b.needsPractice) - Number(a.needsPractice) ||
       a.reviewDate.localeCompare(b.reviewDate))
-    .map(([id]) => `${HANGUL_REVIEW_PREFIX}${id}`);
+    .map(([id]) => encodeHangulItem(id));
 
   const result = [...dailyReviews(progress)];
   // Alternate sentence and Hangul practice when earlier reviews are not yet due.
@@ -156,7 +153,7 @@ function planFinalWeek(progress: Progress, extra?: ExtraMode): DailyItem[] {
   const byId = new Map([...all, ...supplementalListening].map((exercise) => [exercise.id, exercise]));
   const sentences = new Map(course.sentences.map((sentence) => [sentence.id, sentence]));
   const learned = new Set(progress.attempts.map((attempt) => attempt.itemId));
-  for (const lesson of [...course.lessons, ...listeningLessons]) {
+  for (const lesson of courseLessons) {
     if (progress.completedLessonIds.includes(lesson.id)) {
       for (const exercise of lesson.exercises) learned.add(exercise.sentenceId);
     }
@@ -190,7 +187,7 @@ function planFinalWeek(progress: Progress, extra?: ExtraMode): DailyItem[] {
   for (const [id, item] of Object.entries(getHangul(progress).items)) {
     if (!hangulLearned(progress, id) || !hangulItems.some((entry) => entry.id === id)) continue;
     candidates.push({
-      ids: [`${HANGUL_REVIEW_PREFIX}${id}`],
+      ids: [encodeHangulItem(id)],
       priority: item.needsPractice ? 4 : 6,
       reviewDate: item.reviewDate,
     });
@@ -286,18 +283,18 @@ export function planDaily(progress: Progress, extra?: ExtraMode): DailyItem[] {
   const hangul = newHangul(progress);
 
   function addNew(limit: number) {
-    let h = 0;
-    let t = 0;
+    let hangulIndex = 0;
+    let travelIndex = 0;
     while (duration(fresh) + ITEM_SECONDS <= limit) {
-      while (h < hangul.length && used.has(hangul[h])) h++;
-      while (t < travel.length && used.has(travel[t])) t++;
-      const hasHangul = h < hangul.length;
-      const hasTravel = t < travel.length;
+      while (hangulIndex < hangul.length && used.has(hangul[hangulIndex])) hangulIndex++;
+      while (travelIndex < travel.length && used.has(travel[travelIndex])) travelIndex++;
+      const hasHangul = hangulIndex < hangul.length;
+      const hasTravel = travelIndex < travel.length;
       if (!hasHangul && !hasTravel) break;
-      const hangulTime = fresh.filter((item) => item.id.startsWith(HANGUL_REVIEW_PREFIX)).length * ITEM_SECONDS;
+      const hangulTime = fresh.filter((item) => decodeHangulItem(item.id) !== null).length * ITEM_SECONDS;
       const chooseHangul = hasHangul && (!hasTravel || hangulTime < (duration(fresh) + ITEM_SECONDS) / 3);
-      if (chooseHangul) add(fresh, hangul[h++], 'new', limit);
-      else add(fresh, travel[t++], 'new', limit);
+      if (chooseHangul) add(fresh, hangul[hangulIndex++], 'new', limit);
+      else add(fresh, travel[travelIndex++], 'new', limit);
     }
   }
 
@@ -426,38 +423,35 @@ function skipCompletedElsewhere(progress: Progress, id: string): Progress {
   const learned = learnedExerciseCheck(progress);
   const exercises = new Map(travelCourse().map((exercise) => [exercise.id, exercise]));
   const daily = session.daily;
-  const queue = session.queue.slice(0, session.position);
-  const flags = session.queue.slice(0, session.position).map((_, index) => session.deferredRetryQueue?.[index] ?? false);
+  const allEntries = queueEntries(session);
+  const entries = allEntries.slice(0, session.position);
 
-  for (let index = session.position; index < session.queue.length; index++) {
-    const itemId = session.queue[index];
-    const retry = Boolean(session.deferredRetryQueue?.[index]);
+  for (let index = session.position; index < allEntries.length; index++) {
+    const { id: itemId, retry } = allEntries[index];
     const preserve = retry || (index === session.position &&
       (isAnswered(session) || session.usedHint || session.answerRevealed || session.silentExposed ||
         Boolean(session.timing)));
     let completed = false;
     if (!preserve && daily.items[itemId]?.kind === 'new') {
-      if (itemId.startsWith(HANGUL_REVIEW_PREFIX)) {
-        completed = hangulLearned(progress, itemId.slice(HANGUL_REVIEW_PREFIX.length));
+      const hangulId = decodeHangulItem(itemId);
+      if (hangulId !== null) {
+        completed = hangulLearned(progress, hangulId);
       } else {
         const exercise = exercises.get(itemId);
         completed = Boolean(exercise && learned(exercise));
       }
     }
-    if (!completed) {
-      queue.push(itemId);
-      flags.push(retry);
-    }
+    if (!completed) entries.push(allEntries[index]);
   }
-  if (queue.length === session.queue.length) return progress;
+  if (entries.length === session.queue.length) return progress;
 
-  const currentId = queue[session.position];
+  const currentId = entries[session.position]?.id;
   const changed = currentId !== session.queue[session.position];
   let stage = session.stage;
   if (changed) {
     if (!currentId) stage = 'question';
-    else if (currentId.startsWith(HANGUL_REVIEW_PREFIX)) {
-      stage = progress.hangul?.items[currentId.slice(HANGUL_REVIEW_PREFIX.length)]?.introduced ? 'question' : 'demo';
+    else if (decodeHangulItem(currentId) !== null) {
+      stage = progress.hangul?.items[decodeHangulItem(currentId)!]?.introduced ? 'question' : 'demo';
     } else {
       const exercise = exercises.get(currentId);
       stage = exercise && exercise.type !== 'listening' && !progress.introducedSentenceIds.includes(exercise.sentenceId)
@@ -465,19 +459,10 @@ function skipCompletedElsewhere(progress: Progress, id: string): Progress {
     }
   }
   return updateSession(progress, id, {
-    queue,
-    ...(session.deferredRetryQueue ? { deferredRetryQueue: flags } : {}),
+    ...withQueueEntries(session, entries),
     ...(changed ? {
-      stage,
-      usedHint: false,
-      retry: flags[session.position] ?? false,
-      deferredRetryPending: flags[session.position] ?? false,
-      answerRevealed: false,
-      speakingHints: [],
-      lastAttemptId: null,
+      ...resetQuestion(stage, entries[session.position]?.retry ?? false),
       timing: undefined,
-      nonAudioFallback: false,
-      silentExposed: false,
     } : {}),
   });
 }

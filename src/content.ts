@@ -1,4 +1,5 @@
 import { additionalDialogues, additionalScenarios, additionalSentences, additionalVariations } from './travel-content.ts';
+import { rotate } from './arrays.ts';
 
 export interface Word {
   korean: string;
@@ -25,17 +26,35 @@ export interface Dialogue {
   sentenceIds: string[];
 }
 
-export interface Exercise {
+interface ExerciseBase {
   id: string;
   sentenceId: string;
-  type: 'choice' | 'ordering' | 'speaking' | 'listening';
   goal: string;
   prompt: string;
-  optionIds?: string[];
-  listeningKind?: 'meaning' | 'response';
-  correctOptionId?: string;
-  relatedSentenceId?: string;
 }
+
+export type Exercise =
+  | (ExerciseBase & {
+      type: 'choice';
+      optionIds?: string[];
+      listeningKind?: never;
+      correctOptionId?: never;
+      relatedSentenceId?: never;
+    })
+  | (ExerciseBase & {
+      type: 'ordering' | 'speaking';
+      optionIds?: never;
+      listeningKind?: never;
+      correctOptionId?: never;
+      relatedSentenceId?: never;
+    })
+  | (ExerciseBase & {
+      type: 'listening';
+      optionIds?: string[];
+      listeningKind?: 'meaning' | 'response';
+      correctOptionId?: string;
+      relatedSentenceId?: string;
+    });
 
 export interface Lesson {
   id: string;
@@ -261,17 +280,12 @@ function cleanChinese(text: string): string {
   return text.replace(/[。！]$/, '');
 }
 
-function rotate<T>(items: T[], offset: number): T[] {
-  const index = offset % items.length;
-  return [...items.slice(index), ...items.slice(0, index)];
-}
-
 course.scenarios.push(...additionalScenarios);
 course.sentences.push(...additionalSentences);
 
 const sentenceMap = new Map(course.sentences.map((item) => [item.id, item]));
 
-function lookup(id: string): Sentence {
+export function getSentence(id: string): Sentence {
   const found = sentenceMap.get(id);
   if (!found) throw new Error(`找不到句子：${id}`);
   return found;
@@ -306,8 +320,8 @@ for (const dialogue of additionalDialogues) {
   const lessonId = `${dialogue.id}-lesson`;
   const variations = additionalVariations[dialogue.id] ?? [];
   const allIds = [...new Set([...dialogue.sentenceIds, ...variations.flat()])];
-  const learners = allIds.map(lookup).filter((item) => item.core);
-  const pool = scenarioSentenceIds(dialogue.scenarioId).map(lookup);
+  const learners = allIds.map(getSentence).filter((item) => item.core);
+  const pool = scenarioSentenceIds(dialogue.scenarioId).map(getSentence);
 
   function options(target: Sentence, speaker: Sentence['speaker'], offset: number): string[] {
     const result = [target];
@@ -370,16 +384,16 @@ for (const dialogue of additionalDialogues) {
 
   function relatedLearner(sequence: string[], index: number): string | undefined {
     for (let i = index - 1; i >= 0; i--) {
-      if (lookup(sequence[i]).speaker === 'learner') return sequence[i];
+      if (getSentence(sequence[i]).speaker === 'learner') return sequence[i];
     }
     for (let i = index + 1; i < sequence.length; i++) {
-      if (lookup(sequence[i]).speaker === 'learner') return sequence[i];
+      if (getSentence(sequence[i]).speaker === 'learner') return sequence[i];
     }
     return undefined;
   }
 
   function addListening(partnerId: string, related: string | undefined) {
-    const partner = lookup(partnerId);
+    const partner = getSentence(partnerId);
     listening.push({
       id: `${lessonId}-${partnerId}-${listening.length + 1}-listening`,
       sentenceId: partnerId,
@@ -397,11 +411,11 @@ for (const dialogue of additionalDialogues) {
   const heard = new Set<string>();
   for (const sequence of sequences) {
     sequence.forEach((id, index) => {
-      if (lookup(id).speaker !== 'partner' || heard.has(id)) return;
+      if (getSentence(id).speaker !== 'partner' || heard.has(id)) return;
       heard.add(id);
       // Prefer the learner response that follows a question, otherwise the preceding learner line.
       const next = sequence[index + 1];
-      const related = lookup(id).korean.endsWith('?') && next && lookup(next).speaker === 'learner'
+      const related = getSentence(id).korean.endsWith('?') && next && getSentence(next).speaker === 'learner'
         ? next
         : relatedLearner(sequence, index);
       addListening(id, related);
@@ -412,7 +426,7 @@ for (const dialogue of additionalDialogues) {
     const sequence = sequences.find((items) => items.includes(learner.id))!;
     const index = sequence.indexOf(learner.id);
     const partner = [...sequence.slice(index + 1), ...sequence.slice(0, index).reverse()]
-      .find((id) => lookup(id).speaker === 'partner');
+      .find((id) => getSentence(id).speaker === 'partner');
     if (partner) addListening(partner, learner.id);
   }
 
@@ -424,10 +438,4 @@ for (const dialogue of additionalDialogues) {
     dialogueIds: [dialogue.id],
     exercises: listening,
   });
-}
-
-export function getSentence(id: string): Sentence {
-  const found = course.sentences.find((item) => item.id === id);
-  if (!found) throw new Error(`找不到句子：${id}`);
-  return found;
 }

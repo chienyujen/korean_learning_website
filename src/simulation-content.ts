@@ -1,5 +1,6 @@
 import { course, getSentence, listeningLessons, type Exercise, type Lesson } from './content.ts';
 import { additionalVariations } from './travel-content.ts';
+import { isSimulationId, simulationDialogueFromLesson, simulationLessonId, simulationTurnId } from './practice-ids.ts';
 
 export interface SimulationTurn {
   id: string;
@@ -15,11 +16,7 @@ export interface SimulationScript {
   turns: SimulationTurn[];
 }
 
-export const SIMULATION_PREFIX = 'simulation-';
-
-export function simulationLessonId(dialogueId: string): string {
-  return `${SIMULATION_PREFIX}${dialogueId}`;
-}
+export { SIMULATION_PREFIX, simulationLessonId } from './practice-ids.ts';
 
 export function buildTurns(
   scriptId: string,
@@ -40,7 +37,7 @@ export function buildTurns(
       ? `請聆聽對方的韓語，用韓語表達「${meaning}」。`
       : `請用韓語表達「${meaning}」。`;
     turns.push({
-      id: `${scriptId}-turn-${turns.length + 1}`,
+      id: simulationTurnId(scriptId, turns.length),
       partnerIds,
       learnerId: id,
       prompt: (!variation || partnerIds.length === 0 ? prompts[id] : undefined) ?? fallback,
@@ -49,7 +46,7 @@ export function buildTurns(
   }
   if (partnerIds.length > 0) {
     turns.push({
-      id: `${scriptId}-turn-${turns.length + 1}`,
+      id: simulationTurnId(scriptId, turns.length),
       partnerIds,
       prompt: '請聆聽對方最後的回應。',
     });
@@ -115,8 +112,8 @@ export function getSimulationTurn(turnId: string | undefined): SimulationTurn | 
 }
 
 export function getSimulationLesson(id: string): Lesson | undefined {
-  if (!id.startsWith(SIMULATION_PREFIX)) return undefined;
-  const dialogueId = id.slice(SIMULATION_PREFIX.length);
+  if (!isSimulationId(id)) return undefined;
+  const dialogueId = simulationDialogueFromLesson(id);
   const dialogue = course.dialogues.find((item) => item.id === dialogueId);
   const lesson = course.lessons.find((item) => item.dialogueIds.includes(dialogueId));
   if (!dialogue || !lesson) return undefined;

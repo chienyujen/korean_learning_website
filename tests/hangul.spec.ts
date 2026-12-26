@@ -1,3 +1,5 @@
+import { expectNoHorizontalOverflow } from './helpers';
+import { mockSpeech } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -91,11 +93,6 @@ async function openHangul(page: Page) {
   await expect(page.getByRole('heading', { name: '韓文課程', exact: true })).toBeVisible();
 }
 
-async function checkHangulLayout(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-}
-
 async function completeHangulLesson(page: Page, title: string, expected: [string, string][]) {
   const startName = title === '21 個母音' ? '開始 21 個母音' : `開始${title}`;
   await page.getByRole('button', { name: startName, exact: true }).click();
@@ -114,7 +111,7 @@ async function completeHangulLesson(page: Page, title: string, expected: [string
     await expect(options.getByRole('button')).toHaveCount(3);
 
     if (index === 0) {
-      await checkHangulLayout(page);
+      await expectNoHorizontalOverflow(page);
       const wrong = options.getByRole('button').filter({ hasNotText: new RegExp(`^${entry![1]}$`) }).first();
       const wrongText = (await wrong.innerText()).trim();
       await wrong.click();
@@ -122,7 +119,7 @@ async function completeHangulLesson(page: Page, title: string, expected: [string
       await expect(feedback).toContainText('再看一次正確答案');
       await expect(feedback).toContainText(`您選擇了「${wrongText}」`);
       await expect(feedback).toContainText(`正確答案是「${entry![1]}」`);
-      await checkHangulLayout(page);
+      await expectNoHorizontalOverflow(page);
       await page.getByRole('button', { name: '再練一次' }).click();
     }
 
@@ -189,25 +186,7 @@ test('連音課程練習旅遊句子中的連音', async ({ page }) => {
 });
 
 async function mockHangulSpeech(page: Page, available = true) {
-  await page.addInitScript((hasKorean) => {
-    const spoken: string[] = [];
-    Object.defineProperty(window, '__hangulSpoken', { value: spoken });
-    const synth = Object.assign(new EventTarget(), {
-      speaking: false,
-      pending: false,
-      getVoices: () => hasKorean ? [{ name: 'Yuna', lang: 'ko-KR' }] : [],
-      cancel: () => {},
-      speak: (utterance: SpeechSynthesisUtterance) => { spoken.push(utterance.text); },
-    });
-    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-      value: class {
-        text: string;
-        constructor(text: string) { this.text = text; }
-      },
-      configurable: true,
-    });
-  }, available);
+  await mockSpeech(page, { recordAs: '__hangulSpoken', available, autoEnd: false });
 }
 
 async function hangulSpoken(page: Page): Promise<string[]> {
@@ -265,7 +244,7 @@ test('無法播放韓語語音時仍可完成韓文練習', async ({ page }) => 
 test('母音課程涵蓋全部 21 個母音', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openHangul(page);
-  await checkHangulLayout(page);
+  await expectNoHorizontalOverflow(page);
   await completeHangulLesson(page, '21 個母音', vowels.map(([vowel, romanization], index) => [
     vowel, index % 2 === 1 ? vowel : romanization,
   ]));

@@ -1,34 +1,16 @@
+import { answerVisibleQuestion, type StepOptions } from './practice-helper';
+import { savedProgress } from './helpers';
+import { expectNoHorizontalOverflow } from './helpers';
+import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { course, listeningLessons } from '../src/content';
-import { hangulItems } from '../src/hangul-content';
 import type { Attempt, Progress } from '../src/progress';
 
 type AudioState = { spoken: string[] };
 
 async function setup(page: Page, date: string, progress?: Progress) {
   await page.clock.install({ time: new Date(date.includes('T') ? date : `${date}T10:00:00+08:00`) });
-  await page.addInitScript(() => {
-    const state: AudioState = { spoken: [] };
-    Object.defineProperty(window, '__audio', { value: state });
-    const synth = Object.assign(new EventTarget(), {
-      speaking: false,
-      pending: false,
-      getVoices: () => [{ name: 'Yuna', lang: 'ko-KR' }],
-      cancel: () => {},
-      speak: (utterance: SpeechSynthesisUtterance) => {
-        state.spoken.push(utterance.text);
-        setTimeout(() => utterance.onend?.(new Event('end') as SpeechSynthesisEvent), 0);
-      },
-    });
-    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-      value: class {
-        text: string;
-        constructor(text: string) { this.text = text; }
-      },
-      configurable: true,
-    });
-  });
+  await mockSpeech(page, { objectState: '__audio' });
   await page.goto('./');
   if (progress) {
     await page.evaluate((value) => localStorage.setItem('korean-learning-progress', JSON.stringify(value)), progress);
@@ -47,18 +29,7 @@ async function setTime(page: Page, date: string, reload = true) {
 }
 
 function blank(): Progress {
-  return {
-    version: 1,
-    assessment: { status: 'skipped', completedAt: '2027-03-20T01:00:00.000Z' },
-    itemProgress: {},
-    attempts: [],
-    favorites: ['hello'],
-    settings: { speechSpeed: 'normal' },
-    studyDates: [],
-    introducedSentenceIds: [],
-    completedLessonIds: [],
-    activeSessions: {},
-  };
+  return savedProgress({ assessment: { status: 'skipped', completedAt: '2027-03-20T01:00:00.000Z' }, favorites: ['hello'] });
 }
 
 function learn(
@@ -119,7 +90,6 @@ function completedDialogue(): Progress {
 }
 
 const today = (page: Page) => page.getByRole('region', { name: '今日任務', exact: true });
-const feedback = (page: Page) => page.getByRole('region', { name: '作答回饋' });
 const saved = (page: Page): Promise<Progress> =>
   page.evaluate(() => JSON.parse(localStorage.getItem('korean-learning-progress')!));
 const spoken = (page: Page): Promise<string[]> =>
@@ -130,100 +100,14 @@ async function home(page: Page) {
   await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
 }
 
-async function noOverflow(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-}
-
 interface Step {
   category: string;
   label: string;
   dialogue?: string;
 }
 
-async function step(page: Page, options: { wrong?: boolean; advance?: boolean } = {}): Promise<Step> {
-  await expect(page.locator('main h1')).toBeVisible();
-  const category = (await page.locator('.daily-category').count())
-    ? (await page.locator('.daily-category').innerText()).trim() : '';
-  const heading = (await page.locator('main h1').innerText()).trim();
-  let label = heading;
-  let dialogue: string | undefined;
-
-
-  if (category.includes('對話模擬')) {
-    const progressText = await page.locator('main .progress-row').innerText();
-    dialogue = progressText.split('\n')[0].replace('對話模擬 · ', '').trim();
-    const play = page.getByRole('button', { name: '播放對方的韓語' });
-    if (await play.isVisible()) await play.click();
-    if (heading === '對方的最後回應') {
-      await page.getByRole('button', { name: /^(完成對話模擬|繼續重練|繼續每日練習|繼續加練)$/ }).click();
-      return { category, label: heading, dialogue };
-    }
-  }
-
-  if (await page.getByRole('button', { name: '開始作答' }).isVisible()) {
-    await page.getByRole('button', { name: '開始作答' }).click();
-  }
-  const question = (await page.locator('main h1').innerText()).trim();
-  const hangulOptions = page.getByRole('group', { name: '答案選項' });
-
-  if (await hangulOptions.isVisible()) {
-    const prompt = (await page.locator('main .lead').innerText()).trim();
-    const hangulQuestion = page.getByLabel('題目韓文');
-    const korean = (await hangulQuestion.count()) ? (await hangulQuestion.innerText()).trim() : undefined;
-    const item = hangulItems.find((entry) =>
-      entry.prompt === prompt && entry.goal === question && entry.question === korean)!;
-    label = item.korean;
-    const selected = options.wrong ? item.options.find((option) => option.label !== item.answer)!.label : item.answer;
-    await hangulOptions.getByRole('button', { name: selected, exact: true }).click();
-  } else if (await page.getByRole('button', { name: '顯示答案' }).isVisible()) {
-    await page.getByRole('button', { name: '顯示答案' }).click();
-    label = (await page.locator('.demonstration .korean').innerText()).trim();
-    await page.getByRole('button', { name: options.wrong ? '說不出來' : '順利說出', exact: true }).click();
-  } else if (await page.getByRole('button', { name: '播放聽力' }).isVisible()) {
-    await page.getByRole('button', { name: '播放聽力' }).click();
-    const heard = (await spoken(page)).at(-1);
-    const sentence = course.sentences.find((entry) => entry.korean === heard)!;
-    label = sentence.korean;
-    const exercise = listeningLessons.flatMap((lesson) => lesson.exercises)
-      .find((entry) => entry.sentenceId === sentence.id)!;
-    const correct = course.sentences.find((entry) => entry.id === (exercise.correctOptionId ?? sentence.id))!;
-    const buttons = page.locator('.choices button');
-    const texts = await buttons.allInnerTexts();
-    const index = texts.findIndex((text) =>
-      exercise.listeningKind === 'response' ? text.includes(correct.korean) : text.trim() === correct.chinese);
-    await buttons.nth(options.wrong ? (index + 1) % texts.length : index).click();
-  } else if (await page.getByRole('button', { name: '確認答案' }).isVisible()) {
-    const sentence = course.sentences.find((entry) =>
-      question === `排列「${entry.chinese.replace('。', '')}」`)!;
-    label = sentence.korean;
-    for (const word of options.wrong ? [...sentence.words].reverse() : sentence.words) {
-      await page.getByRole('group', { name: '可選詞語' })
-        .getByRole('button', { name: word.korean, exact: true }).first().click();
-    }
-    await page.getByRole('button', { name: '確認答案' }).click();
-  } else if (question === '閱讀韓語並選出意思') {
-    label = (await page.locator('.demonstration .korean').innerText()).trim();
-    const sentence = course.sentences.find((entry) => entry.korean === label)!;
-    if (options.wrong) {
-      await page.locator('.choices button').filter({ hasNotText: sentence.chinese }).first().click();
-    } else {
-      await page.getByRole('button', { name: sentence.chinese, exact: true }).click();
-    }
-  } else {
-    const exercise = course.lessons.flatMap((lesson) => lesson.exercises)
-      .find((entry) => entry.type === 'choice' && entry.goal === question);
-    if (!exercise) throw new Error(`Unknown question: ${question}`);
-    const sentence = course.sentences.find((entry) => entry.id === exercise.sentenceId)!;
-    label = sentence.korean;
-    await page.locator('.choices').getByRole('button').filter({ hasText: sentence.korean }).first().click();
-  }
-
-  await expect(feedback(page)).toBeVisible();
-  if (options.advance !== false) {
-    await page.getByRole('button', {
-      name: /^(下一題|下一回合|完成課程|完成複習|完成每日練習|完成加練|完成對話模擬)$/,
-    }).click();
-  }
+async function step(page: Page, options: StepOptions = {}): Promise<Step> {
+  const { category, label, dialogue } = await answerVisibleQuestion(page, options, { finalWeek: true, spoken });
   return { category, label, ...(dialogue ? { dialogue } : {}) };
 }
 
@@ -233,13 +117,13 @@ async function finish(page: Page, checkLayout = false): Promise<Step[]> {
     await expect(page.locator('main h1')).toBeVisible();
     let heading = await page.locator('main h1').innerText();
     if (heading === '對話模擬完成') {
-      if (checkLayout) await noOverflow(page);
+      if (checkLayout) await expectNoHorizontalOverflow(page);
       await page.getByRole('button', { name: /^繼續(每日練習|加練)$/ }).click();
       await expect(page.getByRole('heading', { name: '對話模擬完成', exact: true })).toHaveCount(0);
       heading = await page.locator('main h1').innerText();
     }
     if (heading === '每日練習完成' || heading === '加練完成') return steps;
-    if (checkLayout) await noOverflow(page);
+    if (checkLayout) await expectNoHorizontalOverflow(page);
     steps.push(await step(page));
   }
   throw new Error('Practice did not finish');
@@ -263,7 +147,7 @@ test('3 月 26 日開始總複習，包含已學對話的完整模擬', async ({
   await expect(today(page)).toContainText('出發前總複習');
   await expect(today(page)).toContainText('對話模擬');
   await expect(today(page)).not.toContainText('新內容');
-  await noOverflow(page);
+  await expectNoHorizontalOverflow(page);
 
   await page.getByRole('button', { name: '開始今日練習' }).click();
   const steps = await finish(page, true);
@@ -295,7 +179,7 @@ for (const date of ['2027-03-26', '2027-04-01']) {
     await expect(today(page)).toContainText('自由選擇');
     await expect(today(page)).not.toContainText('新內容約');
     await expect(page.getByRole('button', { name: '開始今日練習' })).toBeDisabled();
-    await noOverflow(page);
+    await expectNoHorizontalOverflow(page);
     await page.reload();
     await expect(today(page)).toContainText('您還沒有學過任何內容');
   });
@@ -380,7 +264,7 @@ test('靜音總複習延後口說與聽力，恢復聲音後補做', async ({ pa
   await page.reload();
   await expect(page.getByText('第 2 / 3 回合')).toBeVisible();
   await expect(page.getByRole('region', { name: '對方的回應' })).toContainText('안녕하세요. 만나서 반가워요.');
-  await noOverflow(page);
+  await expectNoHorizontalOverflow(page);
 
   const rest = await finish(page, true);
   expectOnlyReview(rest);

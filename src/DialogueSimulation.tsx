@@ -1,24 +1,5 @@
 import { course, getSentence } from './content';
-import {
-  currentExercise,
-  EXTRA_LESSON_ID,
-  isDailyLesson,
-  isSilentSubstitute,
-  listeningSpeed,
-  nextExercise,
-  recordAnswer,
-  rolloverSession,
-  simulationDialogueId,
-  simulationUnlocked,
-  silentExerciseType,
-  startSimulation,
-  updateSession,
-  type Attempt,
-  type Progress,
-  type Session,
-  type SpeakingRating,
-  type SpeechSpeed,
-} from './progress';
+import { currentExercise, EXTRA_LESSON_ID, isDailyLesson, isSilentSubstitute, listeningSpeed, nextExercise, recordAnswer, rolloverSession, simulationDialogueId, simulationUnlocked, silentExerciseType, startSimulation, updateSession, type Attempt, type Progress, type SpeakingRating, type SpeechSpeed } from './progress';
 import { getSimulationTurn, simulationLessonId, simulationScripts, type SimulationTurn } from './simulation-content';
 import { SpeechControls, useSpeech } from './speech';
 import { Recorder } from './Recorder';
@@ -27,9 +8,14 @@ import { RevealedRomanization } from './Romanization';
 import { SilentQuestion } from './SilentQuestion';
 import { useEffect, useState } from 'react';
 import { sentenceReviews, timerEnabled } from './review';
-import { ResponseTimer, useResponseTimer } from './ResponseTimer';
+import { ResponseTimer, useSessionTimer } from './ResponseTimer';
+import { simulationDialogueFromLesson } from './practice-ids';
+import { type UpdateProgress } from './practice-ui';
+import { ratingLabels } from './practice-ui';
+import { checkWordOrder } from './WordOrdering';
+import { type PracticeProps } from './practice-ui';
 
-type Update = (change: (current: Progress) => Progress) => void;
+
 
 export function SimulationEntry({
   progress,
@@ -37,11 +23,11 @@ export function SimulationEntry({
   dialogueIds,
 }: {
   progress: Progress;
-  update: Update;
-  dialogueIds?: string[];
+  update: UpdateProgress;
+  dialogueIds: string[];
 }) {
   const speech = useSpeech();
-  const dialogues = course.dialogues.filter((item) => !dialogueIds || dialogueIds.includes(item.id));
+  const dialogues = course.dialogues.filter((item) => dialogueIds.includes(item.id));
   if (dialogues.length === 0) return null;
   return (
     <section className="card" aria-label="對話模擬">
@@ -58,7 +44,7 @@ export function SimulationEntry({
               {unlocked ? '扮演自己，聆聽對方的韓語並連續回應。' : '完成這段對話的初次學習後，即可解鎖對話模擬。'}
             </p>
             <button
-              className="secondary hangul-wide"
+              className="secondary full-width"
               aria-label={`${active ? '繼續對話模擬' : session ? '再做一次對話模擬' : '開始對話模擬'}：${dialogue.title}`}
               disabled={!unlocked}
               onClick={() => {
@@ -84,11 +70,6 @@ export function SimulationEntry({
 
 type Speech = ReturnType<typeof useSpeech>;
 
-const ratingLabels: Record<SpeakingRating, string> = {
-  fluent: '順利說出',
-  hesitant: '猶豫後說出',
-  unable: '說不出來',
-};
 
 export function partnerText(ids: string[]): string {
   return ids.map((id) => getSentence(id).korean).join(' ');
@@ -98,7 +79,7 @@ export function playTurn(
   progress: Progress,
   lessonId: string,
   speech: Speech,
-  update: Update,
+  update: UpdateProgress,
   requestedSpeed?: SpeechSpeed,
   force = false,
 ) {
@@ -131,10 +112,7 @@ export function DialogueSimulation({
   session,
   update,
   onHome,
-}: {
-  progress: Progress;
-  session: Session;
-  update: Update;
+}: PracticeProps & {
   onHome: () => void;
 }) {
   const dialogueId = simulationDialogueId(session);
@@ -162,11 +140,8 @@ function SimulationTurnView({
   session,
   turn,
   update,
-}: {
-  progress: Progress;
-  session: Session;
+}: PracticeProps & {
   turn: SimulationTurn;
-  update: Update;
 }) {
   const speech = useSpeech();
   const lessonId = session.lessonId;
@@ -186,21 +161,15 @@ function SimulationTurnView({
   const timed = Boolean(learner) && !silent && timerEnabled(progress, exercise) &&
     session.stage === 'question' && (!session.answerRevealed || Boolean(session.timing));
   const [retryCount, setRetryCount] = useState(0);
-  const timer = useResponseTimer({
+  const timer = useSessionTimer({
+    session,
+    update,
     enabled: timed,
     active: timed && !session.answerRevealed,
     requiresAudio: partners.length > 0,
     audioReady: Boolean(simulation.partnerFinished),
     initial: session.timing,
     resetKey: retryCount,
-    persist: (timing) => {
-      update((current) => {
-        const active = current.activeSessions[lessonId];
-        if (!active || active.id !== session.id || active.position !== session.position ||
-            active.stage !== 'question') return current;
-        return updateSession(current, lessonId, { timing });
-      });
-    },
   });
 
   const [selected, setSelected] = useState<number[]>([]);
@@ -431,9 +400,8 @@ function SimulationTurnView({
             className="primary"
             disabled={selected.length !== learner.words.length}
             onClick={() => {
-              const answer = selected.map((index) => learner.words[index].korean).join(' ');
-              const expected = learner.words.map((word) => word.korean).join(' ');
-              submitSilent(answer, answer === expected);
+              const { answer, correct } = checkWordOrder(learner, selected);
+              submitSilent(answer, correct);
             }}
           >
             確認答案
@@ -489,10 +457,7 @@ export function SimulationSummary({
   session,
   update,
   onHome,
-}: {
-  progress: Progress;
-  session: Session;
-  update: Update;
+}: PracticeProps & {
   onHome: () => void;
 }) {
   const speech = useSpeech();
@@ -501,7 +466,7 @@ export function SimulationSummary({
   const embeddedScript = embedded
     ? course.dialogues.flatMap((item) => simulationScripts(item.id)).find((item) => item.id === result?.scriptId)
     : undefined;
-  const dialogueId = embedded ? embeddedScript?.dialogueId ?? '' : session.lessonId.slice('simulation-'.length);
+  const dialogueId = embedded ? embeddedScript?.dialogueId ?? '' : simulationDialogueFromLesson(session.lessonId);
   const dialogue = course.dialogues.find((item) => item.id === dialogueId);
   const script = simulationScripts(dialogueId).find((item) => item.id === result?.scriptId);
   const attempts = (result?.attemptIds ?? [])

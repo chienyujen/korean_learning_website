@@ -1,18 +1,12 @@
 import { getHangulItem, hangulLessons, vowelItems } from './hangul-content.ts';
 import { REVIEW_INTERVALS } from './review-intervals.ts';
-import { localDate, outsideDailySimulation, REVIEW_LESSON_ID, updateSession, type AssessmentAnswer, type Progress } from './progress.ts';
+import { localDate, skipRemainingSimulationTurns, REVIEW_LESSON_ID, updateSession, type AssessmentAnswer, type Progress } from './progress.ts';
+import { addDays } from './review.ts';
+import { type SessionBase } from './session-base.ts';
+import { queueEntries, withQueueEntries } from './session-queue.ts';
 
-export interface HangulSession {
-  id: string;
-  lessonId: string;
-  date: string;
-  queue: string[];
-  position: number;
-  stage: 'demo' | 'question' | 'feedback';
-  usedHint: boolean;
-  retry: boolean;
+export interface HangulSession extends SessionBase {
   selected: string | null;
-  carriedOver: boolean;
 }
 
 export interface HangulItemProgress {
@@ -46,15 +40,6 @@ export interface HangulProgress {
 
 export function getHangul(progress: Progress): HangulProgress {
   return progress.hangul ?? { items: {}, sessions: {}, completedLessonIds: [], attempts: [] };
-}
-
-function withHangul(progress: Progress, hangul: HangulProgress): Progress {
-  return { ...progress, hangul };
-}
-
-export function daysFromNow(days: number): string {
-  const now = new Date();
-  return localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
 }
 
 export function startAssessment(progress: Progress): Progress {
@@ -92,7 +77,7 @@ export function answerAssessment(progress: Progress, itemId: string, answer: str
       needsPractice: !correct,
       introduced: correct || (items[entry.itemId]?.introduced ?? false),
       lastPracticedAt: now.toISOString(),
-      reviewDate: correct ? daysFromNow(1) : date,
+      reviewDate: correct ? addDays(localDate(), 1) : date,
       successes: correct ? 1 : 0,
     };
   }
@@ -144,7 +129,7 @@ function answered(session: HangulSession): boolean {
 
 export function setHangulSession(progress: Progress, session: HangulSession): Progress {
   const hangul = getHangul(progress);
-  return withHangul(progress, { ...hangul, sessions: { ...hangul.sessions, [session.lessonId]: session } });
+  return { ...progress, hangul: { ...hangul, sessions: { ...hangul.sessions, [session.lessonId]: session } } };
 }
 
 export function startHangulSession(progress: Progress, lessonId: string, queue: string[], carriedOver = false): Progress {
@@ -168,28 +153,37 @@ export function updateHangulSession(progress: Progress, lessonId: string, change
   return session ? setHangulSession(progress, { ...session, ...changes }) : progress;
 }
 
-export function finishHangulDemo(progress: Progress, lessonId: string): Progress {
+function introduceHangul(progress: Progress, id: string): Progress {
   const hangul = getHangul(progress);
-  const session = hangul.sessions[lessonId];
+  const previous = hangul.items[id];
+  const item: HangulItemProgress = previous ? { ...previous, introduced: true } : {
+    attempts: 0,
+    needsPractice: true,
+    introduced: true,
+    lastPracticedAt: null,
+    reviewDate: localDate(),
+    successes: 0,
+  };
+  return { ...progress, hangul: { ...hangul, items: { ...hangul.items, [id]: item } } };
+}
+
+export function finishHangulDemo(progress: Progress, lessonId: string): Progress {
+  const session = getHangul(progress).sessions[lessonId];
   const id = session?.queue[session.position];
   if (!session || !id) return progress;
-  const previous = hangul.items[id];
-  const items = { ...hangul.items };
-  if (previous) items[id] = { ...previous, introduced: true };
-  else {
-    items[id] = {
-      attempts: 0,
-      needsPractice: true,
-      introduced: true,
-      lastPracticedAt: null,
-      reviewDate: localDate(),
-      successes: 0,
-    };
-  }
-  return updateHangulSession(withHangul(progress, { ...hangul, items }), lessonId, {
+  return updateHangulSession(introduceHangul(progress, id), lessonId, {
     stage: 'question',
     usedHint: false,
   });
+}
+
+export function finishUnifiedHangulDemo(progress: Progress, lessonId: string, itemId: string): Progress {
+  return updateSession(introduceHangul(progress, itemId), lessonId, { stage: 'question' });
+}
+
+export function isHangulLearned(progress: Progress, id: string): boolean {
+  const item = getHangul(progress).items[id];
+  return Boolean(item && (item.attempts > 0 || (item.introduced && !item.needsPractice)));
 }
 
 export function nextHangul(progress: Progress, lessonId: string): Progress {
@@ -206,10 +200,13 @@ export function nextHangul(progress: Progress, lessonId: string): Progress {
   });
   if (position >= session.queue.length) {
     const current = getHangul(next);
-    return withHangul(next, {
-      ...current,
-      completedLessonIds: [...new Set([...current.completedLessonIds, lessonId])],
-    });
+    return {
+      ...next,
+      hangul: {
+        ...current,
+        completedLessonIds: [...new Set([...current.completedLessonIds, lessonId])],
+      },
+    };
   }
   return next;
 }
@@ -243,10 +240,21 @@ export function leaveHangul(progress: Progress, lessonId: string): Progress {
 
 export function recordHangulAnswer(progress: Progress, lessonId: string, answer: string): Progress {
   const base = getHangul(progress).sessions[lessonId]?.retry ? progress : rolloverHangul(progress, lessonId);
-  const hangul = getHangul(base);
-  const session = hangul.sessions[lessonId];
+  const session = getHangul(base).sessions[lessonId];
   if (!isActive(session) || session.stage !== 'question') return base;
-  const item = getHangulItem(session.queue[session.position]);
+  const recorded = scoreHangulAnswer(base, lessonId, session.queue[session.position], session, answer);
+  return updateHangulSession(recorded, lessonId, { stage: 'feedback', selected: answer });
+}
+
+function scoreHangulAnswer(
+  base: Progress,
+  lessonId: string,
+  itemId: string,
+  session: Pick<SessionBase, 'id' | 'usedHint' | 'retry'>,
+  answer: string,
+): Progress {
+  const hangul = getHangul(base);
+  const item = getHangulItem(itemId);
   const correct = answer === item.answer;
   const needsPractice = !correct || session.usedHint || session.retry;
   const now = new Date();
@@ -272,15 +280,16 @@ export function recordHangulAnswer(progress: Progress, lessonId: string, answer:
       needsPractice,
       introduced: true,
       lastPracticedAt: now.toISOString(),
-      reviewDate: previous?.reviewDate ?? daysFromNow(1),
+      reviewDate: previous?.reviewDate ?? addDays(localDate(), 1),
       successes: previous?.successes ?? 0,
     };
     if (needsPractice) {
       itemProgress.successes = correct ? itemProgress.successes : 0;
-      itemProgress.reviewDate = daysFromNow(1);
+      itemProgress.reviewDate = addDays(localDate(), 1);
     } else if (canAdvance) {
       itemProgress.successes += 1;
-      itemProgress.reviewDate = daysFromNow(
+      itemProgress.reviewDate = addDays(
+        localDate(),
         REVIEW_INTERVALS[Math.min(itemProgress.successes - 1, REVIEW_INTERVALS.length - 1)],
       );
     } else if (weakenedToday) {
@@ -300,60 +309,32 @@ export function recordHangulAnswer(progress: Progress, lessonId: string, answer:
     answeredAt: now.toISOString(),
     date,
   };
-  return updateHangulSession(
-    {
-      ...base,
-      studyDates: [...new Set([...base.studyDates, date])],
-      hangul: {
-        ...hangul,
-        items: { ...hangul.items, [item.id]: itemProgress },
-        attempts: [...hangul.attempts, attempt],
-      },
+  return {
+    ...base,
+    studyDates: [...new Set([...base.studyDates, date])],
+    hangul: {
+      ...hangul,
+      items: { ...hangul.items, [item.id]: itemProgress },
+      attempts: [...hangul.attempts, attempt],
     },
-    lessonId,
-    { stage: 'feedback', selected: answer },
-  );
+  };
 }
 
 export function recordUnifiedHangulAnswer(progress: Progress, itemId: string, answer: string, lessonId = REVIEW_LESSON_ID): Progress {
   const review = progress.activeSessions[lessonId];
   if (!review || review.stage !== 'question') return progress;
-  const hangul = getHangul(progress);
-  const temporary: HangulSession = {
-    id: review.id,
-    lessonId,
-    date: localDate(),
-    queue: [itemId],
-    position: 0,
-    stage: 'question',
-    usedHint: review.usedHint,
-    retry: review.retry,
-    selected: null,
-    carriedOver: review.carriedOver,
-  };
-  const recorded = recordHangulAnswer(setHangulSession(progress, temporary), lessonId, answer);
-  const nextHangulProgress = getHangul(recorded);
-  const sessions = { ...nextHangulProgress.sessions };
-  if (hangul.sessions[lessonId]) sessions[lessonId] = hangul.sessions[lessonId];
-  else delete sessions[lessonId];
-
-  const queue = [...review.queue];
-  let flags = review.deferredRetryQueue;
+  const recorded = scoreHangulAnswer(progress, lessonId, itemId, review, answer);
+  const entries = queueEntries(review);
+  let persistFlags = Boolean(review.deferredRetryQueue);
   if (answer !== getHangulItem(itemId).answer && !review.retry) {
-    flags = queue.map((_, index) => review.deferredRetryQueue?.[index] ?? false);
-    const index = outsideDailySimulation(review, Math.min(review.position + 3, queue.length));
-    queue.splice(index, 0, review.queue[review.position]);
-    flags.splice(index, 0, true);
+    const index = skipRemainingSimulationTurns(review, Math.min(review.position + 3, entries.length));
+    entries.splice(index, 0, { id: review.queue[review.position], retry: true });
+    persistFlags = true;
   }
-  return updateSession(
-    { ...recorded, hangul: { ...nextHangulProgress, sessions } },
-    lessonId,
-    {
-      stage: 'feedback',
-      hangulAnswer: answer,
-      deferredRetryPending: false,
-      queue,
-      ...(flags ? { deferredRetryQueue: flags } : {}),
-    },
-  );
+  return updateSession(recorded, lessonId, {
+    stage: 'feedback',
+    hangulAnswer: answer,
+    deferredRetryPending: false,
+    ...withQueueEntries(review, entries, persistFlags),
+  });
 }

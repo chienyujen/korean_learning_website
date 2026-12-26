@@ -1,3 +1,4 @@
+import { expectNoHorizontalOverflow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
@@ -373,7 +374,7 @@ test('小型手機畫面可操作備份與還原且沒有水平捲動', async ({
   await expect(page.getByRole('button', { name: '確認還原' })).toBeVisible();
 
   async function check() {
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await expectNoHorizontalOverflow(page);
     for (const control of await page.locator('main button:visible, main .backup-file:visible, main a:visible').all()) {
       const box = await control.boundingBox();
       expect(box).not.toBeNull();

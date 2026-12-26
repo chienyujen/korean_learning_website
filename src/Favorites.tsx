@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { course, type Sentence } from './content';
 import { FAVORITES_LESSON_ID, toggleFavorite, type Progress } from './progress';
 import { reviewExercise, sentenceReviews } from './review';
+import { type UpdateProgress } from './practice-ui';
 
-type Update = (change: (current: Progress) => Progress) => void;
 
-export function FavoriteButton({ sentence, progress, update }: { sentence: Sentence; progress: Progress; update: Update }) {
+
+export function FavoriteButton({ sentence, progress, update }: { sentence: Sentence; progress: Progress; update: UpdateProgress }) {
   const saved = (progress.favorites ?? []).includes(sentence.id);
   const label = saved ? '取消收藏' : '加入收藏';
   return (
@@ -19,18 +20,18 @@ export function FavoriteButton({ sentence, progress, update }: { sentence: Sente
   );
 }
 
-function FavoriteCard({ sentence, progress, update, reviewDate }: { sentence: Sentence; progress: Progress; update: Update; reviewDate?: string }) {
-  const [romanization, setRomanization] = useState(false);
+function FavoriteCard({ sentence, progress, update, reviewDate }: { sentence: Sentence; progress: Progress; update: UpdateProgress; reviewDate?: string }) {
+  const [showRomanization, setShowRomanization] = useState(false);
   return (
     <li className="card favorite-card">
       <p className="korean" lang="ko">{sentence.korean}</p>
-      {romanization && <p className="romanization">{sentence.romanization}</p>}
+      {showRomanization && <p className="romanization">{sentence.romanization}</p>}
       <p>{sentence.chinese}</p>
       {reviewDate && <p className="muted small">複習日期：{reviewDate}</p>}
       <div className="favorite-controls">
         <FavoriteButton sentence={sentence} progress={progress} update={update} />
-        {!romanization && (
-          <button className="text-button" onClick={() => setRomanization(true)}>查看羅馬拼音</button>
+        {!showRomanization && (
+          <button className="text-button" onClick={() => setShowRomanization(true)}>查看羅馬拼音</button>
         )}
       </div>
     </li>
@@ -43,7 +44,7 @@ export function favoriteSentences(progress: Progress): Sentence[] {
     .filter((sentence): sentence is Sentence => Boolean(sentence && reviewExercise(sentence.id)));
 }
 
-export function FavoritesView({ progress, update, onStart }: { progress: Progress; update: Update; onStart: () => void }) {
+export function FavoritesView({ progress, update, onStart }: { progress: Progress; update: UpdateProgress; onStart: () => void }) {
   const favorites = favoriteSentences(progress);
   const reviews = sentenceReviews(progress);
   const session = progress.activeSessions[FAVORITES_LESSON_ID];

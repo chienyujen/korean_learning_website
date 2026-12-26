@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useToday } from './useToday';
+
+export { useToday };
 import { course, getSentence } from './content';
 import { getHangulItem } from './hangul-content';
 import {
@@ -8,7 +10,7 @@ import {
   type Progress,
   type Session,
 } from './progress';
-import { HANGUL_REVIEW_PREFIX, sentenceReviews } from './review';
+import { scenarioMastery, sentenceReviews } from './review';
 import { getSimulationTurn } from './simulation-content';
 import {
   calendarDifference,
@@ -23,26 +25,12 @@ import {
   type DailyItem,
   type ExtraMode,
 } from './daily';
-
-export function useToday(): string {
-  const [today, setToday] = useState(localDate);
-  useEffect(() => {
-    const refresh = () => setToday(localDate());
-    const interval = window.setInterval(refresh, 1000);
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('focus', refresh);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('focus', refresh);
-    };
-  }, []);
-  return today;
-}
+import { decodeHangulItem, encodeHangulItem, simulationScriptFromTurn } from './practice-ids';
 
 function itemLabel(id: string): string {
-  if (id.startsWith(HANGUL_REVIEW_PREFIX)) {
-    return getHangulItem(id.slice(HANGUL_REVIEW_PREFIX.length)).korean;
+  const hangulId = decodeHangulItem(id);
+  if (hangulId !== null) {
+    return getHangulItem(hangulId).korean;
   }
   return id;
 }
@@ -52,7 +40,7 @@ export function DailyCategory({ session }: { session: Session }) {
   const item = session.daily?.items[id];
   if (!item) return null;
   if (item.kind === 'simulation') return <p className="eyebrow daily-category">總複習 · 對話模擬</p>;
-  const type = id.startsWith(HANGUL_REVIEW_PREFIX) ? '韓文拼讀' : '旅遊句子';
+  const type = decodeHangulItem(id) !== null ? '韓文拼讀' : '旅遊句子';
   return (
     <p className="eyebrow daily-category">
       {item.kind === 'review' ? '複習' : '新內容'} · {type}
@@ -66,7 +54,7 @@ function TaskList({ items }: { items: DailyItem[] }) {
     const simulations = items.filter((item) => item.kind === 'simulation');
     const dialogues = new Set(simulations.flatMap((item) => {
       const turn = getSimulationTurn(item.id);
-      return turn ? [turn.id.replace(/-turn-\d+$/, '')] : [];
+      return turn ? [simulationScriptFromTurn(turn.id)] : [];
     }));
     return (
       <>
@@ -78,8 +66,8 @@ function TaskList({ items }: { items: DailyItem[] }) {
       </>
     );
   }
-  const hangul = items.filter((item) => item.kind === 'new' && item.id.startsWith(HANGUL_REVIEW_PREFIX));
-  const travel = items.filter((item) => item.kind === 'new' && !item.id.startsWith(HANGUL_REVIEW_PREFIX));
+  const hangul = items.filter((item) => item.kind === 'new' && decodeHangulItem(item.id) !== null);
+  const travel = items.filter((item) => item.kind === 'new' && decodeHangulItem(item.id) === null);
   return (
     <>
       <p className="daily-total">預計 {minutes(duration(items))} 分鐘</p>
@@ -155,19 +143,14 @@ export function DailyHome({
         <h2>旅遊情境掌握程度</h2>
         <ul className="review-list">
           {course.scenarios.map((scenario) => {
-            const ids = new Set(course.lessons.filter((lesson) => lesson.scenarioId === scenario.id)
-              .flatMap((lesson) => lesson.exercises.map((exercise) => exercise.sentenceId)));
-            const sentences = course.sentences.filter((sentence) => sentence.core && ids.has(sentence.id));
-            const mastered = sentences.filter((sentence) => reviews[sentence.id]?.mastered).length;
-            const learned = sentences.filter((sentence) =>
-              progress.attempts.some((attempt) => attempt.itemId === sentence.id)).length;
+            const { total, mastered, learned } = scenarioMastery(progress, scenario.id, reviews);
             return (
               <li key={scenario.id}>
                 <div className="review-line">
                   <strong>{scenario.title}</strong>
-                  <span>已掌握 {mastered} / {sentences.length} 句</span>
+                  <span>已掌握 {mastered} / {total} 句</span>
                 </div>
-                <progress className="scenario-progress" max={Math.max(1, sentences.length)} value={mastered}
+                <progress className="scenario-progress" max={Math.max(1, total)} value={mastered}
                   aria-label={`${scenario.title}掌握程度`} />
                 <p className="muted small">已學習 {learned} 句</p>
               </li>
@@ -200,7 +183,7 @@ export function ExtraOptions({ progress, onStart }: { progress: Progress; onStar
   if (extra) {
     return (
       <div className="daily-extra">
-        <button className="primary hangul-wide" onClick={() => onStart('review')}>繼續加練</button>
+        <button className="primary full-width" onClick={() => onStart('review')}>繼續加練</button>
       </div>
     );
   }
@@ -287,7 +270,7 @@ export function DailySummary({
             <p className="muted">
               {[
                 ...weakSentences.map((id) => getSentence(id).chinese.replace(/。$/, '')),
-                ...weakHangul.map((id) => itemLabel(`${HANGUL_REVIEW_PREFIX}${id}`)),
+                ...weakHangul.map((id) => itemLabel(encodeHangulItem(id))),
               ].join('、')}
             </p>
           )}
