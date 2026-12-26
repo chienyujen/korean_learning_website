@@ -1,6 +1,8 @@
 import { course, getSentence } from './content';
 import {
   currentExercise,
+  EXTRA_LESSON_ID,
+  isDailyLesson,
   isSilentSubstitute,
   listeningSpeed,
   nextExercise,
@@ -20,6 +22,8 @@ import {
 import { getSimulationTurn, simulationLessonId, simulationScripts, type SimulationTurn } from './simulation-content';
 import { SpeechControls, useSpeech } from './speech';
 import { Recorder } from './Recorder';
+import { SpeakingQuestion } from './Speaking';
+import { RevealedRomanization } from './Romanization';
 import { SilentQuestion } from './SilentQuestion';
 import { useEffect, useState } from 'react';
 import { sentenceReviews, timerEnabled } from './review';
@@ -181,13 +185,14 @@ function SimulationTurnView({
   const isLast = session.position >= session.queue.length - 1;
   const timed = Boolean(learner) && !silent && timerEnabled(progress, exercise) &&
     session.stage === 'question' && (!session.answerRevealed || Boolean(session.timing));
+  const [retryCount, setRetryCount] = useState(0);
   const timer = useResponseTimer({
     enabled: timed,
     active: timed && !session.answerRevealed,
     requiresAudio: partners.length > 0,
     audioReady: Boolean(simulation.partnerFinished),
     initial: session.timing,
-    resetKey: 0,
+    resetKey: retryCount,
     persist: (timing) => {
       update((current) => {
         const active = current.activeSessions[lessonId];
@@ -367,45 +372,13 @@ function SimulationTurnView({
 
         {learner && session.stage === 'question' && !silent && (
           <section>
-            <p className="eyebrow">{session.retry ? '口說回想 · 再練一次' : '口說回想'}</p>
-            <h1>輪到您回應</h1>
-            <p className="lead">{turn.prompt}</p>
-            {session.answerRevealed ? (
-              <>
-                <div className="card demonstration">
-                  <p className="eyebrow">正確答案</p>
-                  <p className="korean large" lang="ko">{learner.korean}</p>
-                  {session.speakingHints?.includes('romanization') && <p className="romanization">{learner.romanization}</p>}
-                  <p className="translation">{learner.chinese}</p>
-                </div>
-                <SpeechControls text={learner.korean} />
-                <p className="muted">對照答案與標準朗讀，評估您剛才的口說表現。</p>
-                {session.usedHint && <p className="notice">已使用提示，這次作答會記錄為需要再練習。</p>}
-              </>
-            ) : (
-              <>
-                <div className="card speaking-prompt">
-                  <p>請先用韓語說出這句話，說完後再顯示答案。</p>
-                </div>
-                <div className="hint-area">
-                  {session.speakingHints?.includes('romanization') && (
-                    <p className="romanization" lang="ko-Latn">{learner.romanization}</p>
-                  )}
-                  {session.speakingHints?.includes('start') && (
-                    <p>開頭提示：<span className="speaking-hint" lang="ko">{learner.words[0].korean}</span></p>
-                  )}
-                  {session.usedHint && <p className="muted">已使用提示，這次作答會記錄為需要再練習。</p>}
-                  <div className="speaking-hints">
-                    {!session.speakingHints?.includes('romanization') && (
-                      <button className="secondary" onClick={() => hint('romanization')}>查看羅馬拼音</button>
-                    )}
-                    {!session.speakingHints?.includes('start') && (
-                      <button className="secondary" onClick={() => hint('start')}>查看開頭提示</button>
-                    )}
-                  </div>
-                </div>
-              </>
-            )}
+            <SpeakingQuestion
+              key={`${session.id}-${session.position}-${retryCount}`}
+              exercise={{ ...exercise, goal: '輪到您回應', prompt: turn.prompt }}
+              sentence={learner}
+              session={session}
+              onHint={hint}
+            />
           </section>
         )}
 
@@ -419,6 +392,7 @@ function SimulationTurnView({
             <div className="card demonstration">
               <p className="eyebrow">正確答案</p>
               <p className="korean large" lang="ko">{learner.korean}</p>
+              <RevealedRomanization key={attempt.id} text={learner.romanization} />
               <p className="translation">{learner.chinese}</p>
             </div>
             <p>{learner.feedback}</p>
@@ -443,7 +417,7 @@ function SimulationTurnView({
           </section>
         )}
         {learner && !silent && exercise.type === 'speaking' && (
-          <Recorder stage={session.stage === 'question' && session.answerRevealed ? 'revealed' : session.stage} />
+          <Recorder key={retryCount} stage={session.stage === 'question' && session.answerRevealed ? 'revealed' : session.stage} />
         )}
       </main>
       <footer className="actions">
@@ -479,7 +453,22 @@ function SimulationTurnView({
           )
         )}
         {learner && session.stage === 'feedback' && (
-          <button className="primary" onClick={advance}>{isLast ? '完成對話模擬' : '下一回合'}</button>
+          <>
+            <button className="secondary" onClick={() => {
+              speech.stop();
+              setSelected([]);
+              setRetryCount((value) => value + 1);
+              update((current) => updateSession(current, lessonId, {
+                stage: 'question',
+                usedHint: false,
+                retry: true,
+                answerRevealed: false,
+                speakingHints: [],
+                timing: undefined,
+              }));
+            }}>再練一次</button>
+            <button className="primary" onClick={advance}>{isLast ? '完成對話模擬' : '下一回合'}</button>
+          </>
         )}
       </footer>
     </>
@@ -495,7 +484,7 @@ function resultLabel(attempt: Attempt): string {
   return reasons.join(' · ');
 }
 
-function SimulationSummary({
+export function SimulationSummary({
   progress,
   session,
   update,
@@ -507,10 +496,15 @@ function SimulationSummary({
   onHome: () => void;
 }) {
   const speech = useSpeech();
-  const dialogueId = session.lessonId.slice('simulation-'.length);
+  const embedded = isDailyLesson(session.lessonId);
+  const result = embedded ? session.simulationSummary : session.simulation;
+  const embeddedScript = embedded
+    ? course.dialogues.flatMap((item) => simulationScripts(item.id)).find((item) => item.id === result?.scriptId)
+    : undefined;
+  const dialogueId = embedded ? embeddedScript?.dialogueId ?? '' : session.lessonId.slice('simulation-'.length);
   const dialogue = course.dialogues.find((item) => item.id === dialogueId);
-  const script = simulationScripts(dialogueId).find((item) => item.id === session.simulation?.scriptId);
-  const attempts = (session.simulation?.attemptIds ?? [])
+  const script = simulationScripts(dialogueId).find((item) => item.id === result?.scriptId);
+  const attempts = (result?.attemptIds ?? [])
     .map((id) => progress.attempts.find((attempt) => attempt.id === id))
     .filter((attempt): attempt is Attempt => Boolean(attempt));
   const turns = (script?.turns ?? []).filter((turn) => turn.learnerId);
@@ -556,6 +550,28 @@ function SimulationSummary({
         {group('需要再練習的回合', practice, '這次沒有需要再練習的回合。')}
       </main>
       <footer className="actions simulation-summary-actions">
+        {embedded ? (
+          <button className="primary" onClick={() => {
+            speech.stop();
+            let latest = progress;
+            update((current) => {
+              latest = rolloverSession(
+                updateSession(current, session.lessonId, { simulationSummary: undefined }),
+                session.lessonId,
+              );
+              return latest;
+            });
+            const current = latest.activeSessions[session.lessonId];
+            if (current && current.position < current.queue.length) {
+              if (current.simulation) playTurn(latest, session.lessonId, speech, update);
+              else if (current.stage === 'demo') {
+                const exercise = currentExercise(current);
+                if (exercise) speech.speak(getSentence(exercise.sentenceId).korean);
+              }
+            }
+            window.scrollTo(0, 0);
+          }}>{session.lessonId === EXTRA_LESSON_ID ? '繼續加練' : '繼續每日練習'}</button>
+        ) : <>
         <button className="secondary" onClick={() => {
           speech.stop();
           let latest = progress;
@@ -567,6 +583,7 @@ function SimulationSummary({
           window.scrollTo(0, 0);
         }}>再做一次對話模擬</button>
         <button className="primary" onClick={onHome}>回到首頁</button>
+        </>}
       </footer>
     </>
   );

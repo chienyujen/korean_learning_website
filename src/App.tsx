@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { course, getSentence, listeningLessons, type Exercise, type Lesson, type Scenario, type Sentence } from './content';
 import { ListeningQuestion } from './Listening';
-import { DialogueSimulation, playTurn as playSimulationTurn, SimulationEntry } from './DialogueSimulation';
+import { DialogueSimulation, playTurn as playSimulationTurn, SimulationEntry, SimulationSummary } from './DialogueSimulation';
 import { SilentQuestion } from './SilentQuestion';
 import { SpeechControls, SpeechProvider, useSpeech, useSpeechController } from './speech';
 import { AssessmentInvitation, AssessmentView, HangulHome, HangulPractice } from './Hangul';
@@ -47,7 +47,7 @@ import {
 
 import { BackupView, ExportButtons } from './BackupPanel';
 import { DailyCategory, DailyHome, DailySummary, useToday } from './DailyPanel';
-import { isFinalWeek, isFinished, planDaily, startDaily, todaySession, type ExtraMode } from './daily';
+import { isFinalWeek, isFinished, planDaily, restoreDeferredToDaily, startDaily, todaySession, type ExtraMode } from './daily';
 import { beginDailyClock, collectDailyTime, endDailyClock } from './daily-time';
 
 const ratingLabels: Record<SpeakingRating, string> = {
@@ -217,7 +217,7 @@ export default function App() {
       const hangulId = hangulReviewId(current);
       if (hangulId) speech.speak(getHangulItem(hangulId).speech);
     }
-    if (current.simulation) playSimulationTurn(progressRef.current, id, speech, update);
+    if (current.simulation && !current.simulationSummary) playSimulationTurn(progressRef.current, id, speech, update);
     navigate(id);
   }
 
@@ -240,6 +240,7 @@ export default function App() {
       if (silentMode && active && active.stage === 'question' && isAudioExercise(currentExercise(active))) {
         next = updateSession(next, active.lessonId, { silentExposed: true });
       }
+      if (!silentMode) next = restoreDeferredToDaily(next);
       return next;
     });
   }
@@ -319,7 +320,7 @@ export default function App() {
           <a className="secondary-link" href="#/hangul">返回韓文課程列表</a>
         </div>
       )}
-      {dailyRoute && session && !dailyExpired && session.position < session.queue.length && (
+      {dailyRoute && session && !dailyExpired && session.position < session.queue.length && !session.simulationSummary && (
         <DailyCategory session={session} />
       )}
       {backupRoute ? (
@@ -371,6 +372,8 @@ export default function App() {
             }}>開始今日練習</button>
           </footer>
         </>
+      ) : dailyRoute && session && !dailyExpired && session.simulationSummary ? (
+        <SimulationSummary progress={progress} session={session} update={update} onHome={goHome} />
       ) : dailyRoute && session && session.position >= session.queue.length ? (
         <DailySummary progress={progress} session={session} onHome={goHome} onStart={beginDaily} />
       ) : lesson && session?.simulation ? (

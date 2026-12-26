@@ -1,4 +1,4 @@
-import { course, getSentence, type Exercise, type Lesson } from './content.ts';
+import { course, getSentence, listeningLessons, type Exercise, type Lesson } from './content.ts';
 import { additionalVariations } from './travel-content.ts';
 
 export interface SimulationTurn {
@@ -35,9 +35,10 @@ export function buildTurns(
       partnerIds.push(id);
       continue;
     }
+    const meaning = sentence.chinese.replace(/。$/, '');
     const fallback = partnerIds.length > 0
-      ? '請聆聽對方的韓語，依對方的意思用韓語回應。'
-      : `請用韓語表達「${sentence.chinese.replace(/。$/, '')}」。`;
+      ? `請聆聽對方的韓語，用韓語表達「${meaning}」。`
+      : `請用韓語表達「${meaning}」。`;
     turns.push({
       id: `${scriptId}-turn-${turns.length + 1}`,
       partnerIds,
@@ -99,15 +100,18 @@ export function simulationScripts(dialogueId: string): SimulationScript[] {
   ];
 }
 
-export function getSimulationTurn(turnId: string | undefined): SimulationTurn | undefined {
+export function findSimulationScript(turnId: string | undefined): SimulationScript | undefined {
   if (!turnId) return undefined;
   for (const dialogue of course.dialogues) {
     for (const script of simulationScripts(dialogue.id)) {
-      const turn = script.turns.find((item) => item.id === turnId);
-      if (turn) return turn;
+      if (script.turns.some((item) => item.id === turnId)) return script;
     }
   }
   return undefined;
+}
+
+export function getSimulationTurn(turnId: string | undefined): SimulationTurn | undefined {
+  return findSimulationScript(turnId)?.turns.find((item) => item.id === turnId);
 }
 
 export function getSimulationLesson(id: string): Lesson | undefined {
@@ -133,6 +137,48 @@ export function getSimulationLesson(id: string): Lesson | undefined {
     dialogueIds: [dialogueId],
     exercises,
   };
+}
+
+// Some dialogue variations use partner lines that have no standalone course listening exercise.
+export const supplementalListening: Exercise[] = (() => {
+  const existing = new Set(listeningLessons.flatMap((lesson) => lesson.exercises.map((item) => item.sentenceId)));
+  const result: Exercise[] = [];
+  for (const dialogue of course.dialogues) {
+    for (const script of simulationScripts(dialogue.id)) {
+      for (const turn of script.turns) {
+        for (const partnerId of turn.partnerIds) {
+          if (existing.has(partnerId)) continue;
+          existing.add(partnerId);
+          const partner = getSentence(partnerId);
+          const distractors = course.sentences.filter((item, index, all) =>
+            item.speaker === 'partner' && item.chinese !== partner.chinese &&
+            all.findIndex((other) => other.speaker === 'partner' && other.chinese === item.chinese) === index,
+          ).slice(0, 2);
+          result.push({
+            id: `deferred-${partnerId}-listening`,
+            sentenceId: partnerId,
+            type: 'listening',
+            listeningKind: 'meaning',
+            goal: '聽懂對方的意思',
+            prompt: `聆聽${partner.speakerRole}的回應，選出這句話的意思。`,
+            optionIds: [distractors[0].id, partnerId, distractors[1].id],
+            correctOptionId: partnerId,
+          });
+        }
+      }
+    }
+  }
+  return result;
+})();
+
+export function partnerListeningExercise(dialogueId: string, partnerId: string): Exercise | undefined {
+  const own = listeningLessons
+    .filter((lesson) => lesson.dialogueIds.includes(dialogueId))
+    .flatMap((lesson) => lesson.exercises)
+    .find((exercise) => exercise.sentenceId === partnerId);
+  return own ??
+    listeningLessons.flatMap((lesson) => lesson.exercises).find((exercise) => exercise.sentenceId === partnerId) ??
+    supplementalListening.find((exercise) => exercise.sentenceId === partnerId);
 }
 
 export function validateSimulations(): void {

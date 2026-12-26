@@ -1,6 +1,7 @@
 import type { Exercise, Sentence } from './content';
 import type { Session, SpeakingHint } from './progress';
 import { SpeechControls } from './speech';
+import { RevealedRomanization } from './Romanization';
 
 export function SpeakingQuestion({
   exercise,
@@ -24,7 +25,7 @@ export function SpeakingQuestion({
           <div className="card demonstration">
             <p className="eyebrow">正確答案</p>
             <p className="korean large" lang="ko">{sentence.korean}</p>
-            {hints.includes('romanization') && <p className="romanization">{sentence.romanization}</p>}
+            <RevealedRomanization text={sentence.romanization} initiallyVisible={hints.includes('romanization')} />
             <p className="translation">{sentence.chinese}</p>
           </div>
           <SpeechControls text={sentence.korean} />

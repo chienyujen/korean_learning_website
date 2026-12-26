@@ -16,6 +16,7 @@ import {
 } from './progress';
 import { dueReviews, HANGUL_REVIEW_PREFIX, sentenceReviews } from './review';
 import { playTurn } from './DialogueSimulation';
+import { RevealedRomanization } from './Romanization';
 export function ReviewHome({ progress, onStart }: { progress: Progress; onStart: () => void }) {
   const [, setToday] = useState(localDate);
   useEffect(() => {
@@ -193,6 +194,7 @@ export function HangulReviewQuestion({
             </p>
             <div className="card demonstration">
               <p className="korean large" lang="ko">{item.korean}</p>
+              <RevealedRomanization key={`${session.id}-${session.position}-${session.retry}`} text={item.romanization} />
               <p className="translation">{item.meaning}</p>
             </div>
             <p>{item.explanation}</p>

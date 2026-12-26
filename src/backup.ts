@@ -142,6 +142,7 @@ function validateProgress(value: unknown): asserts value is Progress {
         { scriptId: str, attemptIds: strings },
         { partnerPlayed: bool, partnerFinished: bool, partnerHint: bool },
       ),
+      simulationSummary: shape({ scriptId: str, attemptIds: strings }),
     },
   );
 

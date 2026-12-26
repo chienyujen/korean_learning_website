@@ -1,4 +1,5 @@
 import { getHangulItem, hangulLessons, vowelItems } from './hangul-content.ts';
+import { REVIEW_INTERVALS } from './review-intervals.ts';
 import { localDate, outsideDailySimulation, REVIEW_LESSON_ID, updateSession, type AssessmentAnswer, type Progress } from './progress.ts';
 
 export interface HangulSession {
@@ -256,17 +257,35 @@ export function recordHangulAnswer(progress: Progress, lessonId: string, answer:
   if (session.retry && previous) {
     itemProgress = { ...previous, attempts: previous.attempts + 1, lastPracticedAt: now.toISOString() };
   } else {
-    const successes = !correct ? 0 : needsPractice ? (previous?.successes ?? 0) : (previous?.successes ?? 0) + 1;
-    const intervals = [1, 3, 7, 14];
-    const interval = needsPractice ? 1 : intervals[Math.min(successes - 1, intervals.length - 1)];
+    const previousAttempts = hangul.attempts.filter((previousAttempt) => previousAttempt.itemId === item.id && !previousAttempt.retry);
+    const assessment = base.assessment?.status === 'completed' ? base.assessment : undefined;
+    const assessedToday = Boolean(assessment && localDate(new Date(assessment.completedAt)) === date &&
+      assessment.answers.some((entry) => entry.itemId === item.id && entry.result === 'correct'));
+    const weakenedToday = previousAttempts.some((item) => item.date === date && item.needsPractice);
+    const practicedToday = previousAttempts.some((item) => item.date === date) || assessedToday;
+    const scheduled = Boolean(previous && (previous.attempts > 0 || previous.successes > 0));
+    const canAdvance = !scheduled ||
+      (date >= previous!.reviewDate && !practicedToday && !weakenedToday);
+
     itemProgress = {
       attempts: (previous?.attempts ?? 0) + 1,
       needsPractice,
       introduced: true,
       lastPracticedAt: now.toISOString(),
-      reviewDate: daysFromNow(interval),
-      successes,
+      reviewDate: previous?.reviewDate ?? daysFromNow(1),
+      successes: previous?.successes ?? 0,
     };
+    if (needsPractice) {
+      itemProgress.successes = correct ? itemProgress.successes : 0;
+      itemProgress.reviewDate = daysFromNow(1);
+    } else if (canAdvance) {
+      itemProgress.successes += 1;
+      itemProgress.reviewDate = daysFromNow(
+        REVIEW_INTERVALS[Math.min(itemProgress.successes - 1, REVIEW_INTERVALS.length - 1)],
+      );
+    } else if (weakenedToday) {
+      itemProgress.needsPractice = true;
+    }
   }
 
   const attempt: HangulAttempt = {

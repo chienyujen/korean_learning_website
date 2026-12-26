@@ -1,5 +1,7 @@
 import { course, listeningLessons, type Exercise } from './content';
-import { simulationScripts } from './simulation-content';
+import { findSimulationScript, simulationScripts, supplementalListening } from './simulation-content';
+import { learnedExerciseCheck } from './learning';
+import { queueEntries, withQueueEntries, type QueueEntry } from './session-queue';
 import { hangulItems, hangulLessons } from './hangul-content';
 import { getHangul, priorityVowelIds } from './hangul-progress';
 import {
@@ -32,50 +34,23 @@ const QUICK_VOWELS = ['hangul-vowel-a', 'hangul-vowel-eo', 'hangul-vowel-o', 'ha
 export function travelCourse(): Exercise[] {
   const result: Exercise[] = [];
   const added = new Set<string>();
-  course.lessons.forEach((lesson, index) => {
+  for (const lesson of course.lessons) {
     result.push(...lesson.exercises);
-    const laterSameScenario = course.lessons.slice(index + 1).some((item) => item.scenarioId === lesson.scenarioId);
-    if (!laterSameScenario) {
-      for (const listening of listeningLessons.filter((item) => item.scenarioId === lesson.scenarioId)) {
+    for (const listening of listeningLessons) {
+      if (!added.has(listening.id) &&
+          listening.dialogueIds.some((id) => lesson.dialogueIds.includes(id))) {
         result.push(...listening.exercises);
         added.add(listening.id);
       }
     }
-  });
+  }
   for (const listening of listeningLessons) {
     if (!added.has(listening.id)) result.push(...listening.exercises);
   }
   return result;
 }
 
-export function learnedExerciseCheck(progress: Progress): (exercise: Exercise) => boolean {
-  const all = travelCourse();
-  const byId = new Map(all.map((exercise) => [exercise.id, exercise]));
-  const learned = new Set<string>();
-  const equivalents = new Set<string>();
-  const spoken = new Set<string>();
-
-  for (const attempt of progress.attempts) {
-    learned.add(attempt.exerciseId);
-    const original = byId.get(attempt.exerciseId);
-    if (original) {
-      equivalents.add(`${original.sentenceId}:${original.type}`);
-      if (original.type === 'speaking') spoken.add(original.sentenceId);
-    }
-  }
-  for (const lesson of [...course.lessons, ...listeningLessons]) {
-    if (progress.completedLessonIds.includes(lesson.id)) {
-      for (const exercise of lesson.exercises) {
-        learned.add(exercise.id);
-        equivalents.add(`${exercise.sentenceId}:${exercise.type}`);
-      }
-    }
-  }
-  return (exercise) =>
-    learned.has(exercise.id) ||
-    equivalents.has(`${exercise.sentenceId}:${exercise.type}`) ||
-    ((exercise.type === 'choice' || exercise.type === 'ordering') && spoken.has(exercise.sentenceId));
-}
+export { learnedExerciseCheck } from './learning';
 
 export function hangulLearned(progress: Progress, id: string): boolean {
   const item = getHangul(progress).items[id];
@@ -106,7 +81,8 @@ export function dailyReviews(progress: Progress): string[] {
 
   if (!progress.settings.silentMode) {
     for (const pending of progress.deferredExercises ?? []) {
-      const exercise = all.find((item) => item.id === pending.exerciseId);
+      const exercise = all.find((item) => item.id === pending.exerciseId) ??
+        supplementalListening.find((item) => item.id === pending.exerciseId);
       if (exercise && !result.includes(exercise.id)) {
         result.push(exercise.id);
         deferredSentences.add(exercise.sentenceId);
@@ -135,7 +111,7 @@ function furtherReviews(progress: Progress): string[] {
       Number(b.needsPractice || b.slow) - Number(a.needsPractice || a.slow) ||
       Number(a.mastered) - Number(b.mastered) ||
       a.reviewDate.localeCompare(b.reviewDate))
-    .map((item) => reviewExercise(item.sentenceId)?.id)
+    .map((item) => reviewExercise(item.sentenceId, progress, reviews)?.id)
     .filter((id): id is string => Boolean(id));
   const hangul = Object.entries(getHangul(progress).items)
     .filter(([id]) => hangulLearned(progress, id))
@@ -177,7 +153,7 @@ export function isFinalWeek(date = localDate()): boolean {
 
 function planFinalWeek(progress: Progress, extra?: ExtraMode): DailyItem[] {
   const all = travelCourse();
-  const byId = new Map(all.map((exercise) => [exercise.id, exercise]));
+  const byId = new Map([...all, ...supplementalListening].map((exercise) => [exercise.id, exercise]));
   const sentences = new Map(course.sentences.map((sentence) => [sentence.id, sentence]));
   const learned = new Set(progress.attempts.map((attempt) => attempt.itemId));
   for (const lesson of [...course.lessons, ...listeningLessons]) {
@@ -202,7 +178,7 @@ function planFinalWeek(progress: Progress, extra?: ExtraMode): DailyItem[] {
     const sentence = sentences.get(item.sentenceId);
     if (!sentence || !learned.has(sentence.id)) continue;
     const pending = deferred.get(sentence.id);
-    const exercise = reviewExercise(sentence.id);
+    const exercise = reviewExercise(sentence.id, progress, reviews);
     const ids = pending?.length ? pending : exercise ? [exercise.id] : [];
     if (ids.length === 0) continue;
     const weak = item.needsPractice || item.slow;
@@ -218,6 +194,14 @@ function planFinalWeek(progress: Progress, extra?: ExtraMode): DailyItem[] {
       priority: item.needsPractice ? 4 : 6,
       reviewDate: item.reviewDate,
     });
+  }
+  if (!progress.settings.silentMode) {
+    // Partner lines skipped during a silent simulation may not have their own review record.
+    const missing = (progress.deferredExercises ?? [])
+      .map((pending) => byId.get(pending.exerciseId))
+      .filter((exercise): exercise is Exercise => Boolean(exercise && !learned.has(exercise.sentenceId)))
+      .map((exercise) => exercise.id);
+    if (missing.length > 0) candidates.push({ ids: missing, priority: 5, reviewDate: localDate() });
   }
   candidates.sort((a, b) => a.priority - b.priority || a.reviewDate.localeCompare(b.reviewDate));
   const reviewIds = [...new Set(candidates.flatMap((candidate) => candidate.ids))];
@@ -380,6 +364,59 @@ export function startDaily(progress: Progress, extra?: ExtraMode): Progress {
     },
     ...(script ? { stage: 'question' as const, simulation: { scriptId: script.id, attemptIds: [] } } : {}),
   });
+}
+
+const MAX_RESTORED_DEFERRED = REVIEW_SECONDS / ITEM_SECONDS;
+
+// Return deferred audio practice to unfinished daily sessions when sound is restored.
+export function restoreDeferredToDaily(progress: Progress): Progress {
+  if (progress.settings.silentMode) return progress;
+  let next = progress;
+  const exercises = new Map([...travelCourse(), ...supplementalListening].map((exercise) => [exercise.id, exercise]));
+  for (const id of [DAILY_LESSON_ID, EXTRA_LESSON_ID]) {
+    const session = todaySession(next, id);
+    if (!session?.daily || isFinished(session)) continue;
+    const daily = session.daily;
+    const additions: QueueEntry[] = [];
+    const moved = new Set<number>();
+    const items = { ...daily.items };
+
+    let index = session.position + 1;
+    const current = session.queue[session.position];
+    if (daily.items[current]?.kind === 'simulation') {
+      const script = findSimulationScript(current);
+      while (index < session.queue.length && daily.items[session.queue[index]]?.kind === 'simulation' &&
+             findSimulationScript(session.queue[index])?.id === script?.id) index++;
+    }
+
+    for (const pending of next.deferredExercises ?? []) {
+      if (additions.length >= MAX_RESTORED_DEFERRED) break;
+      const exerciseId = pending.exerciseId;
+      if (!exercises.has(exerciseId) || additions.some((entry) => entry.id === exerciseId)) continue;
+      if (current === exerciseId && !isAnswered(session)) continue;
+      const later = session.queue.findIndex((queued, i) => i > session.position && queued === exerciseId);
+      if (later >= 0) {
+        const retry = Boolean(session.deferredRetryQueue?.[later]);
+        // Preserve scheduled retries and avoid moving an item that is already next.
+        if (retry) continue;
+        moved.add(later);
+      }
+      additions.push({ id: exerciseId, retry: false });
+    }
+    if (additions.length === 0) continue;
+
+    const entries = queueEntries(session);
+    const before = entries.slice(0, index);
+    const after = entries.slice(index).filter((_, i) => !moved.has(index + i));
+    for (const entry of additions) {
+      if (items[entry.id]?.kind !== 'new') items[entry.id] = { kind: 'review', seconds: ITEM_SECONDS };
+    }
+    next = updateSession(next, id, {
+      ...withQueueEntries(session, [...before, ...additions, ...after]),
+      daily: { ...daily, items },
+    });
+  }
+  return next;
 }
 
 // If the learner practiced elsewhere during an interruption, skip new exercises already completed.

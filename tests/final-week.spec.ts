@@ -148,6 +148,7 @@ async function step(page: Page, options: { wrong?: boolean; advance?: boolean } 
   let label = heading;
   let dialogue: string | undefined;
 
+
   if (category.includes('對話模擬')) {
     const progressText = await page.locator('main .progress-row').innerText();
     dialogue = progressText.split('\n')[0].replace('對話模擬 · ', '').trim();
@@ -230,7 +231,13 @@ async function finish(page: Page, checkLayout = false): Promise<Step[]> {
   const steps: Step[] = [];
   for (let i = 0; i < 80; i++) {
     await expect(page.locator('main h1')).toBeVisible();
-    const heading = await page.locator('main h1').innerText();
+    let heading = await page.locator('main h1').innerText();
+    if (heading === '對話模擬完成') {
+      if (checkLayout) await noOverflow(page);
+      await page.getByRole('button', { name: /^繼續(每日練習|加練)$/ }).click();
+      await expect(page.getByRole('heading', { name: '對話模擬完成', exact: true })).toHaveCount(0);
+      heading = await page.locator('main h1').innerText();
+    }
     if (heading === '每日練習完成' || heading === '加練完成') return steps;
     if (checkLayout) await noOverflow(page);
     steps.push(await step(page));
@@ -301,7 +308,7 @@ test('4 月 1 日優先複習較弱的核心句子，未學完的對話不安排
   learnHangul(progress, 'hangul-vowel-eo', true);
   learn(progress, 'partner-hello', { date: '2027-03-31', rating: 'unable' });
   learn(progress, 'hello', { date: '2027-03-31' });
-  learn(progress, 'say-again', { date: '2027-03-31' });
+  learn(progress, 'from-taiwan', { date: '2027-03-31' });
   learn(progress, 'say-slowly', { date: '2027-03-31', rating: 'hesitant' });
   progress.introducedSentenceIds.push('partner-okay');
   progress.introducedDates = { 'partner-okay': '2027-03-31' };
@@ -314,7 +321,7 @@ test('4 月 1 日優先複習較弱的核心句子，未學完的對話不安排
   expectOnlyReview(steps);
   expect(steps.some((item) => item.dialogue)).toBe(false);
   expect(steps.slice(0, 3).map((item) => item.label))
-    .toEqual(['천천히 말해 주세요.', '안녕하세요.', '다시 한번 말해 주세요.']);
+    .toEqual(['천천히 말해 주세요.', '안녕하세요.', '저는 대만에서 왔어요.']);
   expect(steps.slice(3).map((item) => item.label).sort())
     .toEqual(['ㅏ', 'ㅓ', '안녕하세요. 만나서 반가워요.'].sort());
   expect(steps.at(-1)?.label).toBe('ㅏ');
@@ -445,6 +452,9 @@ test('對話模擬中答錯會在該段對話結束後重練', async ({ page }) 
   await expect(page.locator('.daily-category')).toHaveText('總複習 · 對話模擬');
   const dialogue = [await step(page, { wrong: true })];
   for (let i = 0; i < 5; i++) {
+    if ((await page.locator('main h1').innerText()) === '對話模擬完成') {
+      await page.getByRole('button', { name: '繼續每日練習' }).click();
+    }
     if ((await page.locator('main h1').innerText()) === '每日練習完成') break;
     dialogue.push(await step(page));
   }

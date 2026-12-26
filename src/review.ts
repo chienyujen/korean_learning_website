@@ -2,6 +2,9 @@ import { course, listeningLessons, type Exercise } from './content.ts';
 import { dueHangulIds, getHangul } from './hangul-progress.ts';
 import { hangulItems } from './hangul-content.ts';
 import { localDate, type Attempt, type Progress } from './progress.ts';
+import { REVIEW_INTERVALS } from './review-intervals.ts';
+import { courseExercises } from './learning.ts';
+import { supplementalListening } from './simulation-content.ts';
 
 export const RESPONSE_LIMIT_MS = 15000;
 export const HANGUL_REVIEW_PREFIX = 'review-hangul:';
@@ -64,7 +67,7 @@ function relatedId(attempt: Attempt): string | undefined {
 export function sentenceReviews(progress: Progress): Record<string, SentenceReview> {
   const result: Record<string, SentenceReview> = {};
   const learned = new Set<string>();
-  const intervals = [1, 3, 7, 14];
+  const intervals = REVIEW_INTERVALS;
 
   for (const attempt of progress.attempts) {
     const date = attempt.date;
@@ -82,6 +85,22 @@ export function sentenceReviews(progress: Progress): Record<string, SentenceRevi
         item.reviewDate = tomorrow;
         item.weakenedOn = date;
         item.needsPractice = true;
+      }
+      if (failed) {
+        item.speakingLapsed = true;
+        const listening = listeningLessons.flatMap((lesson) => lesson.exercises)
+          .find((exercise) => exercise.id === attempt.exerciseId && exercise.type === 'listening');
+        const related = listening?.relatedSentenceId;
+        if (related) {
+          const core = result[related] ?? blank(related, date);
+          result[related] = core;
+          core.listening = false;
+          if (learned.has(related)) {
+            core.needsPractice = true;
+            if (core.reviewDate > tomorrow) core.reviewDate = tomorrow;
+            core.weakenedOn = date;
+          }
+        }
       }
     } else if (failed) {
       item.successes = 0;
@@ -166,12 +185,34 @@ export function sentenceReviews(progress: Progress): Record<string, SentenceRevi
   return result;
 }
 
-export function reviewExercise(sentenceId: string): Exercise | undefined {
+export function reviewExercise(
+  sentenceId: string,
+  progress?: Progress,
+  reviews?: Record<string, SentenceReview>,
+): Exercise | undefined {
   const exercises = [...course.lessons, ...listeningLessons].flatMap((lesson) => lesson.exercises);
-  return exercises.find((exercise) => exercise.sentenceId === sentenceId && exercise.type === 'speaking') ??
-    exercises.find((exercise) => exercise.sentenceId === sentenceId && exercise.type === 'listening') ??
+  const speaking = exercises.find((exercise) => exercise.sentenceId === sentenceId && exercise.type === 'speaking');
+  if (speaking) return speaking;
+  if (progress) {
+    const listening = exercises.filter((exercise) =>
+      exercise.sentenceId === sentenceId && exercise.type === 'listening');
+    if (listening.length > 1) {
+      const current = reviews ?? sentenceReviews(progress);
+      const missing = listening.find((exercise) => {
+        const related = exercise.relatedSentenceId ? current[exercise.relatedSentenceId] : undefined;
+        return related && !related.listening;
+      });
+      if (missing) return missing;
+    }
+  }
+  return exercises.find((exercise) => exercise.sentenceId === sentenceId && exercise.type === 'listening') ??
     exercises.find((exercise) => exercise.sentenceId === sentenceId && exercise.type === 'ordering') ??
     exercises.find((exercise) => exercise.sentenceId === sentenceId);
+}
+
+function getCourseExercise(id: string): Exercise | undefined {
+  return courseExercises.find((exercise) => exercise.id === id) ??
+    supplementalListening.find((exercise) => exercise.id === id);
 }
 
 export interface DueReview {
@@ -190,7 +231,7 @@ export function dueReviews(progress: Progress): DueReview[] {
   const due: DueReview[] = [];
 
   function addSentence(sentenceId: string, item: SentenceReview) {
-    const exercise = reviewExercise(sentenceId);
+    const exercise = reviewExercise(sentenceId, progress, reviews);
     if (!exercise || due.some((entry) => entry.id === exercise.id)) return;
     const isDeferred = deferred.has(exercise.id);
     due.push({
@@ -210,11 +251,16 @@ export function dueReviews(progress: Progress): DueReview[] {
 
   if (!progress.settings.silentMode) {
     for (const pending of progress.deferredExercises ?? []) {
-      const exercise = [...course.lessons, ...listeningLessons]
-        .flatMap((lesson) => lesson.exercises)
+      const exercise = [...courseExercises, ...supplementalListening]
         .find((entry) => entry.id === pending.exerciseId);
       if (!exercise) continue;
-      if (due.some((entry) => entry.itemId === exercise.sentenceId)) continue;
+      if (due.some((entry) => entry.id === exercise.id)) continue;
+      const sameSentence = due.filter((entry) => entry.itemId === exercise.sentenceId);
+      if (sameSentence.length > 0) {
+        const distinctListening = exercise.type === 'listening' && sameSentence.every((entry) =>
+          getCourseExercise(entry.id)?.type === 'listening');
+        if (!distinctListening) continue;
+      }
       due.push({
         id: exercise.id,
         kind: 'sentence',

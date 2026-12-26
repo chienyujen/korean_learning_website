@@ -253,7 +253,8 @@ test('完成初次對話模擬後，後續模擬依不同回應調整答案', as
 
   await expect.poll(async () => (await spoken(page)).at(-1)).toBe('제가 너무 빨리 말하나요?');
   await hidden(page);
-  await expect(page.getByRole('main')).not.toContainText('請說慢一點');
+  await expect(page.getByRole('main')).toContainText('請說慢一點');
+  await hidden(page);
   await page.reload();
   await expect(page.getByText('第 2 / 3 回合')).toBeVisible();
   await expect(page.getByRole('main')).toContainText('變化對話');
@@ -393,7 +394,7 @@ test('靜音模式可完成對話模擬，恢復聲音後補做延後的口說',
   expect(await spoken(page)).toEqual([]);
 
   await page.getByRole('button', { name: '回到首頁' }).click();
-  await expect(page.getByText('有 3 題延後的口說與聽力練習')).toBeVisible();
+  await expect(page.getByText('有 6 題延後的口說與聽力練習')).toBeVisible();
   await page.getByRole('button', { name: '靜音模式' }).click();
   await page.getByRole('button', { name: '補做延後練習' }).click();
   await expect(page.getByRole('heading', { name: '說出「您好」' })).toBeVisible();

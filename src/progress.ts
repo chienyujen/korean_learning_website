@@ -1,10 +1,14 @@
 import { course, getSentence, listeningLessons, type Exercise, type Lesson } from './content';
 import type { HangulProgress } from './hangul-progress';
+import { completeLearnedLessons, courseExercises } from './learning';
 import { hangulLessons } from './hangul-content';
 import { dueReviews, RESPONSE_LIMIT_MS, reviewExercise, sentenceReviews } from './review';
 import {
   getSimulationLesson,
+  getSimulationTurn,
+  partnerListeningExercise,
   SIMULATION_PREFIX,
+  supplementalListening,
   simulationLessonId,
   simulationScripts,
   type SimulationScript,
@@ -69,6 +73,10 @@ export interface Session {
     partnerPlayed?: boolean;
     partnerFinished?: boolean;
     partnerHint?: boolean;
+  };
+  simulationSummary?: {
+    scriptId: string;
+    attemptIds: string[];
   };
 }
 
@@ -185,8 +193,7 @@ export function getLesson(id: string): Lesson | undefined {
       title: '補做延後練習',
       description: '補做先前延後的口說回想與聽力練習。',
       dialogueIds: [],
-      exercises: [...course.lessons, ...listeningLessons]
-        .flatMap((lesson) => lesson.exercises)
+      exercises: [...courseExercises, ...supplementalListening]
         .filter((exercise) => isAudioExercise(exercise)),
     };
   }
@@ -197,7 +204,7 @@ export function getLesson(id: string): Lesson | undefined {
       title: id === DAILY_LESSON_ID ? '每日練習' : '加練',
       description: '複習已學內容，並學習韓文拼讀與旅遊句子。',
       dialogueIds: [],
-      exercises: [...course.lessons, ...listeningLessons].flatMap((lesson) => lesson.exercises),
+      exercises: [...courseExercises, ...supplementalListening],
     };
   }
   if (id === FAVORITES_LESSON_ID) {
@@ -207,7 +214,7 @@ export function getLesson(id: string): Lesson | undefined {
       title: '收藏句練習',
       description: '集中練習您收藏的句子。',
       dialogueIds: [],
-      exercises: [...course.lessons, ...listeningLessons].flatMap((lesson) => lesson.exercises),
+      exercises: [...courseExercises, ...supplementalListening],
     };
   }
   if (id === REVIEW_LESSON_ID) {
@@ -217,7 +224,7 @@ export function getLesson(id: string): Lesson | undefined {
       title: '間隔複習',
       description: '複習已學過且到期的句子與韓文項目。',
       dialogueIds: [],
-      exercises: [...course.lessons, ...listeningLessons].flatMap((lesson) => lesson.exercises),
+      exercises: [...courseExercises, ...supplementalListening],
     };
   }
   return [...course.lessons, ...listeningLessons].find((lesson) => lesson.id === id);
@@ -410,10 +417,21 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
   if (!session || !lesson) return progress;
   let position = session.position + 1;
   const embedded = isDailyLesson(lessonId) && Boolean(session.simulation);
+  if (session.simulation && session.position < session.queue.length) {
+    const turn = getSimulationTurn(session.queue[session.position]);
+    if (turn && !turn.learnerId && isSilentSubstitute(progress, session)) {
+      const deferredExercises = deferPartnerListening(
+        progress.deferredExercises, simulationDialogueId(session), turn.partnerIds);
+      if (deferredExercises) progress = { ...progress, deferredExercises };
+    }
+  }
   const currentScript = embedded ? dailySimulationScript(session, session.queue[session.position]) : undefined;
   const followingScript = isDailyLesson(lessonId)
     ? dailySimulationScript(session, session.queue[session.position + 1]) : undefined;
-  const continuesDialogue = Boolean(currentScript && followingScript && currentScript.id === followingScript.id);
+  const nextIsDialogueRetry = Boolean(session.deferredRetryQueue?.[session.position + 1]) &&
+    !session.deferredRetryQueue?.[session.position];
+  const continuesDialogue = Boolean(currentScript && followingScript && currentScript.id === followingScript.id &&
+    !nextIsDialogueRetry);
 
   if (lessonId === EXTRA_LESSON_ID && (session.daily?.elapsedMs ?? 0) >= 15 * 60 * 1000 && !continuesDialogue) {
     position = session.queue.length;
@@ -442,13 +460,24 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
   });
   if ((position >= session.queue.length && session.simulation) || (embedded && !continuesDialogue)) {
     const dialogueId = embedded ? currentScript!.dialogueId : lesson.dialogueIds[0];
-    next = {
-      ...next,
-      completedSimulations: {
-        ...next.completedSimulations,
-        [dialogueId]: (next.completedSimulations?.[dialogueId] ?? 0) + 1,
-      },
-    };
+    const retryOnly = embedded && Boolean(session.deferredRetryQueue?.[session.position]);
+    if (!retryOnly) {
+      next = {
+        ...next,
+        completedSimulations: {
+          ...next.completedSimulations,
+          [dialogueId]: (next.completedSimulations?.[dialogueId] ?? 0) + 1,
+        },
+      };
+      if (embedded && session.simulation) {
+        next = updateSession(next, lessonId, {
+          simulationSummary: {
+            scriptId: session.simulation.scriptId,
+            attemptIds: session.simulation.attemptIds,
+          },
+        });
+      }
+    }
   }
   if (position >= session.queue.length && lessonId !== REVIEW_LESSON_ID && lessonId !== FAVORITES_LESSON_ID && !session.simulation && !isDailyLesson(lessonId)) {
     next = {
@@ -456,15 +485,8 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
       completedLessonIds: [...new Set([...next.completedLessonIds, lessonId])],
     };
   }
+  next = completeLearnedLessons(next);
   if (isDailyLesson(lessonId)) {
-    const answered = new Set(next.attempts.map((attempt) => attempt.exerciseId));
-    const completed = [...course.lessons, ...listeningLessons]
-      .filter((item) => !next.completedLessonIds.includes(item.id) &&
-        item.exercises.length > 0 && item.exercises.every((exercise) => answered.has(exercise.id)))
-      .map((item) => item.id);
-    if (completed.length > 0) {
-      next = { ...next, completedLessonIds: [...next.completedLessonIds, ...completed] };
-    }
     const hangul = next.hangul;
     if (hangul) {
       const finished = hangulLessons
@@ -512,7 +534,7 @@ export function resumeSessions(progress: Progress): Progress {
       next = nextExercise(next, session.lessonId);
     }
   }
-  return next;
+  return completeLearnedLessons(next);
 }
 
 export function rolloverSession(progress: Progress, lessonId: string, preserveCurrent = false): Progress {
@@ -584,6 +606,25 @@ export function listeningSpeed(progress: Progress, sentenceId: string): SpeechSp
   return progress.attempts.some((attempt) =>
     attempt.type === 'listening' && attempt.itemId === sentenceId && attempt.independentSuccess,
   ) ? 'normal' : 'slow';
+}
+
+type DeferredExercise = NonNullable<Progress['deferredExercises']>[number];
+
+function deferPartnerListening(
+  deferred: DeferredExercise[] | undefined,
+  dialogueId: string,
+  partnerIds: string[],
+): DeferredExercise[] | undefined {
+  let result = deferred;
+  for (const partnerId of partnerIds) {
+    const exercise = partnerListeningExercise(dialogueId, partnerId);
+    if (!exercise) continue;
+    const existing = result ?? [];
+    if (existing.some((item) => item.exerciseId === exercise.id)) continue;
+    const lesson = listeningLessons.find((item) => item.exercises.some((entry) => entry.id === exercise.id));
+    result = [...existing, { lessonId: lesson?.id ?? DEFERRED_LESSON_ID, exerciseId: exercise.id }];
+  }
+  return result;
 }
 
 export function recordAnswer(
@@ -668,6 +709,14 @@ export function recordAnswer(
   }
   const previous = progress.itemProgress[attempt.itemId];
   let deferredExercises = progress.deferredExercises;
+  if (session.simulation) {
+    const turn = getSimulationTurn(exercise.id);
+    const immediateRetry = session.retry && !session.deferredRetryPending;
+    const previousAttempt = progress.attempts.find((item) => item.id === session.lastAttemptId);
+    if (turn && silent && (!immediateRetry || previousAttempt?.silent)) {
+      deferredExercises = deferPartnerListening(deferredExercises, simulationDialogueId(session), turn.partnerIds);
+    }
+  }
   if (isAudioExercise(exercise)) {
     const immediateRetry = session.retry && !session.deferredRetryPending;
     const previousAttempt = progress.attempts.find((item) => item.id === session.lastAttemptId);
