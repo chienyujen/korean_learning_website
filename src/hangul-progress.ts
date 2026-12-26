@@ -296,13 +296,13 @@ export function recordHangulAnswer(progress: Progress, lessonId: string, answer:
   );
 }
 
-export function recordUnifiedHangulAnswer(progress: Progress, itemId: string, answer: string): Progress {
-  const review = progress.activeSessions[REVIEW_LESSON_ID];
+export function recordUnifiedHangulAnswer(progress: Progress, itemId: string, answer: string, lessonId = REVIEW_LESSON_ID): Progress {
+  const review = progress.activeSessions[lessonId];
   if (!review || review.stage !== 'question') return progress;
   const hangul = getHangul(progress);
   const temporary: HangulSession = {
     id: review.id,
-    lessonId: REVIEW_LESSON_ID,
+    lessonId,
     date: localDate(),
     queue: [itemId],
     position: 0,
@@ -312,11 +312,11 @@ export function recordUnifiedHangulAnswer(progress: Progress, itemId: string, an
     selected: null,
     carriedOver: review.carriedOver,
   };
-  const recorded = recordHangulAnswer(setHangulSession(progress, temporary), REVIEW_LESSON_ID, answer);
+  const recorded = recordHangulAnswer(setHangulSession(progress, temporary), lessonId, answer);
   const nextHangulProgress = getHangul(recorded);
   const sessions = { ...nextHangulProgress.sessions };
-  if (hangul.sessions[REVIEW_LESSON_ID]) sessions[REVIEW_LESSON_ID] = hangul.sessions[REVIEW_LESSON_ID];
-  else delete sessions[REVIEW_LESSON_ID];
+  if (hangul.sessions[lessonId]) sessions[lessonId] = hangul.sessions[lessonId];
+  else delete sessions[lessonId];
 
   const queue = [...review.queue];
   let flags = review.deferredRetryQueue;
@@ -328,7 +328,7 @@ export function recordUnifiedHangulAnswer(progress: Progress, itemId: string, an
   }
   return updateSession(
     { ...recorded, hangul: { ...nextHangulProgress, sessions } },
-    REVIEW_LESSON_ID,
+    lessonId,
     {
       stage: 'feedback',
       hangulAnswer: answer,

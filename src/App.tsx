@@ -6,6 +6,7 @@ import { SilentQuestion } from './SilentQuestion';
 import { SpeechControls, SpeechProvider, useSpeech, useSpeechController } from './speech';
 import { AssessmentInvitation, AssessmentView, HangulHome, HangulPractice } from './Hangul';
 import { leaveHangul, resumeHangul, rolloverHangul, getHangul } from './hangul-progress';
+import { getHangulItem } from './hangul-content';
 import { SpeakingQuestion } from './Speaking';
 import { Recorder } from './Recorder';
 import { FavoriteButton, FavoritesView } from './Favorites';
@@ -14,7 +15,10 @@ import { sentenceReviews, timerEnabled } from './review';
 import { HangulReviewQuestion, hangulReviewId, ReviewHome } from './ReviewPanel';
 import {
   currentExercise,
+  DAILY_LESSON_ID,
   DEFERRED_LESSON_ID,
+  EXTRA_LESSON_ID,
+  isDailyLesson,
   FAVORITES_LESSON_ID,
   finishDemo,
   getLesson,
@@ -40,6 +44,10 @@ import {
   type SpeakingRating,
   type SpeechSpeed,
 } from './progress';
+
+import { DailyCategory, DailyHome, DailySummary, useToday } from './DailyPanel';
+import { isFinished, startDaily, todaySession, type ExtraMode } from './daily';
+import { beginDailyClock, collectDailyTime, endDailyClock } from './daily-time';
 
 const ratingLabels: Record<SpeakingRating, string> = {
   fluent: '順利說出',
@@ -86,7 +94,8 @@ export default function App() {
   }, Boolean(progress.settings.silentMode));
 
   function update(change: (current: Progress) => Progress) {
-    const next = change(progressRef.current);
+    const changed = change(progressRef.current);
+    const next = collectDailyTime(changed);
     progressRef.current = next;
     setProgress(next);
     setStorageError(saveProgress(next));
@@ -147,8 +156,66 @@ export default function App() {
   }, [initial]);
 
   const scenario = scenarioRoute ? course.scenarios.find((item) => item.id === scenarioRoute) : undefined;
+  const today = useToday();
   const lesson = route ? getLesson(route) : undefined;
   const session = lesson ? progress.activeSessions[lesson.id] : undefined;
+  const dailyRoute = Boolean(lesson && isDailyLesson(lesson.id));
+  const dailyExpired = dailyRoute && (!session || session.date !== today);
+  const tracking = dailyRoute && session && !dailyExpired && session.position < session.queue.length;
+  const trackingId = tracking && session ? session.id : null;
+  const trackingLesson = tracking && session ? session.lessonId : null;
+
+  useEffect(() => {
+    if (!trackingId || !trackingLesson) return;
+    let running = false;
+    const start = () => {
+      if (running || document.visibilityState === 'hidden') return;
+      beginDailyClock(trackingLesson, trackingId);
+      running = true;
+    };
+    const flush = () => {
+      if (running) update((current) => current);
+    };
+    const stop = () => {
+      if (!running) return;
+      flush();
+      endDailyClock();
+      running = false;
+    };
+    const visibility = () => {
+      if (document.visibilityState === 'hidden') stop();
+      else start();
+    };
+    start();
+    const interval = window.setInterval(flush, 5000);
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', stop);
+    window.addEventListener('pageshow', start);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', stop);
+      window.removeEventListener('pageshow', start);
+      stop();
+    };
+    // The update function writes through progressRef.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trackingId, trackingLesson]);
+
+  function beginDaily(extra?: ExtraMode) {
+    update((current) => startDaily(current, extra));
+    const id = extra ? EXTRA_LESSON_ID : DAILY_LESSON_ID;
+    const current = progressRef.current.activeSessions[id];
+    if (!current) return;
+    speech.stop();
+    const exercise = currentExercise(current);
+    if (exercise && current.stage === 'demo') speech.speak(getSentence(exercise.sentenceId).korean);
+    else if (current.stage === 'demo') {
+      const hangulId = hangulReviewId(current);
+      if (hangulId) speech.speak(getHangulItem(hangulId).speech);
+    }
+    navigate(id);
+  }
 
   function goHome() {
     speech.stop();
@@ -242,6 +309,9 @@ export default function App() {
           <a className="secondary-link" href="#/hangul">返回韓文課程列表</a>
         </div>
       )}
+      {dailyRoute && session && !dailyExpired && session.position < session.queue.length && (
+        <DailyCategory session={session} />
+      )}
       {favoritesRoute ? (
         <FavoritesView
           progress={progress}
@@ -259,6 +329,22 @@ export default function App() {
           update={update}
           lessonId={hangulRoute.slice('hangul/'.length)}
         />
+      ) : dailyExpired ? (
+        <>
+          <main>
+            <h1>開始新一天的練習</h1>
+            <p className="lead">先前完成的作答已保留。今天會安排新的每日練習。</p>
+          </main>
+          <footer className="actions">
+            <button className="primary" onClick={() => {
+              const current = todaySession(progressRef.current);
+              if (isFinished(current)) navigate(DAILY_LESSON_ID);
+              else beginDaily();
+            }}>開始今日練習</button>
+          </footer>
+        </>
+      ) : dailyRoute && session && session.position >= session.queue.length ? (
+        <DailySummary progress={progress} session={session} onHome={goHome} onStart={beginDaily} />
       ) : lesson && session?.simulation ? (
         <DialogueSimulation
           key={`${session.id}-${session.position}`}
@@ -288,14 +374,21 @@ export default function App() {
       ) : scenario ? (
         <ScenarioView scenario={scenario} progress={progress} update={update} onBegin={begin} />
       ) : (
-        <Home progress={progress} update={update} onBegin={begin} />
+        <Home progress={progress} update={update} onBegin={begin} onDaily={beginDaily} />
       )}
     </div>
     </SpeechProvider>
   );
 }
 
-function Home({ progress, update, onBegin }: { progress: Progress; update: Update; onBegin: (lesson: Lesson) => void }) {
+function Home({ progress, update, onBegin, onDaily }: {
+  progress: Progress;
+  update: Update;
+  onBegin: (lesson: Lesson) => void;
+  onDaily: (extra?: ExtraMode) => void;
+}) {
+  const daily = todaySession(progress);
+  const extra = todaySession(progress, EXTRA_LESSON_ID);
   return (
     <>
       <main>
@@ -310,12 +403,7 @@ function Home({ progress, update, onBegin }: { progress: Progress; update: Updat
         {(!progress.assessment || progress.assessment.status === 'in-progress') && (
           <AssessmentInvitation progress={progress} update={update} />
         )}
-        <ReviewHome progress={progress} onStart={() => onBegin(getLesson(REVIEW_LESSON_ID)!)} />
-        <section className="card" aria-label="收藏句">
-          <h2>收藏句</h2>
-          <p>收集難記或想加強的句子，集中練習。</p>
-          <a className="secondary-link" href="#/favorites">查看收藏句</a>
-        </section>
+        <DailyHome progress={progress} onStart={onDaily} />
         <section aria-label="旅遊情境" className="scenario-section">
           <h2>旅遊情境</h2>
           <p className="muted">依常用程度排列，您可以從任何一個情境開始學習。</p>
@@ -333,6 +421,12 @@ function Home({ progress, update, onBegin }: { progress: Progress; update: Updat
             })}
           </div>
         </section>
+        <ReviewHome progress={progress} onStart={() => onBegin(getLesson(REVIEW_LESSON_ID)!)} />
+        <section className="card" aria-label="收藏句">
+          <h2>收藏句</h2>
+          <p>收集難記或想加強的句子，集中練習。</p>
+          <a className="secondary-link" href="#/favorites">查看收藏句</a>
+        </section>
         <DeferredPractice progress={progress} onBegin={onBegin} />
         <section className="card" aria-label="韓文課程">
           <p className="eyebrow">韓文拼讀</p>
@@ -341,13 +435,20 @@ function Home({ progress, update, onBegin }: { progress: Progress; update: Updat
           <a className="secondary-link" href="#/hangul">開啟韓文課程</a>
         </section>
       </main>
-      <footer className="actions">
+      <footer className="actions home-actions">
+        {!isFinished(daily) ? (
+          <button className="primary" onClick={() => onDaily()}>
+            {daily ? '繼續今日練習' : '開始今日練習'}
+          </button>
+        ) : extra && !isFinished(extra) ? (
+          <button className="primary" onClick={() => onDaily('review')}>繼續加練</button>
+        ) : null}
         {course.lessons.slice(0, 1).map((lesson) => {
           const session = progress.activeSessions[lesson.id];
           const active = session && session.position < session.queue.length;
           const completed = progress.completedLessonIds.includes(lesson.id);
           return (
-            <button className="primary" key={lesson.id} onClick={() => onBegin(lesson)}>
+            <button className="secondary" key={lesson.id} onClick={() => onBegin(lesson)}>
               {active ? '繼續練習' : completed ? '再練一次整堂課' : '開始第一堂課'}
             </button>
           );
@@ -408,7 +509,10 @@ function ScenarioView({ scenario, progress, update, onBegin }: {
                     <a className="secondary-link" href={`#/lesson/${lesson.id}`}>查看課程對話</a>
                   </>
                 )}
-                <p className="muted">累積作答紀錄：{progress.attempts.filter((attempt) => attempt.lessonId === lesson.id).length} 次</p>
+                <p className="muted">累積作答紀錄：{progress.attempts.filter((attempt) =>
+                  attempt.lessonId === lesson.id ||
+                  (isDailyLesson(attempt.lessonId) && lesson.exercises.some((exercise) => exercise.id === attempt.exerciseId))
+                ).length} 次</p>
                 <button className="secondary hangul-wide" aria-label={`${label}：${lesson.title}`} onClick={() => onBegin(lesson)}>
                   {label}
                 </button>
@@ -633,7 +737,11 @@ function LessonView({
 
   function advance() {
     const nextProgress = rolloverSession(nextExercise(progress, lesson.id), lesson.id);
-    update(() => nextProgress);
+    if (isDailyLesson(lesson.id)) {
+      update((current) => rolloverSession(nextExercise(current, lesson.id), lesson.id));
+    } else {
+      update(() => nextProgress);
+    }
     speech.stop();
     const current = nextProgress.activeSessions[lesson.id];
     const next = currentExercise(current);
@@ -912,7 +1020,10 @@ function LessonView({
             >
               再練一次
             </button>
-            <button className="primary" onClick={advance}>{isLast ? (lesson.id === FAVORITES_LESSON_ID ? '完成收藏句練習' : lesson.id === REVIEW_LESSON_ID ? '完成複習' : '完成課程') : '下一題'}</button>
+            <button className="primary" onClick={advance}>{isLast ? (lesson.id === REVIEW_LESSON_ID ? '完成複習' :
+              lesson.id === DAILY_LESSON_ID ? '完成每日練習' :
+              lesson.id === EXTRA_LESSON_ID ? '完成加練' :
+              lesson.id === FAVORITES_LESSON_ID ? '完成收藏句練習' : '完成課程') : '下一題'}</button>
           </>
         )}
       </footer>
