@@ -1,4 +1,5 @@
 import { course, getSentence, type Exercise, type Lesson } from './content.ts';
+import { additionalVariations } from './travel-content.ts';
 
 export interface SimulationTurn {
   id: string;
@@ -74,6 +75,7 @@ export function originalScript(dialogueId: string): SimulationScript | undefined
 }
 
 const variations: Record<string, string[][]> = {
+  ...additionalVariations,
   'greetings-dialogue-1': [
     ['hello', 'partner-too-fast', 'say-slowly', 'partner-offer-repeat', 'say-again', 'partner-understood'],
     ['hello', 'partner-heard-me', 'say-again', 'partner-speaking-fast', 'say-slowly', 'partner-okay'],
@@ -140,11 +142,28 @@ export function validateSimulations(): void {
     }
   }
   const ids = new Set<string>();
+  const sentences = new Set(course.sentences.map((sentence) => sentence.id));
+  for (const [dialogueId, scripts] of Object.entries(variations)) {
+    for (const script of scripts) {
+      if (script.length === 0) throw new Error(`對話模擬沒有句子：${dialogueId}`);
+      for (const id of script) {
+        if (!sentences.has(id)) throw new Error(`對話模擬 ${dialogueId} 參照不存在的句子：${id}`);
+      }
+    }
+  }
+  for (const scenario of course.scenarios) {
+    const dialogueIds = course.lessons.filter((lesson) => lesson.scenarioId === scenario.id)
+      .flatMap((lesson) => lesson.dialogueIds);
+    if (!dialogueIds.some((id) => (variations[id]?.length ?? 0) > 0)) {
+      throw new Error(`旅遊情境缺少對話模擬變化：${scenario.id}`);
+    }
+  }
   for (const dialogue of course.dialogues) {
     for (const script of simulationScripts(dialogue.id)) {
       for (const turn of script.turns) {
         if (ids.has(turn.id)) throw new Error(`對話模擬回合識別碼重複：${turn.id}`);
         ids.add(turn.id);
+        if (!turn.prompt.trim()) throw new Error(`對話模擬回合缺少提示：${turn.id}`);
       }
     }
   }

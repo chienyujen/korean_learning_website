@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { course, getSentence, listeningLessons, type Exercise, type Lesson, type Sentence } from './content';
+import { course, getSentence, listeningLessons, type Exercise, type Lesson, type Scenario, type Sentence } from './content';
 import { ListeningQuestion } from './Listening';
 import { DialogueSimulation, SimulationEntry } from './DialogueSimulation';
 import { SilentQuestion } from './SilentQuestion';
@@ -60,6 +60,11 @@ function readHangulRoute(): string | null {
   return match ? `hangul/${match[1]}` : null;
 }
 
+function readScenarioRoute(): string | null {
+  const match = window.location.hash.match(/^#\/scenario\/([^/]+)$/);
+  return match ? match[1] : null;
+}
+
 function navigate(lessonId?: string) {
   window.location.hash = lessonId ? `#/lesson/${lessonId}` : '#/';
 }
@@ -74,6 +79,7 @@ export default function App() {
   const [storageError, setStorageError] = useState(initial.error);
   const [route, setRoute] = useState(readRoute);
   const [hangulRoute, setHangulRoute] = useState(readHangulRoute);
+  const [scenarioRoute, setScenarioRoute] = useState(readScenarioRoute);
   const [favoritesRoute, setFavoritesRoute] = useState(() => window.location.hash === '#/favorites');
   const speech = useSpeechController(progress.settings.speechSpeed, (speechSpeed) => {
     update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }));
@@ -108,6 +114,7 @@ export default function App() {
         }
       }
       setHangulRoute(nextHangulRoute);
+      setScenarioRoute(readScenarioRoute());
       setFavoritesRoute(window.location.hash === '#/favorites');
       setRoute(currentRoute);
       window.scrollTo(0, 0);
@@ -139,6 +146,7 @@ export default function App() {
     }
   }, [initial]);
 
+  const scenario = scenarioRoute ? course.scenarios.find((item) => item.id === scenarioRoute) : undefined;
   const lesson = route ? getLesson(route) : undefined;
   const session = lesson ? progress.activeSessions[lesson.id] : undefined;
 
@@ -225,7 +233,7 @@ export default function App() {
           >
             靜音模式
           </button>
-          {(lesson || hangulRoute || favoritesRoute) && <button className="text-button" onClick={goHome}>返回首頁</button>}
+          {(lesson || hangulRoute || favoritesRoute || scenario) && <button className="text-button" onClick={goHome}>返回首頁</button>}
         </div>
       </header>
       {storageError && <p className="notice" role="alert">{storageError}</p>}
@@ -277,6 +285,8 @@ export default function App() {
           onHome={goHome}
           onBegin={begin}
         />
+      ) : scenario ? (
+        <ScenarioView scenario={scenario} progress={progress} update={update} onBegin={begin} />
       ) : (
         <Home progress={progress} update={update} onBegin={begin} />
       )}
@@ -306,56 +316,24 @@ function Home({ progress, update, onBegin }: { progress: Progress; update: Updat
           <p>收集難記或想加強的句子，集中練習。</p>
           <a className="secondary-link" href="#/favorites">查看收藏句</a>
         </section>
-        {course.lessons.map((lesson) => {
-          const session = progress.activeSessions[lesson.id];
-          const scenario = course.scenarios.find((item) => item.id === lesson.scenarioId);
-          const active = session && session.position < session.queue.length;
-          const completed = progress.completedLessonIds.includes(lesson.id);
-          const answered = session
-            ? session.position + (isAnswered(session) ? 1 : 0)
-            : 0;
-          return (
-            <section className="card lesson-card" key={lesson.id}>
-              <p className="eyebrow">{scenario?.title}</p>
-              <h2>{lesson.title}</h2>
-              <p>{lesson.description}</p>
-              <p className="muted">
-                {lesson.exercises.length} 題 · 選擇題、詞語排序與口說回想 · 初學不限時
-              </p>
-              {session?.carriedOver && active && (
-                <p className="notice">先前完成的作答已保留，今天可以繼續練習剩下的題目。</p>
-              )}
-              {active && (
-                <>
-                  <progress max={session.queue.length} value={Math.min(answered, session.queue.length)} aria-label="課程進度" />
-                  <p className="muted">本次已完成 {Math.min(answered, session.queue.length)} / {session.queue.length} 題</p>
-                </>
-              )}
-              {completed && !active && (
-                <>
-                  <p className="success-text">已完成這堂課</p>
-                  <a className="secondary-link" href={`#/lesson/${lesson.id}`}>查看課程對話</a>
-                </>
-              )}
-              <p className="muted">累積作答紀錄：{progress.attempts.filter((attempt) => attempt.lessonId === lesson.id).length} 次</p>
-            </section>
-          );
-        })}
-        <SimulationEntry progress={progress} update={update} />
+        <section aria-label="旅遊情境" className="scenario-section">
+          <h2>旅遊情境</h2>
+          <p className="muted">依常用程度排列，您可以從任何一個情境開始學習。</p>
+          <div className="scenario-list">
+            {course.scenarios.map((item) => {
+              const lessons = course.lessons.filter((lesson) => lesson.scenarioId === item.id);
+              const completed = lessons.filter((lesson) => progress.completedLessonIds.includes(lesson.id)).length;
+              return (
+                <a className="card scenario-link" key={item.id} href={`#/scenario/${item.id}`}>
+                  <span className="scenario-title">{item.title}</span>
+                  <span>{item.description}</span>
+                  <span className="muted small">已完成 {completed} / {lessons.length} 堂課</span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
         <DeferredPractice progress={progress} onBegin={onBegin} />
-        {listeningLessons.map((item) => {
-          const activeSession = progress.activeSessions[item.id];
-          const active = activeSession && activeSession.position < activeSession.queue.length;
-          return (
-            <section className="card" key={item.id} aria-label="聽力練習">
-              <h2>{item.title}</h2>
-              <p>{item.description}</p>
-              <button className="secondary" onClick={() => onBegin(item)}>
-                {active ? '繼續聽力練習' : '開始聽力練習'}
-              </button>
-            </section>
-          );
-        })}
         <section className="card" aria-label="韓文課程">
           <p className="eyebrow">韓文拼讀</p>
           <h2>韓文課程</h2>
@@ -364,7 +342,7 @@ function Home({ progress, update, onBegin }: { progress: Progress; update: Updat
         </section>
       </main>
       <footer className="actions">
-        {course.lessons.map((lesson) => {
+        {course.lessons.slice(0, 1).map((lesson) => {
           const session = progress.activeSessions[lesson.id];
           const active = session && session.position < session.queue.length;
           const completed = progress.completedLessonIds.includes(lesson.id);
@@ -375,6 +353,95 @@ function Home({ progress, update, onBegin }: { progress: Progress; update: Updat
           );
         })}
       </footer>
+    </>
+  );
+}
+
+function ScenarioView({ scenario, progress, update, onBegin }: {
+  scenario: Scenario;
+  progress: Progress;
+  update: Update;
+  onBegin: (lesson: Lesson) => void;
+}) {
+  const lessons = course.lessons.filter((lesson) => lesson.scenarioId === scenario.id);
+  const next = lessons.find((lesson) => {
+    const session = progress.activeSessions[lesson.id];
+    return session && session.position < session.queue.length;
+  }) ?? lessons.find((lesson) => !progress.completedLessonIds.includes(lesson.id));
+  const nextSession = next ? progress.activeSessions[next.id] : undefined;
+
+  return (
+    <>
+      <main>
+        <a className="secondary-link" href="#/">返回所有旅遊情境</a>
+        <section className="scenario-heading">
+          <p className="eyebrow">旅遊情境</p>
+          <h1>{scenario.title}</h1>
+          <p className="lead">{scenario.description}</p>
+        </section>
+        <section aria-label="情境課程">
+          {lessons.map((lesson) => {
+            const session = progress.activeSessions[lesson.id];
+            const active = session && session.position < session.queue.length;
+            const completed = progress.completedLessonIds.includes(lesson.id);
+            const answered = session ? session.position + (isAnswered(session) ? 1 : 0) : 0;
+            const label = active ? '繼續課程' : completed ? '再練一次課程' : '開始課程';
+            return (
+              <article className="card lesson-card" key={lesson.id} aria-label={lesson.title}>
+                <h2>{lesson.title}</h2>
+                <p>{lesson.description}</p>
+                <p className="muted">
+                  {lesson.exercises.length} 題 · 選擇題、詞語排序與口說回想 · 初學不限時
+                </p>
+                {session?.carriedOver && active && (
+                  <p className="notice">先前完成的作答已保留，今天可以繼續練習剩下的題目。</p>
+                )}
+                {active && (
+                  <>
+                    <progress max={session.queue.length} value={Math.min(answered, session.queue.length)} aria-label="課程進度" />
+                    <p className="muted">本次已完成 {Math.min(answered, session.queue.length)} / {session.queue.length} 題</p>
+                  </>
+                )}
+                {completed && !active && (
+                  <>
+                    <p className="success-text">已完成這堂課</p>
+                    <a className="secondary-link" href={`#/lesson/${lesson.id}`}>查看課程對話</a>
+                  </>
+                )}
+                <p className="muted">累積作答紀錄：{progress.attempts.filter((attempt) => attempt.lessonId === lesson.id).length} 次</p>
+                <button className="secondary hangul-wide" aria-label={`${label}：${lesson.title}`} onClick={() => onBegin(lesson)}>
+                  {label}
+                </button>
+              </article>
+            );
+          })}
+        </section>
+        <SimulationEntry progress={progress} update={update} dialogueIds={lessons.flatMap((lesson) => lesson.dialogueIds)} />
+        {listeningLessons.filter((item) => item.scenarioId === scenario.id).map((item) => {
+          const activeSession = progress.activeSessions[item.id];
+          const active = activeSession && activeSession.position < activeSession.queue.length;
+          return (
+            <section className="card" key={item.id} aria-label={item.title}>
+              <h2>{item.title}</h2>
+              <p>{item.description}</p>
+              <button
+                className="secondary"
+                aria-label={`${active ? '繼續聽力練習' : '開始聽力練習'}：${course.dialogues.find((dialogue) => dialogue.id === item.dialogueIds[0])?.title ?? item.title}`}
+                onClick={() => onBegin(item)}
+              >
+                {active ? '繼續聽力練習' : '開始聽力練習'}
+              </button>
+            </section>
+          );
+        })}
+      </main>
+      {next && (
+        <footer className="actions">
+          <button className="primary" onClick={() => onBegin(next)}>
+            {nextSession && nextSession.position < nextSession.queue.length ? '繼續練習' : '開始練習'} · {next.title}
+          </button>
+        </footer>
+      )}
     </>
   );
 }
@@ -485,9 +552,12 @@ function LessonView({
             <SimulationEntry progress={progress} update={update} dialogueIds={lesson.dialogueIds} />
           )}
           {isFavorites && <a className="secondary-link" href="#/favorites">返回收藏句</a>}
+          {course.lessons.some((item) => item.id === lesson.id) && (
+            <a className="secondary-link" href={`#/scenario/${lesson.scenarioId}`}>返回這個旅遊情境</a>
+          )}
           <DeferredPractice progress={progress} onBegin={onBegin} />
           {course.lessons.some((item) => item.id === lesson.id) && listeningLessons
-            .filter((item) => item.scenarioId === lesson.scenarioId)
+            .filter((item) => item.dialogueIds.some((id) => lesson.dialogueIds.includes(id)))
             .map((item) => (
               <section className="card" key={item.id}>
                 <h2>聽力練習</h2>
@@ -882,7 +952,7 @@ function DialogueLine({ sentence, progress, update }: { sentence: Sentence; prog
   const [showRomanization, setShowRomanization] = useState(false);
   return (
     <article className={`dialogue-line ${sentence.speaker}`}>
-      <p className="speaker">{sentence.speaker === 'learner' ? '您' : '當地人'}</p>
+      <p className="speaker">{sentence.speakerRole}</p>
       <p className="korean" lang="ko">{sentence.korean}</p>
       {showRomanization && <p className="romanization">{sentence.romanization}</p>}
       <p>{sentence.chinese}</p>

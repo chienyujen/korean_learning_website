@@ -1,3 +1,4 @@
+import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 const vowels: [string, string][] = [
@@ -290,6 +291,7 @@ test('韓文練習保存提示與中斷進度，並保留既有旅遊課程進�
   await expect(page.getByRole('region', { name: '作答回饋' })).toContainText('使用了提示');
 
   await page.getByRole('button', { name: '返回首頁' }).click();
+  await openBasicScenario(page);
   await expect(page.getByText('累積作答紀錄：1 次')).toBeVisible();
   await page.getByRole('button', { name: '繼續練習' }).click();
   await expect(page.getByText('第 2 / 8 題')).toBeVisible();

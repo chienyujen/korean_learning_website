@@ -1,3 +1,4 @@
+import { openBasicScenario } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('中斷後從下一題繼續，並保留已使用的提示', async ({ page }) => {
@@ -20,6 +21,7 @@ test('中斷後從下一題繼續，並保留已使用的提示', async ({ page 
   await expect(page.getByRole('region', { name: '作答回饋' })).toContainText('使用了提示');
 
   await page.getByRole('button', { name: '返回首頁' }).click();
+  await openBasicScenario(page);
   await expect(page.getByText('本次已完成 2 / 8 題')).toBeVisible();
   await expect(page.getByText('累積作答紀錄：2 次')).toBeVisible();
   await page.getByRole('button', { name: '繼續練習' }).click();
@@ -44,6 +46,7 @@ test('隔天保留前一天的作答，繼續剩餘練習', async ({ page }) => 
   await expect(page.getByRole('heading', { name: '請對方放慢說話速度' })).toBeVisible();
 
   await page.getByRole('button', { name: '返回首頁' }).click();
+  await openBasicScenario(page);
   await expect(page.getByText('累積作答紀錄：2 次')).toBeVisible();
   await page.getByRole('button', { name: '繼續練習' }).click();
   await expect(page.getByText('第 1 / 6 題')).toBeVisible();

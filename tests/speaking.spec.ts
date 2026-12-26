@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerChoices } from './helpers';
+import { answerChoices, openBasicScenario } from './helpers';
 
 async function reachSpeaking(page: Page) {
   await page.goto('./');
@@ -405,6 +405,7 @@ test('保留舊版學習進度，未完成的課程可繼續進行口說回想',
   });
 
   await page.goto('./');
+  await openBasicScenario(page);
   await expect(page.getByText('累積作答紀錄：1 次')).toBeVisible();
   await expect(page.getByText('本次已完成 5 / 8 題')).toBeVisible();
   await page.getByRole('button', { name: '繼續練習' }).click();

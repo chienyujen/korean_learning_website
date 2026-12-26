@@ -1,3 +1,4 @@
+import { openBasicScenario } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('沒有收藏句時顯示空狀態，且無法開始收藏句練習', async ({ page }) => {
@@ -53,14 +54,17 @@ test('練習回饋可加入及取消收藏句，保留既有課程進度', async
   await page.reload();
   await expect(page.getByText('第 2 / 8 題')).toBeVisible();
   await page.getByRole('button', { name: '返回首頁' }).click();
+  await openBasicScenario(page);
   await expect(page.getByText('累積作答紀錄：1 次')).toBeVisible();
+  await page.getByRole('link', { name: '返回所有旅遊情境' }).click();
   await page.getByRole('link', { name: '查看收藏句' }).click();
   const list = page.getByRole('list', { name: '收藏句列表' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await expect(list).toContainText('안녕하세요.');
 
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('button', { name: '開始聽力練習' }).click();
+  await openBasicScenario(page);
+  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
   await page.getByRole('button', { name: '靜音模式' }).click();
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
   await feedback.getByRole('button', { name: '加入收藏：您好。很高興見到您', exact: true }).click();
@@ -101,6 +105,7 @@ test('完整課程對話可加入及取消收藏句', async ({ page }) => {
     }));
   });
   await page.reload();
+  await openBasicScenario(page);
   await page.getByRole('link', { name: '查看課程對話' }).click();
   const dialogue = page.getByRole('region', { name: '初次見面' });
   await dialogue.getByRole('button', { name: '取消收藏：您好', exact: true }).click();
@@ -149,7 +154,9 @@ test('只練習收藏句，結果更新共用進度與複習安排', async ({ pa
   await expect(page.getByRole('list', { name: '收藏句列表' })).toContainText('複習日期：2026-12-28');
 
   await page.getByRole('button', { name: '返回首頁' }).click();
+  await openBasicScenario(page);
   await expect(page.getByText('本次已完成 1 / 8 題')).toBeVisible();
+  await page.getByRole('link', { name: '返回所有旅遊情境' }).click();
   const review = page.getByRole('region', { name: '間隔複習', exact: true });
   const card = review.getByRole('listitem').filter({ has: page.getByText('請再說一次', { exact: true }) });
   await expect(card).toContainText('需要再練習');
