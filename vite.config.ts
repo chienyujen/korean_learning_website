@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { course } from './src/content.ts';
 import { validateContent } from './src/validate-content.ts';
+import { validateHangulContent } from './src/hangul-content.ts';
 
 export default defineConfig({
   base: '/korean_learning_website/',
@@ -11,6 +12,7 @@ export default defineConfig({
       name: 'validate-course-content',
       buildStart() {
         validateContent(course);
+        validateHangulContent();
       },
     },
   ],

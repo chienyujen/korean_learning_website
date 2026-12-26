@@ -527,3 +527,67 @@ progress::-moz-progress-bar {
     transition: none !important;
   }
 }
+
+.hangul-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hangul-buttons button {
+  min-height: 48px;
+  font-weight: 700;
+}
+
+.hangul-wide {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  font-weight: 600;
+}
+
+.hangul-lessons {
+  margin-top: 18px;
+}
+
+.hangul-letter {
+  font-size: 3.5rem;
+  overflow-wrap: anywhere;
+}
+
+.hangul-phrase {
+  overflow-wrap: anywhere;
+}
+
+.hangul-choices .choice {
+  text-align: center;
+  padding: 12px;
+  font-size: 1.2rem;
+}
+
+.hangul-actions {
+  flex-direction: column-reverse;
+}
+
+.hangul-actions button {
+  width: 100%;
+  flex: none;
+}
+
+@media (max-width: 360px) {
+  .hangul-letter {
+    font-size: 2.8rem;
+  }
+}
+
+.hangul-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hangul-toolbar button {
+  font-size: 0.92rem;
+}

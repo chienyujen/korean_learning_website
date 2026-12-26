@@ -7,6 +7,8 @@ interface SpeechContextValue {
   speed: SpeechSpeed;
   speak: (text: string, speed?: SpeechSpeed) => void;
   stop: () => void;
+  silent: boolean;
+  setSilent: (silent: boolean) => void;
 }
 
 const SpeechContext = createContext<SpeechContextValue | null>(null);
@@ -26,6 +28,8 @@ function findKoreanVoice(): SpeechSynthesisVoice | undefined {
 export function useSpeechController(
   speed: SpeechSpeed,
   onSpeedChange: (speed: SpeechSpeed) => void,
+  silent = false,
+  onSilentChange: (silent: boolean) => void = () => {},
 ): SpeechContextValue {
   const [available, setAvailable] = useState(() => Boolean(findKoreanVoice()));
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +55,7 @@ export function useSpeechController(
   }
 
   function speak(text: string, requestedSpeed?: SpeechSpeed) {
+    if (silent) return;
     const voice = findKoreanVoice();
     setAvailable(Boolean(voice));
     setError(null);
@@ -79,7 +84,13 @@ export function useSpeechController(
     }
   }
 
-  return { available, error, speed, speak, stop };
+  function setSilent(value: boolean) {
+    stop();
+    setError(null);
+    onSilentChange(value);
+  }
+
+  return { available, error, speed, speak, stop, silent, setSilent };
 }
 
 export function SpeechProvider({ value, children }: { value: SpeechContextValue; children: ReactNode }) {
@@ -97,7 +108,7 @@ export function SpeechControls({ text, compact = false }: { text: string; compac
   if (compact) {
     return (
       <div className="speech">
-        <button className="secondary" disabled={!speech.available} onClick={() => speech.speak(text)}>
+        <button className="secondary" disabled={!speech.available || speech.silent} onClick={() => speech.speak(text)}>
           朗讀這句
         </button>
       </div>
@@ -106,17 +117,18 @@ export function SpeechControls({ text, compact = false }: { text: string; compac
   return (
     <div className="speech">
       <div className="speech-controls">
-        <button className="secondary" disabled={!speech.available} aria-pressed={speech.speed === 'slow'} onClick={() => speech.speak(text, 'slow')}>
+        <button className="secondary" disabled={!speech.available || speech.silent} aria-pressed={speech.speed === 'slow'} onClick={() => speech.speak(text, 'slow')}>
           慢速朗讀
         </button>
-        <button className="secondary" disabled={!speech.available} aria-pressed={speech.speed === 'normal'} onClick={() => speech.speak(text, 'normal')}>
+        <button className="secondary" disabled={!speech.available || speech.silent} aria-pressed={speech.speed === 'normal'} onClick={() => speech.speak(text, 'normal')}>
           正常朗讀
         </button>
-        <button className="secondary" disabled={!speech.available} onClick={() => speech.speak(text)}>
+        <button className="secondary" disabled={!speech.available || speech.silent} onClick={() => speech.speak(text)}>
           重播
         </button>
       </div>
-      {!speech.available && (
+      {speech.silent && <p className="muted small">靜音模式已開啟，您可以繼續閱讀與練習。</p>}
+      {!speech.silent && !speech.available && (
         <p className="notice">
           目前無法使用韓語語音。請在 iPhone 的「設定」中檢查輔助使用的語音內容，確認已下載韓語語音，並重新開啟網站。您仍可繼續閱讀與練習。
         </p>

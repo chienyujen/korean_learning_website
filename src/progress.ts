@@ -1,4 +1,5 @@
 import { course, getSentence, type Exercise, type Lesson } from './content';
+import type { HangulProgress } from './hangul-progress';
 
 export type SpeechSpeed = 'slow' | 'normal';
 
@@ -37,13 +38,25 @@ export interface ItemProgress {
   lastPracticedAt: string;
 }
 
+export interface AssessmentAnswer {
+  itemId: string;
+  answer: string | null;
+  result: 'correct' | 'incorrect' | 'uncertain';
+}
+
+export type Assessment =
+  | { status: 'in-progress'; answers: AssessmentAnswer[] }
+  | { status: 'completed'; completedAt: string; answers: AssessmentAnswer[] }
+  | { status: 'skipped'; completedAt: string };
+
 export interface Progress {
   version: 1;
-  assessment: null;
+  assessment: Assessment | null;
+  hangul?: HangulProgress;
   itemProgress: Record<string, ItemProgress>;
   attempts: Attempt[];
   favorites: string[];
-  settings: { speechSpeed: SpeechSpeed };
+  settings: { speechSpeed: SpeechSpeed; silentMode?: boolean };
   studyDates: string[];
   introducedSentenceIds: string[];
   completedLessonIds: string[];
