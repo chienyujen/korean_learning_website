@@ -19,8 +19,10 @@ export function SilentQuestion({
   onHint: () => void;
 }) {
   const type = silentExerciseType(exercise);
-  const otherSentences = course.sentences.filter((item) =>
-    item.id !== sentence.id && item.speaker === sentence.speaker,
+  const otherSentences = course.sentences.filter((item, index, all) =>
+    item.id !== sentence.id && item.speaker === sentence.speaker &&
+    item.chinese !== sentence.chinese &&
+    all.findIndex((other) => other.speaker === item.speaker && other.chinese === item.chinese) === index,
   );
   const options = [
     ...otherSentences.slice(0, 2).map((item) => item.id),

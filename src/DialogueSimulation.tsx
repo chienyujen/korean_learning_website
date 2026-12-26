@@ -55,6 +55,7 @@ export function SimulationEntry({
             </p>
             <button
               className="secondary hangul-wide"
+              aria-label={`${active ? '繼續對話模擬' : session ? '再做一次對話模擬' : '開始對話模擬'}：${dialogue.title}`}
               disabled={!unlocked}
               onClick={() => {
                 if (!simulationUnlocked(progress, dialogue.id)) return;
@@ -278,7 +279,7 @@ function SimulationTurnView({
 
         {partners.length > 0 && (
           <section className="card speaking-prompt simulation-partner" aria-label="對方的回應">
-            <p className="speaker">當地人</p>
+            <p className="speaker">{[...new Set(partners.map((partner) => partner.speakerRole))].join('、')}</p>
             {(silent || simulation.partnerHint || session.stage === 'feedback' || session.answerRevealed) &&
               partners.map((partner) => (
                 <div key={partner.id}>

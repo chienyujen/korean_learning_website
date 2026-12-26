@@ -56,6 +56,7 @@ button,
 a {
   font: inherit;
   touch-action: manipulation;
+  scroll-margin-bottom: 120px;
 }
 
 button {
@@ -913,4 +914,34 @@ progress::-moz-progress-bar {
 
 .backup-confirm > * {
   margin-bottom: 0;
+}
+
+.scenario-section h2 {
+  margin-top: 0;
+}
+
+.scenario-list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.scenario-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  margin-bottom: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.scenario-title {
+  color: var(--accent);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.scenario-heading {
+  margin-top: 12px;
 }

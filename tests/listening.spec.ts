@@ -1,3 +1,4 @@
+import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 type Spoken = { text: string; lang: string; rate: number };
@@ -114,7 +115,8 @@ test('靜音模式停止聲音，保存延後的口說與聽力，恢復聲音�
   await page.getByRole('button', { name: '完成課程' }).click();
   await page.getByRole('button', { name: '回到首頁' }).click();
 
-  await page.getByRole('button', { name: '開始聽力練習' }).click();
+  await openBasicScenario(page);
+  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
   await expect(page.getByText('靜音模式 · 閱讀選擇', { exact: true })).toBeVisible();
   await expect(page.getByRole('main')).toContainText('안녕하세요. 만나서 반가워요.');
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
@@ -158,7 +160,8 @@ test('靜音模式停止聲音，保存延後的口說與聽力，恢復聲音�
 test('聽力練習隱藏對方原文，慢速播放並提供具體回饋', async ({ page }) => {
   await mockAudio(page);
   await page.goto('./');
-  await page.getByRole('button', { name: '開始聽力練習' }).click();
+  await openBasicScenario(page);
+  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
   await expect(page.getByRole('heading', { name: '聽懂對方的意思' })).toBeVisible();
   await expect(page.getByRole('main')).not.toContainText('안녕하세요');
   await expect(page.getByRole('main')).not.toContainText('annyeonghaseyo');
@@ -182,7 +185,8 @@ test('聽力練習隱藏對方原文，慢速播放並提供具體回饋', async
 test('聽力答對後進展到正常語速，並可選擇合適回應', async ({ page }) => {
   await mockAudio(page);
   await page.goto('./');
-  await page.getByRole('button', { name: '開始聽力練習' }).click();
+  await openBasicScenario(page);
+  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
 
   await page.getByRole('button', { name: '播放聽力' }).click();
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
@@ -211,7 +215,8 @@ test('聽力答對後進展到正常語速，並可選擇合適回應', async ({
   await page.getByRole('button', { name: '回到首頁' }).click();
 
   await page.reload();
-  await page.getByRole('button', { name: '開始聽力練習' }).click();
+  await openBasicScenario(page);
+  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
   await page.getByRole('button', { name: '播放聽力' }).click();
   await expect.poll(async () => (await audio(page)).spoken.at(-1)?.rate).toBe(1);
   await page.getByRole('button', { name: '重播聽力' }).click();
@@ -233,7 +238,8 @@ test('聽力答對後進展到正常語速，並可選擇合適回應', async ({
 test('韓語語音無法使用時可改做閱讀練習，之後補做聽力', async ({ page }) => {
   await mockAudio(page, false);
   await page.goto('./');
-  await page.getByRole('button', { name: '開始聽力練習' }).click();
+  await openBasicScenario(page);
+  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
   await expect(page.getByText(/目前無法使用韓語語音/)).toBeVisible();
   await expect(page.getByRole('button', { name: '播放聽力' })).toBeDisabled();
   await page.getByRole('button', { name: '改做不需語音的練習' }).click();
@@ -279,7 +285,8 @@ test('聽力與靜音練習在手機畫面沒有水平捲動', async ({ page }) 
 
   await page.goto('./');
   await check();
-  await page.getByRole('button', { name: '開始聽力練習' }).click();
+  await openBasicScenario(page);
+  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
   await page.getByRole('button', { name: '播放聽力' }).click();
   await check();
   await page.getByRole('button', { name: '靜音模式' }).click();

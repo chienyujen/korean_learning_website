@@ -1,3 +1,5 @@
+import { additionalDialogues, additionalScenarios, additionalSentences, additionalVariations } from './travel-content.ts';
+
 export interface Word {
   korean: string;
   romanization: string;
@@ -10,6 +12,7 @@ export interface Sentence {
   romanization: string;
   chinese: string;
   speaker: 'learner' | 'partner';
+  speakerRole: string;
   core: boolean;
   words: Word[];
   feedback: string;
@@ -68,6 +71,7 @@ function sentence(
   return {
     id,
     speaker,
+    speakerRole: speaker === 'learner' ? '您' : '當地人',
     korean,
     romanization,
     chinese,
@@ -252,6 +256,175 @@ export const listeningLessons: Lesson[] = [
     ],
   },
 ];
+
+function cleanChinese(text: string): string {
+  return text.replace(/[。！]$/, '');
+}
+
+function rotate<T>(items: T[], offset: number): T[] {
+  const index = offset % items.length;
+  return [...items.slice(index), ...items.slice(0, index)];
+}
+
+course.scenarios.push(...additionalScenarios);
+course.sentences.push(...additionalSentences);
+
+const sentenceMap = new Map(course.sentences.map((item) => [item.id, item]));
+
+function lookup(id: string): Sentence {
+  const found = sentenceMap.get(id);
+  if (!found) throw new Error(`找不到句子：${id}`);
+  return found;
+}
+
+function scenarioSentenceIds(scenarioId: string): string[] {
+  const ids = new Set<string>();
+  for (const dialogue of course.dialogues) {
+    if (dialogue.id === 'greetings-dialogue-1' && scenarioId !== 'basic-greetings') continue;
+    const owner = dialogue.id === 'greetings-dialogue-1'
+      ? 'basic-greetings'
+      : additionalDialogues.find((item) => item.id === dialogue.id)?.scenarioId;
+    if (owner !== scenarioId) continue;
+    for (const id of dialogue.sentenceIds) ids.add(id);
+    for (const variation of additionalVariations[dialogue.id] ?? []) {
+      for (const id of variation) ids.add(id);
+    }
+  }
+  return [...ids];
+}
+
+for (const dialogue of additionalDialogues) {
+  course.dialogues.push({
+    id: dialogue.id,
+    title: dialogue.title,
+    context: dialogue.context,
+    sentenceIds: dialogue.sentenceIds,
+  });
+}
+
+for (const dialogue of additionalDialogues) {
+  const lessonId = `${dialogue.id}-lesson`;
+  const variations = additionalVariations[dialogue.id] ?? [];
+  const allIds = [...new Set([...dialogue.sentenceIds, ...variations.flat()])];
+  const learners = allIds.map(lookup).filter((item) => item.core);
+  const pool = scenarioSentenceIds(dialogue.scenarioId).map(lookup);
+
+  function options(target: Sentence, speaker: Sentence['speaker'], offset: number): string[] {
+    const result = [target];
+    const candidates = [...pool, ...course.sentences];
+    for (const candidate of candidates) {
+      if (result.length === 3) break;
+      if (candidate.speaker !== speaker) continue;
+      if (result.some((item) => item.korean === candidate.korean || item.chinese === candidate.chinese)) continue;
+      result.push(candidate);
+    }
+    return rotate(result.map((item) => item.id), offset);
+  }
+
+  const exercises: Exercise[] = [];
+  learners.forEach((item, index) => {
+    const meaning = cleanChinese(item.chinese);
+    exercises.push({
+      id: `${lessonId}-${item.id}-choice`,
+      sentenceId: item.id,
+      type: 'choice',
+      goal: `選出「${meaning}」`,
+      prompt: `您想說「${meaning}」，應該選哪一句？`,
+      optionIds: options(item, 'learner', index),
+    });
+  });
+  for (const item of learners) {
+    if (item.words.length < 2) continue;
+    const meaning = cleanChinese(item.chinese);
+    exercises.push({
+      id: `${lessonId}-${item.id}-ordering`,
+      sentenceId: item.id,
+      type: 'ordering',
+      goal: `排列「${meaning}」`,
+      prompt: `點選詞語，組成「${meaning}」。`,
+    });
+  }
+  for (const item of learners) {
+    const meaning = cleanChinese(item.chinese);
+    exercises.push({
+      id: `${lessonId}-${item.id}-speaking`,
+      sentenceId: item.id,
+      type: 'speaking',
+      goal: `說出「${meaning}」`,
+      prompt: `${dialogue.context} 請用韓語表達「${meaning}」。`,
+    });
+  }
+
+  course.lessons.push({
+    id: lessonId,
+    scenarioId: dialogue.scenarioId,
+    title: dialogue.title,
+    description: dialogue.context,
+    dialogueIds: [dialogue.id],
+    exercises,
+  });
+
+  const listening: Exercise[] = [];
+  const covered = new Set<string>();
+  const sequences = [dialogue.sentenceIds, ...variations];
+
+  function relatedLearner(sequence: string[], index: number): string | undefined {
+    for (let i = index - 1; i >= 0; i--) {
+      if (lookup(sequence[i]).speaker === 'learner') return sequence[i];
+    }
+    for (let i = index + 1; i < sequence.length; i++) {
+      if (lookup(sequence[i]).speaker === 'learner') return sequence[i];
+    }
+    return undefined;
+  }
+
+  function addListening(partnerId: string, related: string | undefined) {
+    const partner = lookup(partnerId);
+    listening.push({
+      id: `${lessonId}-${partnerId}-${listening.length + 1}-listening`,
+      sentenceId: partnerId,
+      relatedSentenceId: related,
+      type: 'listening',
+      listeningKind: 'meaning',
+      goal: '聽懂對方的意思',
+      prompt: `聆聽${partner.speakerRole}的回應，選出這句話的意思。`,
+      optionIds: options(partner, 'partner', listening.length),
+      correctOptionId: partnerId,
+    });
+    if (related) covered.add(related);
+  }
+
+  const heard = new Set<string>();
+  for (const sequence of sequences) {
+    sequence.forEach((id, index) => {
+      if (lookup(id).speaker !== 'partner' || heard.has(id)) return;
+      heard.add(id);
+      // Prefer the learner response that follows a question, otherwise the preceding learner line.
+      const next = sequence[index + 1];
+      const related = lookup(id).korean.endsWith('?') && next && lookup(next).speaker === 'learner'
+        ? next
+        : relatedLearner(sequence, index);
+      addListening(id, related);
+    });
+  }
+  for (const learner of learners) {
+    if (covered.has(learner.id)) continue;
+    const sequence = sequences.find((items) => items.includes(learner.id))!;
+    const index = sequence.indexOf(learner.id);
+    const partner = [...sequence.slice(index + 1), ...sequence.slice(0, index).reverse()]
+      .find((id) => lookup(id).speaker === 'partner');
+    if (partner) addListening(partner, learner.id);
+  }
+
+  listeningLessons.push({
+    id: `${lessonId}-listening`,
+    scenarioId: dialogue.scenarioId,
+    title: `聽力練習 · ${dialogue.title}`,
+    description: `聆聽「${dialogue.title}」中對方的回應，判斷每句話的意思。`,
+    dialogueIds: [dialogue.id],
+    exercises: listening,
+  });
+}
 
 export function getSentence(id: string): Sentence {
   const found = course.sentences.find((item) => item.id === id);

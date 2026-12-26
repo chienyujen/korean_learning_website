@@ -15,3 +15,9 @@ export async function answerChoices(page: Page) {
     await page.getByRole('button', { name: '下一題' }).click();
   }
 }
+
+export async function openBasicScenario(page: Page) {
+  await page.getByRole('region', { name: '旅遊情境', exact: true })
+    .getByRole('link', { name: /基本問候與求助/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '基本問候與求助' })).toBeVisible();
+}

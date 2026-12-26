@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openBasicScenario } from './helpers';
 import { course, listeningLessons } from '../src/content';
 import { hangulItems } from '../src/hangul-content';
 
@@ -168,7 +169,7 @@ test('首頁顯示出發倒數，第一天以新內容安排十五分鐘的每�
 
   const summary = page.getByRole('region', { name: '練習總結' });
   await expect(summary).toContainText('練習項目：15 項');
-  await expect(summary).toContainText('新句子：3 句');
+  await expect(summary).toContainText('新句子：5 句');
   await expect(summary).toContainText('待加強項目：0 項');
   await expect(summary).toContainText('使用時間');
 });
@@ -204,7 +205,9 @@ test('自由選課後跳過已學內容，隔天依優先順序安排複習', as
   await home(page);
 
   await page.getByRole('button', { name: '靜音模式' }).click();
-  await page.getByRole('button', { name: '開始聽力練習' }).click();
+  await openBasicScenario(page);
+  await page.getByRole('region', { name: '聽力練習', exact: true })
+    .getByRole('button', { name: '開始聽力練習' }).click();
   await answer(page);
   await home(page);
   await page.getByRole('button', { name: '靜音模式' }).click();

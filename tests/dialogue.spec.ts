@@ -1,3 +1,4 @@
+import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 type AudioState = {
@@ -67,7 +68,11 @@ async function setup(page: Page, options: { completed?: boolean; silent?: boolea
   await page.reload();
 }
 
-const entry = (page: Page) => page.getByRole('region', { name: '對話模擬', exact: true });
+async function showBasicScenario(page: Page) {
+  if (!page.url().includes('#/scenario/basic-greetings')) await openBasicScenario(page);
+}
+
+const entry = (page: Page) => page.getByRole('region', { name: '對話模擬', exact: true }).locator('.simulation-entry').filter({ has: page.getByRole('heading', { name: '初次見面', exact: true }) });
 async function rate(page: Page, answer: string, rating = '順利說出') {
   await page.getByRole('button', { name: '顯示答案' }).click();
   await expect(page.getByRole('main')).toContainText(answer);
@@ -76,7 +81,9 @@ async function rate(page: Page, answer: string, rating = '順利說出') {
 
 test('完成初次學習後才解鎖該段對話模擬', async ({ page }) => {
   await setup(page, { completed: false });
+  await showBasicScenario(page);
   await expect(entry(page)).toContainText('初次見面');
+  await showBasicScenario(page);
   await expect(entry(page).getByRole('button', { name: '開始對話模擬' })).toBeDisabled();
   await page.goto('./#/simulation/greetings-dialogue-1');
   await expect(page.getByRole('heading', { name: '輪到您回應' })).toHaveCount(0);
@@ -89,6 +96,7 @@ test('完成初次學習後才解鎖該段對話模擬', async ({ page }) => {
   await expect(page.getByRole('button', { name: '開始對話模擬' })).toBeEnabled();
   await page.getByRole('button', { name: '回到首頁' }).click();
   await page.reload();
+  await showBasicScenario(page);
   await entry(page).getByRole('button', { name: '開始對話模擬' }).click();
   await expect(page.getByRole('heading', { name: '輪到您回應' })).toBeVisible();
 });
@@ -116,6 +124,7 @@ async function noOverflow(page: Page) {
 test('學習者依序完成整段對話模擬並保存每回合結果', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await setup(page);
+  await showBasicScenario(page);
   await entry(page).getByRole('button', { name: '開始對話模擬' }).click();
   await expect(page.getByText('第 1 / 3 回合')).toBeVisible();
   await hidden(page);
@@ -171,6 +180,7 @@ test('學習者依序完成整段對話模擬並保存每回合結果', async ({
 
 test('對話模擬的提示會記錄為需要再練習，中斷後可繼續', async ({ page }) => {
   await setup(page);
+  await showBasicScenario(page);
   await entry(page).getByRole('button', { name: '開始對話模擬' }).click();
   await page.getByRole('button', { name: '查看開頭提示' }).click();
   await expect(page.getByRole('main')).toContainText('開頭提示：안녕하세요');
@@ -189,6 +199,7 @@ test('對話模擬的提示會記錄為需要再練習，中斷後可繼續', as
 
   await page.getByRole('button', { name: '返回首頁' }).click();
   await page.reload();
+  await showBasicScenario(page);
   await entry(page).getByRole('button', { name: '繼續對話模擬' }).click();
   await expect(page.getByText('第 2 / 3 回合')).toBeVisible();
   await expect(page.getByRole('region', { name: '對方的回應' })).toContainText('안녕하세요. 만나서 반가워요.');
@@ -220,6 +231,7 @@ test('對話模擬的提示會記錄為需要再練習，中斷後可繼續', as
 });
 
 async function completeOriginal(page: Page) {
+  await showBasicScenario(page);
   await entry(page).getByRole('button', { name: '開始對話模擬' }).click();
   await rate(page, '안녕하세요.');
   await next(page);
@@ -275,6 +287,7 @@ test('完成初次對話模擬後，後續模擬依不同回應調整答案', as
 test('對話模擬在對方說完後開始計時，超時仍可完成作答', async ({ page }) => {
   test.setTimeout(60000);
   await setup(page);
+  await showBasicScenario(page);
   await entry(page).getByRole('button', { name: '開始對話模擬' }).click();
   await expect(page.getByRole('timer')).toHaveCount(0);
   await rate(page, '안녕하세요.');
@@ -337,6 +350,7 @@ test('對話模擬在對方說完後開始計時，超時仍可完成作答', as
 test('靜音模式可完成對話模擬，恢復聲音後補做延後的口說', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await setup(page, { silent: true });
+  await showBasicScenario(page);
   await entry(page).getByRole('button', { name: '開始對話模擬' }).click();
   await expect(page.getByRole('timer')).toHaveCount(0);
   await page.getByRole('button', { name: '您好。', exact: true }).click();
@@ -387,6 +401,7 @@ test('靜音模式可完成對話模擬，恢復聲音後補做延後的口說',
 
 test('隔天繼續對話模擬時保留前一天的回合結果', async ({ page }) => {
   await setup(page);
+  await showBasicScenario(page);
   await entry(page).getByRole('button', { name: '開始對話模擬' }).click();
   await rate(page, '안녕하세요.');
 
@@ -410,6 +425,7 @@ test('隔天繼續對話模擬時保留前一天的回合結果', async ({ page 
 
 test('沒有韓語語音時可改用閱讀完成對話模擬', async ({ page }) => {
   await setup(page, { available: false });
+  await showBasicScenario(page);
   await entry(page).getByRole('button', { name: '開始對話模擬' }).click();
   await rate(page, '안녕하세요.');
   await next(page);
