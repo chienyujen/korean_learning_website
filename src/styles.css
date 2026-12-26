@@ -773,4 +773,42 @@ progress::-moz-progress-bar {
 
 .daily-note {
   margin-top: 12px;
+
+.favorite-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.favorite-card .korean {
+  margin-bottom: 8px;
+}
+
+.favorite-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.favorite-action {
+  margin-top: 16px;
+}
+
+.favorite-toggle {
+  max-width: 100%;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.favorite-picker summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.favorite-picker[open] summary {
+  margin-bottom: 12px;
 }

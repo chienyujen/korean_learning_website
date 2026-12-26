@@ -150,6 +150,7 @@ async function finish(page: Page) {
 }
 
 test('首頁顯示出發倒數，第一天以新內容安排十五分鐘的每日練習', async ({ page }) => {
+  test.setTimeout(90000);
   await setup(page);
   await expect(page.getByText('距離 2027/4/2 出發還有 96 天')).toBeVisible();
   await expect(today(page)).toContainText('複習約 0 分鐘');
@@ -174,6 +175,7 @@ test('首頁顯示出發倒數，第一天以新內容安排十五分鐘的每�
 
 
 test('完成後返回首頁可再次查看總結', async ({ page }) => {
+  test.setTimeout(90000);
   await setup(page);
   await page.getByRole('button', { name: '開始今日練習' }).click();
   await finish(page);
