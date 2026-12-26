@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { course, getSentence, type Exercise, type Lesson, type Sentence } from './content';
 import { SpeechControls, SpeechProvider, useSpeech, useSpeechController } from './speech';
+import { SpeakingQuestion } from './Speaking';
+import { Recorder } from './Recorder';
 import {
   currentExercise,
   finishDemo,
   getLesson,
+  isAnswered,
   loadProgress,
   nextExercise,
   recordAnswer,
@@ -15,7 +18,14 @@ import {
   updateSession,
   type Progress,
   type Session,
+  type SpeakingRating,
 } from './progress';
+
+const ratingLabels: Record<SpeakingRating, string> = {
+  fluent: '順利說出',
+  hesitant: '猶豫後說出',
+  unable: '說不出來',
+};
 
 function readRoute(): string | null {
   const match = window.location.hash.match(/^#\/lesson\/([^/]+)$/);
@@ -54,7 +64,7 @@ export default function App() {
         window.speechSynthesis?.cancel();
         const previousSession = progressRef.current.activeSessions[previous];
         if (previousSession && previousSession.position < previousSession.queue.length &&
-            (previousSession.stage === 'feedback' || previousSession.retry)) {
+            isAnswered(previousSession)) {
           update((current) => nextExercise(current, previous));
         }
       }
@@ -91,7 +101,7 @@ export default function App() {
   function goHome() {
     speech.stop();
     if (lesson && session && session.position < session.queue.length &&
-        (session.stage === 'feedback' || session.retry)) {
+        isAnswered(session)) {
       update((current) => nextExercise(current, lesson.id));
     }
     navigate();
@@ -160,7 +170,7 @@ function Home({ progress, onBegin }: { progress: Progress; onBegin: (lesson: Les
           const active = session && session.position < session.queue.length;
           const completed = progress.completedLessonIds.includes(lesson.id);
           const answered = session
-            ? session.position + (session.stage === 'feedback' || session.retry ? 1 : 0)
+            ? session.position + (isAnswered(session) ? 1 : 0)
             : 0;
           return (
             <section className="card lesson-card" key={lesson.id}>
@@ -168,7 +178,7 @@ function Home({ progress, onBegin }: { progress: Progress; onBegin: (lesson: Les
               <h2>{lesson.title}</h2>
               <p>{lesson.description}</p>
               <p className="muted">
-                {lesson.exercises.length} 題 · 選擇題與詞語排序 · 不限時
+                {lesson.exercises.length} 題 · 選擇題、詞語排序與口說回想 · 不限時
               </p>
               {session?.carriedOver && active && (
                 <p className="notice">先前完成的作答已保留，今天可以繼續練習剩下的題目。</p>
@@ -224,6 +234,7 @@ function LessonView({
   const speech = useSpeech();
   const [selected, setSelected] = useState<number[]>([]);
   const [feedbackRomanization, setFeedbackRomanization] = useState(false);
+  const [recordingAttempt, setRecordingAttempt] = useState(0);
   const exercise = currentExercise(session);
 
   if (!exercise) {
@@ -239,6 +250,12 @@ function LessonView({
           <p className="lead">您已完成這堂課的練習。再讀一次完整對話，把句子連起來。</p>
           <section className="card">
             <p>累積作答紀錄：{attempts.length} 次</p>
+            {attempts.some((item) => item.sessionId === session.id && item.type === 'speaking') && (
+              <p>
+                本次口說獨立順利說出：
+                {attempts.filter((item) => item.sessionId === session.id && item.independentSuccess).length} 句
+              </p>
+            )}
             {needs.length > 0 ? (
               <p>建議再練習：{needs.map((id) => getSentence(id).chinese.replace('。', '')).join('、')}</p>
             ) : (
@@ -278,6 +295,24 @@ function LessonView({
       return recordAnswer(base, lesson.id, answer, correct);
     });
     speech.speak(sentence.korean);
+  }
+
+  function revealAnswer() {
+    if (!exercise) return;
+    update((current) => {
+      const session = current.activeSessions[lesson.id];
+      const base = session.retry && !session.deferredRetryPending ? current : rolloverSession(current, lesson.id);
+      return updateSession(base, lesson.id, { answerRevealed: true });
+    });
+    speech.speak(sentence.korean);
+  }
+
+  function rateSpeaking(rating: SpeakingRating) {
+    update((current) => {
+      const active = current.activeSessions[lesson.id];
+      const base = active.retry && !active.deferredRetryPending ? current : rolloverSession(current, lesson.id);
+      return recordAnswer(base, lesson.id, ratingLabels[rating], rating === 'fluent', rating);
+    });
   }
 
   function revealHint() {
@@ -331,7 +366,19 @@ function LessonView({
           </section>
         )}
 
-        {session.stage === 'question' && (
+        {session.stage === 'question' && exercise.type === 'speaking' && (
+          <SpeakingQuestion
+            exercise={exercise}
+            sentence={sentence}
+            session={session}
+            onHint={(hint) => update((current) => updateSession(current, lesson.id, {
+              usedHint: true,
+              speakingHints: [...new Set([...(current.activeSessions[lesson.id].speakingHints ?? []), hint])],
+            }))}
+          />
+        )}
+
+        {session.stage === 'question' && exercise.type !== 'speaking' && (
           <section>
             <p className="eyebrow">
               {session.retry ? '再練一次' : exercise.type === 'choice' ? '選擇題' : '詞語排序'}
@@ -392,8 +439,16 @@ function LessonView({
 
         {session.stage === 'feedback' && attempt && (
           <section className={`feedback ${attempt.correct ? 'correct' : 'incorrect'}`} aria-label="作答回饋" aria-live="polite">
-            <h1>{attempt.correct ? '答對了' : '再看一次正確答案'}</h1>
-            <p>{feedbackMessage(exercise, sentence, attempt.answer, attempt.correct)}</p>
+            <h1>
+              {attempt.speakingRating
+                ? ratingLabels[attempt.speakingRating]
+                : attempt.correct ? '答對了' : '再看一次正確答案'}
+            </h1>
+            <p>
+              {attempt.speakingRating
+                ? `這句話的意思是「${sentence.chinese.replace('。', '')}」。`
+                : feedbackMessage(exercise, sentence, attempt.answer, attempt.correct)}
+            </p>
             <div className="card demonstration">
               <p className="eyebrow">正確答案</p>
               <p className="korean large" lang="ko">{sentence.korean}</p>
@@ -406,8 +461,17 @@ function LessonView({
             <p>{sentence.feedback}</p>
             <SpeechControls text={sentence.korean} />
             {attempt.usedHint && <p className="notice">這次作答使用了提示，這句話需要再練習。</p>}
+            {attempt.speakingRating && !attempt.usedHint && !attempt.retry && attempt.needsPractice && (
+              <p className="notice">這句話需要再練習。</p>
+            )}
+            {attempt.speakingRating === 'unable' && !attempt.retry && (
+              <p>這句話會在本次練習稍後再次出現。</p>
+            )}
             {attempt.retry && <p className="muted">這次重練用於加強記憶。</p>}
           </section>
+        )}
+        {exercise.type === 'speaking' && session.stage !== 'demo' && (
+          <Recorder key={recordingAttempt} stage={session.stage === 'question' && session.answerRevealed ? 'revealed' : session.stage} />
         )}
       </main>
       <footer className="actions">
@@ -418,6 +482,19 @@ function LessonView({
           }}>
             開始作答
           </button>
+        )}
+        {session.stage === 'question' && exercise.type === 'speaking' && (
+          session.answerRevealed ? (
+            <div className="rating-actions" role="group" aria-label="口說自評">
+              {(Object.keys(ratingLabels) as SpeakingRating[]).map((rating) => (
+                <button className="secondary" key={rating} onClick={() => rateSpeaking(rating)}>
+                  {ratingLabels[rating]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button className="primary" onClick={revealAnswer}>顯示答案</button>
+          )
         )}
         {session.stage === 'question' && exercise.type === 'ordering' && (
           <button
@@ -440,10 +517,13 @@ function LessonView({
                 speech.stop();
                 setSelected([]);
                 setFeedbackRomanization(false);
+                setRecordingAttempt((value) => value + 1);
                 update((current) => updateSession(current, lesson.id, {
                   stage: 'question',
                   usedHint: false,
                   retry: true,
+                  answerRevealed: false,
+                  speakingHints: [],
                 }));
               }}
             >

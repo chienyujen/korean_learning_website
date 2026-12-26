@@ -527,3 +527,57 @@ progress::-moz-progress-bar {
     transition: none !important;
   }
 }
+
+.speaking-prompt {
+  text-align: center;
+}
+
+.speaking-hints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.speaking-hint {
+  font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.rating-actions {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.actions .rating-actions button {
+  padding: 8px 4px;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.recorder {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.recorder h2 {
+  font-size: 1.15rem;
+}
+
+.recorder-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recorder-controls button {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
+.recorder-error {
+  margin: 12px 0 0;
+}

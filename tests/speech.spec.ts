@@ -98,7 +98,7 @@ for (const mode of ['none', 'unsupported'] as const) {
     await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
     await expect(page.getByRole('region', { name: '作答回饋' })).toContainText('答對了');
     await page.getByRole('button', { name: '下一題' }).click();
-    await expect(page.getByText('第 2 / 5 題')).toBeVisible();
+    await expect(page.getByText('第 2 / 8 題')).toBeVisible();
     expect(await spoken(page)).toEqual([]);
   });
 }

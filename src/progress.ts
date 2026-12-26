@@ -2,6 +2,9 @@ import { course, getSentence, type Exercise, type Lesson } from './content';
 
 export type SpeechSpeed = 'slow' | 'normal';
 
+export type SpeakingRating = 'fluent' | 'hesitant' | 'unable';
+export type SpeakingHint = 'romanization' | 'start';
+
 export interface Attempt {
   id: string;
   sessionId: string;
@@ -16,6 +19,8 @@ export interface Attempt {
   needsPractice: boolean;
   answeredAt: string;
   date: string;
+  speakingRating?: SpeakingRating;
+  independentSuccess?: boolean;
 }
 
 export interface Session {
@@ -29,6 +34,11 @@ export interface Session {
   retry: boolean;
   lastAttemptId: string | null;
   carriedOver: boolean;
+  includesSpeaking?: boolean;
+  answerRevealed?: boolean;
+  speakingHints?: SpeakingHint[];
+  deferredRetryQueue?: boolean[];
+  deferredRetryPending?: boolean;
 }
 
 export interface ItemProgress {
@@ -127,7 +137,13 @@ function stageFor(progress: Progress, lesson: Lesson, exerciseId: string | undef
   return progress.introducedSentenceIds.includes(exercise.sentenceId) ? 'question' : 'demo';
 }
 
-export function startSession(progress: Progress, lesson: Lesson, queue?: string[], carriedOver = false): Progress {
+export function startSession(
+  progress: Progress,
+  lesson: Lesson,
+  queue?: string[],
+  carriedOver = false,
+  deferredRetryQueue?: boolean[],
+): Progress {
   const items = queue ?? lesson.exercises.map((exercise) => exercise.id);
   return withSession(progress, {
     id: uniqueId(),
@@ -137,9 +153,11 @@ export function startSession(progress: Progress, lesson: Lesson, queue?: string[
     position: 0,
     stage: stageFor(progress, lesson, items[0]),
     usedHint: false,
-    retry: false,
+    retry: deferredRetryQueue?.[0] ?? false,
     lastAttemptId: null,
     carriedOver,
+    includesSpeaking: true,
+    ...(deferredRetryQueue ? { deferredRetryQueue, deferredRetryPending: deferredRetryQueue[0] ?? false } : {}),
   });
 }
 
@@ -172,7 +190,10 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
     position,
     stage: stageFor(progress, lesson, session.queue[position]),
     usedHint: false,
-    retry: false,
+    retry: session.deferredRetryQueue?.[position] ?? false,
+    deferredRetryPending: session.deferredRetryQueue?.[position] ?? false,
+    answerRevealed: false,
+    speakingHints: [],
     lastAttemptId: null,
   });
   if (position >= session.queue.length) {
@@ -184,12 +205,28 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
   return next;
 }
 
-function isAnswered(session: Session): boolean {
-  return session.stage === 'feedback' || session.retry;
+export function isAnswered(session: Session): boolean {
+  return session.stage === 'feedback' || (session.retry && !session.deferredRetryPending);
+}
+
+function addSpeakingToExistingSessions(progress: Progress): Progress {
+  let next = progress;
+  for (const session of Object.values(progress.activeSessions)) {
+    const lesson = getLesson(session.lessonId);
+    if (!lesson || session.includesSpeaking || session.position >= session.queue.length) continue;
+    const speaking = lesson.exercises
+      .filter((exercise) => exercise.type === 'speaking' && !session.queue.includes(exercise.id))
+      .map((exercise) => exercise.id);
+    next = updateSession(next, session.lessonId, {
+      queue: [...session.queue, ...speaking],
+      includesSpeaking: true,
+    });
+  }
+  return next;
 }
 
 export function resumeSessions(progress: Progress): Progress {
-  let next = progress;
+  let next = addSpeakingToExistingSessions(progress);
   for (const session of Object.values(progress.activeSessions)) {
     const lesson = getLesson(session.lessonId);
     if (!lesson) continue;
@@ -208,22 +245,43 @@ export function rolloverSession(progress: Progress, lessonId: string): Progress 
   const lesson = getLesson(lessonId);
   if (!session || !lesson || session.date === localDate()) return progress;
   if (session.position >= session.queue.length) return progress;
-  const remaining = session.queue.slice(session.position + (isAnswered(session) ? 1 : 0));
+  const start = session.position + (isAnswered(session) ? 1 : 0);
+  const remaining = session.queue.slice(start);
   if (remaining.length === 0) return nextExercise(progress, lessonId);
-  const next = startSession(progress, lesson, remaining, true);
-  if (!isAnswered(session) && session.usedHint) {
-    return updateSession(next, lessonId, { usedHint: true });
+  const next = startSession(progress, lesson, remaining, true, session.deferredRetryQueue?.slice(start));
+  if (!isAnswered(session) && (session.usedHint || session.answerRevealed)) {
+    return updateSession(next, lessonId, {
+      usedHint: session.usedHint,
+      speakingHints: session.speakingHints ?? [],
+      answerRevealed: session.answerRevealed ?? false,
+    });
   }
   return next;
 }
 
-export function recordAnswer(progress: Progress, lessonId: string, answer: string, correct: boolean): Progress {
+export function recordAnswer(
+  progress: Progress,
+  lessonId: string,
+  answer: string,
+  correct: boolean,
+  speakingRating?: SpeakingRating,
+): Progress {
   const session = progress.activeSessions[lessonId];
   const exercise = currentExercise(session);
   if (!exercise || session.stage !== 'question') return progress;
+  if (exercise.type === 'speaking' && (!session.answerRevealed || !speakingRating)) return progress;
   const now = new Date();
   const date = localDate(now);
   const needsPractice = !correct || session.usedHint || session.retry;
+  const queue = [...session.queue];
+  let deferredRetryQueue = session.deferredRetryQueue;
+  if (exercise.type === 'speaking' && speakingRating === 'unable' && !session.retry) {
+    const flags = session.queue.map((_, index) => session.deferredRetryQueue?.[index] ?? false);
+    const index = Math.min(session.position + 3, queue.length);
+    queue.splice(index, 0, exercise.id);
+    flags.splice(index, 0, true);
+    deferredRetryQueue = flags;
+  }
   const attempt: Attempt = {
     id: uniqueId(),
     sessionId: session.id,
@@ -238,6 +296,12 @@ export function recordAnswer(progress: Progress, lessonId: string, answer: strin
     needsPractice,
     answeredAt: now.toISOString(),
     date,
+    ...(speakingRating
+      ? {
+          speakingRating,
+          independentSuccess: speakingRating === 'fluent' && !session.usedHint && !session.retry,
+        }
+      : {}),
   };
   const previous = progress.itemProgress[attempt.itemId];
   const next: Progress = {
@@ -253,5 +317,11 @@ export function recordAnswer(progress: Progress, lessonId: string, answer: strin
       },
     },
   };
-  return updateSession(next, lessonId, { stage: 'feedback', lastAttemptId: attempt.id });
+  return updateSession(next, lessonId, {
+    stage: 'feedback',
+    lastAttemptId: attempt.id,
+    deferredRetryPending: false,
+    queue,
+    ...(deferredRetryQueue ? { deferredRetryQueue } : {}),
+  });
 }
