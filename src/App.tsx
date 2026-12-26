@@ -45,6 +45,7 @@ import {
   type SpeechSpeed,
 } from './progress';
 
+import { BackupView, ExportButtons } from './BackupPanel';
 import { DailyCategory, DailyHome, DailySummary, useToday } from './DailyPanel';
 import { isFinalWeek, isFinished, planDaily, startDaily, todaySession, type ExtraMode } from './daily';
 import { beginDailyClock, collectDailyTime, endDailyClock } from './daily-time';
@@ -83,6 +84,7 @@ export default function App() {
   const [route, setRoute] = useState(readRoute);
   const [hangulRoute, setHangulRoute] = useState(readHangulRoute);
   const [favoritesRoute, setFavoritesRoute] = useState(() => window.location.hash === '#/favorites');
+  const [backupRoute, setBackupRoute] = useState(() => window.location.hash === '#/backup');
   const speech = useSpeechController(progress.settings.speechSpeed, (speechSpeed) => {
     update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }));
   }, Boolean(progress.settings.silentMode));
@@ -118,6 +120,7 @@ export default function App() {
       }
       setHangulRoute(nextHangulRoute);
       setFavoritesRoute(window.location.hash === '#/favorites');
+      setBackupRoute(window.location.hash === '#/backup');
       setRoute(currentRoute);
       window.scrollTo(0, 0);
     };
@@ -293,10 +296,16 @@ export default function App() {
           >
             靜音模式
           </button>
-          {(lesson || hangulRoute || favoritesRoute) && <button className="text-button" onClick={goHome}>返回首頁</button>}
+          {(lesson || hangulRoute || favoritesRoute || backupRoute) && <button className="text-button" onClick={goHome}>返回首頁</button>}
         </div>
       </header>
-      {storageError && <p className="notice" role="alert">{storageError}</p>}
+      {storageError && (
+        <section className="notice backup-warning" aria-label="儲存問題">
+          <p role="alert">{storageError}</p>
+          <p>請下載備份，保留目前頁面中的學習進度。</p>
+          <ExportButtons getProgress={() => progressRef.current} />
+        </section>
+      )}
       {hangulRoute?.startsWith('hangul/') && (
         <div className="hangul-toolbar">
           <a className="secondary-link" href="#/hangul">返回韓文課程列表</a>
@@ -305,7 +314,24 @@ export default function App() {
       {dailyRoute && session && !dailyExpired && session.position < session.queue.length && (
         <DailyCategory session={session} />
       )}
-      {favoritesRoute ? (
+      {backupRoute ? (
+        <BackupView
+          getProgress={() => progressRef.current}
+          onRestore={(imported) => {
+            const restored = resumeHangul(resumeSessions(imported));
+            const error = saveProgress(restored);
+            if (error) {
+              setStorageError(error);
+              return '無法儲存匯入的備份。現有學習進度沒有變更。';
+            }
+            speech.stop();
+            progressRef.current = restored;
+            setProgress(restored);
+            setStorageError(null);
+            return null;
+          }}
+        />
+      ) : favoritesRoute ? (
         <FavoritesView
           progress={progress}
           update={update}
@@ -455,6 +481,11 @@ function Home({ progress, update, onBegin, onDaily }: {
             </section>
           );
         })}
+        <section className="card" aria-label="學習進度備份">
+          <h2>學習進度備份</h2>
+          <p>儲存學習進度，或從備份檔案還原。</p>
+          <a className="secondary-link" href="#/backup">備份與還原</a>
+        </section>
         <section className="card" aria-label="韓文課程">
           <p className="eyebrow">韓文拼讀</p>
           <h2>韓文課程</h2>
