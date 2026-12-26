@@ -1,0 +1,352 @@
+import { course, listeningLessons, type Exercise } from './content';
+import { hangulLessons } from './hangul-content';
+import { getHangul, priorityVowelIds } from './hangul-progress';
+import {
+  DAILY_LESSON_ID,
+  EXTRA_LESSON_ID,
+  getLesson,
+  isAnswered,
+  localDate,
+  rolloverSession,
+  startSession,
+  updateSession,
+  type Progress,
+  type Session,
+} from './progress';
+import { addDays, dueReviews, HANGUL_REVIEW_PREFIX, reviewExercise, sentenceReviews } from './review';
+
+export interface DailyItem {
+  id: string;
+  kind: 'review' | 'new';
+  seconds: number;
+}
+
+const ITEM_SECONDS = 60;
+const TOTAL_SECONDS = 15 * 60;
+const REVIEW_SECONDS = 5 * 60;
+const QUICK_VOWELS = ['hangul-vowel-a', 'hangul-vowel-eo', 'hangul-vowel-o', 'hangul-vowel-eu'];
+
+export function travelCourse(): Exercise[] {
+  const result: Exercise[] = [];
+  const added = new Set<string>();
+  course.lessons.forEach((lesson, index) => {
+    result.push(...lesson.exercises);
+    const laterSameScenario = course.lessons.slice(index + 1).some((item) => item.scenarioId === lesson.scenarioId);
+    if (!laterSameScenario) {
+      for (const listening of listeningLessons.filter((item) => item.scenarioId === lesson.scenarioId)) {
+        result.push(...listening.exercises);
+        added.add(listening.id);
+      }
+    }
+  });
+  for (const listening of listeningLessons) {
+    if (!added.has(listening.id)) result.push(...listening.exercises);
+  }
+  return result;
+}
+
+export function learnedExerciseCheck(progress: Progress): (exercise: Exercise) => boolean {
+  const all = travelCourse();
+  const byId = new Map(all.map((exercise) => [exercise.id, exercise]));
+  const learned = new Set<string>();
+  const equivalents = new Set<string>();
+  const spoken = new Set<string>();
+
+  for (const attempt of progress.attempts) {
+    learned.add(attempt.exerciseId);
+    const original = byId.get(attempt.exerciseId);
+    if (original) {
+      equivalents.add(`${original.sentenceId}:${original.type}`);
+      if (original.type === 'speaking') spoken.add(original.sentenceId);
+    }
+  }
+  for (const lesson of [...course.lessons, ...listeningLessons]) {
+    if (progress.completedLessonIds.includes(lesson.id)) {
+      for (const exercise of lesson.exercises) {
+        learned.add(exercise.id);
+        equivalents.add(`${exercise.sentenceId}:${exercise.type}`);
+      }
+    }
+  }
+  return (exercise) =>
+    learned.has(exercise.id) ||
+    equivalents.has(`${exercise.sentenceId}:${exercise.type}`) ||
+    ((exercise.type === 'choice' || exercise.type === 'ordering') && spoken.has(exercise.sentenceId));
+}
+
+export function hangulLearned(progress: Progress, id: string): boolean {
+  const item = getHangul(progress).items[id];
+  return Boolean(item && (item.attempts > 0 || (item.introduced && !item.needsPractice)));
+}
+
+function newHangul(progress: Progress): string[] {
+  const hangul = getHangul(progress);
+  const priority = priorityVowelIds(progress);
+  const initial = progress.assessment?.status === 'completed' ? priority : QUICK_VOWELS;
+  const ordered = [
+    ...initial,
+    ...hangulLessons.flatMap((lesson) => {
+      if (lesson.id === 'vowels' && progress.assessment?.status === 'completed') return [];
+      if (hangul.completedLessonIds.includes(lesson.id)) return [];
+      return lesson.itemIds;
+    }),
+  ];
+  return [...new Set(ordered)]
+    .filter((id) => !hangulLearned(progress, id))
+    .map((id) => `${HANGUL_REVIEW_PREFIX}${id}`);
+}
+
+export function dailyReviews(progress: Progress): string[] {
+  const all = travelCourse();
+  const result: string[] = [];
+  const deferredSentences = new Set<string>();
+
+  if (!progress.settings.silentMode) {
+    for (const pending of progress.deferredExercises ?? []) {
+      const exercise = all.find((item) => item.id === pending.exerciseId);
+      if (exercise && !result.includes(exercise.id)) {
+        result.push(exercise.id);
+        deferredSentences.add(exercise.sentenceId);
+      }
+    }
+  }
+
+  const answered = new Set(progress.attempts.map((attempt) => attempt.itemId));
+  const learned = learnedExerciseCheck(progress);
+  const pendingSentences = new Set(all.filter((exercise) => !learned(exercise)).map((exercise) => exercise.sentenceId));
+  const pendingHangul = new Set(newHangul(progress));
+  for (const review of dueReviews(progress)) {
+    if (review.kind === 'sentence' && deferredSentences.has(review.itemId)) continue;
+    // Content whose demonstration was seen but never answered remains part of new learning.
+    if (review.kind === 'sentence' && !answered.has(review.itemId) && pendingSentences.has(review.itemId)) continue;
+    if (review.kind === 'hangul' && pendingHangul.has(review.id)) continue;
+    if (!result.includes(review.id)) result.push(review.id);
+  }
+  return result;
+}
+
+function furtherReviews(progress: Progress): string[] {
+  const reviews = sentenceReviews(progress);
+  const sentences = Object.values(reviews)
+    .sort((a, b) =>
+      Number(b.needsPractice || b.slow) - Number(a.needsPractice || a.slow) ||
+      Number(a.mastered) - Number(b.mastered) ||
+      a.reviewDate.localeCompare(b.reviewDate))
+    .map((item) => reviewExercise(item.sentenceId)?.id)
+    .filter((id): id is string => Boolean(id));
+  const hangul = Object.entries(getHangul(progress).items)
+    .filter(([id]) => hangulLearned(progress, id))
+    .sort(([, a], [, b]) =>
+      Number(b.needsPractice) - Number(a.needsPractice) ||
+      a.reviewDate.localeCompare(b.reviewDate))
+    .map(([id]) => `${HANGUL_REVIEW_PREFIX}${id}`);
+
+  const result = [...dailyReviews(progress)];
+  // Alternate sentence and Hangul practice when earlier reviews are not yet due.
+  for (let index = 0; index < Math.max(sentences.length, hangul.length); index++) {
+    for (const id of [sentences[index], hangul[index]]) {
+      if (id && !result.includes(id)) result.push(id);
+    }
+  }
+  return result;
+}
+
+export function duration(items: DailyItem[], kind?: DailyItem['kind']): number {
+  return items.filter((item) => !kind || item.kind === kind)
+    .reduce((sum, item) => sum + item.seconds, 0);
+}
+
+export function sessionItems(session: Session): DailyItem[] {
+  if (!session.daily) return [];
+  const daily = session.daily;
+  return session.queue.flatMap((id, index) => session.deferredRetryQueue?.[index] ? [] : [{
+    id,
+    kind: daily.items[id]?.kind ?? 'new',
+    seconds: daily.items[id]?.seconds ?? ITEM_SECONDS,
+  }]);
+}
+
+export type ExtraMode = 'review' | 'new';
+
+export function planDaily(progress: Progress, extra?: ExtraMode): DailyItem[] {
+  const used = new Set<string>();
+  const reviews: DailyItem[] = [];
+  const fresh: DailyItem[] = [];
+
+  function add(target: DailyItem[], id: string, kind: DailyItem['kind'], limit: number): boolean {
+    if (used.has(id)) return false;
+    if (duration(target) + ITEM_SECONDS > limit) return false;
+    used.add(id);
+    target.push({ id, kind, seconds: ITEM_SECONDS });
+    return true;
+  }
+
+  const learned = learnedExerciseCheck(progress);
+  const travel = travelCourse().filter((exercise) => !learned(exercise)).map((exercise) => exercise.id);
+  const hangul = newHangul(progress);
+
+  function addNew(limit: number) {
+    let h = 0;
+    let t = 0;
+    while (duration(fresh) + ITEM_SECONDS <= limit) {
+      while (h < hangul.length && used.has(hangul[h])) h++;
+      while (t < travel.length && used.has(travel[t])) t++;
+      const hasHangul = h < hangul.length;
+      const hasTravel = t < travel.length;
+      if (!hasHangul && !hasTravel) break;
+      const hangulTime = fresh.filter((item) => item.id.startsWith(HANGUL_REVIEW_PREFIX)).length * ITEM_SECONDS;
+      const chooseHangul = hasHangul && (!hasTravel || hangulTime < (duration(fresh) + ITEM_SECONDS) / 3);
+      if (chooseHangul) add(fresh, hangul[h++], 'new', limit);
+      else add(fresh, travel[t++], 'new', limit);
+    }
+  }
+
+  if (!extra) {
+    for (const id of dailyReviews(progress)) {
+      if (duration(reviews) >= REVIEW_SECONDS) break;
+      add(reviews, id, 'review', REVIEW_SECONDS);
+    }
+    addNew(TOTAL_SECONDS - duration(reviews));
+    // Once the course is exhausted, continue with previously learned material.
+    for (const id of furtherReviews(progress)) {
+      if (duration(reviews) + duration(fresh) >= TOTAL_SECONDS) break;
+      add(reviews, id, 'review', TOTAL_SECONDS - duration(fresh));
+    }
+    return [...reviews, ...fresh];
+  }
+
+  if (extra === 'new') {
+    addNew(TOTAL_SECONDS);
+    for (const id of furtherReviews(progress)) {
+      if (duration(reviews) + duration(fresh) >= TOTAL_SECONDS) break;
+      add(reviews, id, 'review', TOTAL_SECONDS - duration(fresh));
+    }
+  } else {
+    for (const id of furtherReviews(progress)) {
+      if (duration(reviews) >= TOTAL_SECONDS) break;
+      add(reviews, id, 'review', TOTAL_SECONDS);
+    }
+    addNew(TOTAL_SECONDS - duration(reviews));
+  }
+  return [...reviews, ...fresh];
+}
+
+export function todaySession(progress: Progress, id = DAILY_LESSON_ID): Session | undefined {
+  const session = progress.activeSessions[id];
+  return session?.date === localDate() ? session : undefined;
+}
+
+export function isFinished(session: Session | undefined): boolean {
+  return Boolean(session && session.position >= session.queue.length);
+}
+
+export function startDaily(progress: Progress, extra?: ExtraMode): Progress {
+  let next = rolloverSession(progress, DAILY_LESSON_ID);
+  next = rolloverSession(next, EXTRA_LESSON_ID);
+  const id = extra ? EXTRA_LESSON_ID : DAILY_LESSON_ID;
+  if (extra && !isFinished(todaySession(next, DAILY_LESSON_ID))) return next;
+  const existing = todaySession(next, id);
+  if (existing) return skipCompletedElsewhere(next, id);
+
+  const items = planDaily(next, extra);
+  if (items.length === 0) return next;
+  next = startSession(next, getLesson(id)!, items.map((item) => item.id));
+  return updateSession(next, id, {
+    daily: {
+      items: Object.fromEntries(items.map((item) => [item.id, { kind: item.kind, seconds: item.seconds }])),
+      elapsedMs: 0,
+      newSentenceIds: [],
+    },
+  });
+}
+
+// If the learner practiced elsewhere during an interruption, skip new exercises already completed.
+function skipCompletedElsewhere(progress: Progress, id: string): Progress {
+  const session = progress.activeSessions[id];
+  if (!session?.daily || isFinished(session)) return progress;
+  const learned = learnedExerciseCheck(progress);
+  const exercises = new Map(travelCourse().map((exercise) => [exercise.id, exercise]));
+  const daily = session.daily;
+  const queue = session.queue.slice(0, session.position);
+  const flags = session.queue.slice(0, session.position).map((_, index) => session.deferredRetryQueue?.[index] ?? false);
+
+  for (let index = session.position; index < session.queue.length; index++) {
+    const itemId = session.queue[index];
+    const retry = Boolean(session.deferredRetryQueue?.[index]);
+    const preserve = retry || (index === session.position &&
+      (isAnswered(session) || session.usedHint || session.answerRevealed || session.silentExposed ||
+        Boolean(session.timing)));
+    let completed = false;
+    if (!preserve && daily.items[itemId]?.kind === 'new') {
+      if (itemId.startsWith(HANGUL_REVIEW_PREFIX)) {
+        completed = hangulLearned(progress, itemId.slice(HANGUL_REVIEW_PREFIX.length));
+      } else {
+        const exercise = exercises.get(itemId);
+        completed = Boolean(exercise && learned(exercise));
+      }
+    }
+    if (!completed) {
+      queue.push(itemId);
+      flags.push(retry);
+    }
+  }
+  if (queue.length === session.queue.length) return progress;
+
+  const currentId = queue[session.position];
+  const changed = currentId !== session.queue[session.position];
+  let stage = session.stage;
+  if (changed) {
+    if (!currentId) stage = 'question';
+    else if (currentId.startsWith(HANGUL_REVIEW_PREFIX)) {
+      stage = progress.hangul?.items[currentId.slice(HANGUL_REVIEW_PREFIX.length)]?.introduced ? 'question' : 'demo';
+    } else {
+      const exercise = exercises.get(currentId);
+      stage = exercise && exercise.type !== 'listening' && !progress.introducedSentenceIds.includes(exercise.sentenceId)
+        ? 'demo' : 'question';
+    }
+  }
+  return updateSession(progress, id, {
+    queue,
+    ...(session.deferredRetryQueue ? { deferredRetryQueue: flags } : {}),
+    ...(changed ? {
+      stage,
+      usedHint: false,
+      retry: flags[session.position] ?? false,
+      deferredRetryPending: flags[session.position] ?? false,
+      answerRevealed: false,
+      speakingHints: [],
+      lastAttemptId: null,
+      timing: undefined,
+      nonAudioFallback: false,
+      silentExposed: false,
+    } : {}),
+  });
+}
+
+export function calendarDifference(from: string, to: string): number {
+  const utc = (value: string) => {
+    const [year, month, day] = value.split('-').map(Number);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.round((utc(to) - utc(from)) / 86400000);
+}
+
+export function studyStreak(progress: Progress): number {
+  const dates = new Set([
+    ...progress.studyDates,
+    ...progress.attempts.map((attempt) => attempt.date),
+    ...(progress.hangul?.attempts.map((attempt) => attempt.date) ?? []),
+  ]);
+  let day = localDate();
+  if (!dates.has(day)) day = addDays(day, -1);
+  let streak = 0;
+  while (dates.has(day)) {
+    streak++;
+    day = addDays(day, -1);
+  }
+  return streak;
+}
+
+export function minutes(seconds: number): string {
+  return String(Math.round((seconds / 60) * 10) / 10);
+}

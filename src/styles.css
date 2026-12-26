@@ -721,3 +721,56 @@ progress::-moz-progress-bar {
 .review-summary {
   margin-top: 14px;
 }
+
+.home-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.daily-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 16px;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.daily-stats p {
+  margin: 0;
+}
+
+.daily-tasks {
+  margin-bottom: 16px;
+}
+
+.daily-tasks li {
+  padding: 8px 0;
+}
+
+.scenario-progress {
+  margin: 8px 0;
+}
+
+.daily-category {
+  margin: 8px 0 0;
+}
+
+.daily-extra {
+  margin-top: 14px;
+}
+
+.daily-extra h3 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.daily-summary-list {
+  margin-bottom: 12px;
+}
+
+.daily-note {
+  margin-top: 12px;
+}

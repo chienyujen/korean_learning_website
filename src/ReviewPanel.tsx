@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { course } from './content';
-import { getHangul, recordUnifiedHangulAnswer } from './hangul-progress';
+import { daysFromNow, getHangul, recordUnifiedHangulAnswer } from './hangul-progress';
 import { getHangulItem } from './hangul-content';
 import { SpeechControls, useSpeech } from './speech';
 import {
+  EXTRA_LESSON_ID,
+  isDailyLesson,
   localDate,
   nextExercise,
   REVIEW_LESSON_ID,
@@ -83,8 +85,25 @@ export function ReviewHome({ progress, onStart }: { progress: Progress; onStart:
   );
 }
 
+function finishDailyHangulDemo(progress: Progress, lessonId: string, itemId: string): Progress {
+  const hangul = getHangul(progress);
+  const previous = hangul.items[itemId];
+  const item = previous ? { ...previous, introduced: true } : {
+    attempts: 0,
+    needsPractice: true,
+    introduced: true,
+    lastPracticedAt: null,
+    reviewDate: daysFromNow(0),
+    successes: 0,
+  };
+  return updateSession(
+    { ...progress, hangul: { ...hangul, items: { ...hangul.items, [itemId]: item } } },
+    lessonId,
+    { stage: 'question' },
+  );
+}
 export function hangulReviewId(session: Session | undefined): string | null {
-  if (!session || session.lessonId !== REVIEW_LESSON_ID) return null;
+  if (!session || (session.lessonId !== REVIEW_LESSON_ID && !isDailyLesson(session.lessonId))) return null;
   const id = session.queue[session.position];
   return id?.startsWith(HANGUL_REVIEW_PREFIX) ? id.slice(HANGUL_REVIEW_PREFIX.length) : null;
 }
@@ -101,6 +120,8 @@ export function HangulReviewQuestion({
   update: (change: (current: Progress) => Progress) => void;
 }) {
   const speech = useSpeech();
+  const lessonId = session.lessonId;
+  const daily = isDailyLesson(lessonId);
   const item = getHangulItem(itemId);
   const isLast = session.position === session.queue.length - 1;
   const answer = session.hangulAnswer;
@@ -108,9 +129,9 @@ export function HangulReviewQuestion({
 
   function submit(selected: string) {
     update((current) => {
-      const active = current.activeSessions[REVIEW_LESSON_ID];
-      const base = active.retry ? current : rolloverSession(current, REVIEW_LESSON_ID, true);
-      return recordUnifiedHangulAnswer(base, itemId, selected);
+      const active = current.activeSessions[lessonId];
+      const base = active.retry ? current : rolloverSession(current, lessonId, true);
+      return recordUnifiedHangulAnswer(base, itemId, selected, lessonId);
     });
     speech.speak(item.speech);
   }
@@ -119,7 +140,7 @@ export function HangulReviewQuestion({
     <>
       <main>
         <div className="progress-row">
-          <span>間隔複習</span>
+          <span>{daily ? (lessonId === EXTRA_LESSON_ID ? '加練' : '每日練習') : '間隔複習'}</span>
           <span>第 {session.position + 1} / {session.queue.length} 題</span>
         </div>
         <progress max={session.queue.length} value={session.position} aria-label="課程進度" />
@@ -137,7 +158,7 @@ export function HangulReviewQuestion({
           </section>
         ) : session.stage === 'question' ? (
           <section>
-            <p className="eyebrow">{session.retry ? '韓文複習 · 再練一次' : '韓文複習'}</p>
+            <p className="eyebrow">{session.retry ? '韓文複習 · 再練一次' : daily && session.daily?.items[session.queue[session.position]]?.kind === 'new' ? '韓文拼讀' : '韓文複習'}</p>
             <h1>{item.goal}</h1>
             <p className="lead">{item.prompt}</p>
             {item.question && (
@@ -156,7 +177,7 @@ export function HangulReviewQuestion({
               {session.usedHint ? (
                 <p className="notice">提示：{item.hint} 這次作答會記錄為需要再練習。</p>
               ) : (
-                <button className="secondary" onClick={() => update((current) => updateSession(current, REVIEW_LESSON_ID, { usedHint: true }))}>
+                <button className="secondary" onClick={() => update((current) => updateSession(current, lessonId, { usedHint: true }))}>
                   查看提示
                 </button>
               )}
@@ -186,14 +207,14 @@ export function HangulReviewQuestion({
         {session.stage === 'demo' && (
           <button className="primary" onClick={() => {
             speech.stop();
-            update((current) => updateSession(current, REVIEW_LESSON_ID, { stage: 'question' }));
+            update((current) => daily ? finishDailyHangulDemo(current, lessonId, itemId) : updateSession(current, lessonId, { stage: 'question' }));
           }}>開始作答</button>
         )}
         {session.stage === 'feedback' && (
           <>
             <button className="secondary" onClick={() => {
               speech.stop();
-              update((current) => updateSession(current, REVIEW_LESSON_ID, {
+              update((current) => updateSession(current, lessonId, {
                 stage: 'question',
                 usedHint: false,
                 retry: true,
@@ -202,9 +223,9 @@ export function HangulReviewQuestion({
             }}>再練一次</button>
             <button className="primary" onClick={() => {
               speech.stop();
-              update((current) => rolloverSession(nextExercise(current, REVIEW_LESSON_ID), REVIEW_LESSON_ID));
+              update((current) => rolloverSession(nextExercise(current, lessonId), lessonId));
               window.scrollTo(0, 0);
-            }}>{isLast ? '完成複習' : '下一題'}</button>
+            }}>{isLast ? (daily ? (lessonId === EXTRA_LESSON_ID ? '完成加練' : '完成每日練習') : '完成複習') : '下一題'}</button>
           </>
         )}
       </footer>

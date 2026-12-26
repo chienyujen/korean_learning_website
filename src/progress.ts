@@ -1,5 +1,6 @@
 import { course, getSentence, listeningLessons, type Exercise, type Lesson } from './content';
 import type { HangulProgress } from './hangul-progress';
+import { hangulLessons } from './hangul-content';
 import { dueReviews, RESPONSE_LIMIT_MS, sentenceReviews } from './review';
 
 export type SpeechSpeed = 'slow' | 'normal';
@@ -50,6 +51,11 @@ export interface Session {
   silentExposed?: boolean;
   timing?: { elapsedMs: number; stopped: boolean; audioCompleted?: boolean };
   hangulAnswer?: string;
+  daily?: {
+    items: Record<string, { kind: 'review' | 'new'; seconds: number }>;
+    elapsedMs: number;
+    newSentenceIds: string[];
+  };
 }
 
 export interface ItemProgress {
@@ -142,6 +148,12 @@ export function saveProgress(progress: Progress): string | null {
 
 export const DEFERRED_LESSON_ID = 'deferred-practice';
 export const REVIEW_LESSON_ID = 'due-review';
+export const DAILY_LESSON_ID = 'daily-practice';
+export const EXTRA_LESSON_ID = 'daily-extra';
+
+export function isDailyLesson(id: string | undefined): boolean {
+  return id === DAILY_LESSON_ID || id === EXTRA_LESSON_ID;
+}
 
 export function isAudioExercise(exercise: Exercise | undefined): boolean {
   return exercise?.type === 'speaking' || exercise?.type === 'listening';
@@ -158,6 +170,16 @@ export function getLesson(id: string): Lesson | undefined {
       exercises: [...course.lessons, ...listeningLessons]
         .flatMap((lesson) => lesson.exercises)
         .filter((exercise) => isAudioExercise(exercise)),
+    };
+  }
+  if (isDailyLesson(id)) {
+    return {
+      id,
+      scenarioId: course.scenarios[0].id,
+      title: id === DAILY_LESSON_ID ? '每日練習' : '加練',
+      description: '複習已學內容，並學習韓文拼讀與旅遊句子。',
+      dialogueIds: [],
+      exercises: [...course.lessons, ...listeningLessons].flatMap((lesson) => lesson.exercises),
     };
   }
   if (id === REVIEW_LESSON_ID) {
@@ -257,6 +279,10 @@ function withSession(progress: Progress, session: Session): Progress {
 }
 
 function stageFor(progress: Progress, lesson: Lesson, exerciseId: string | undefined): Session['stage'] {
+  if (isDailyLesson(lesson.id) && exerciseId?.startsWith('review-hangul:')) {
+    const id = exerciseId.slice('review-hangul:'.length);
+    return progress.hangul?.items[id]?.introduced ? 'question' : 'demo';
+  }
   const exercise = lesson.exercises.find((item) => item.id === exerciseId);
   if (!exercise || exercise.type === 'listening') return 'question';
   return progress.introducedSentenceIds.includes(exercise.sentenceId) ? 'question' : 'demo';
@@ -314,7 +340,10 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
   const session = progress.activeSessions[lessonId];
   const lesson = getLesson(lessonId);
   if (!session || !lesson) return progress;
-  const position = session.position + 1;
+  let position = session.position + 1;
+  if (lessonId === EXTRA_LESSON_ID && (session.daily?.elapsedMs ?? 0) >= 15 * 60 * 1000) {
+    position = session.queue.length;
+  }
   let next = updateSession(progress, lessonId, {
     position,
     stage: stageFor(progress, lesson, session.queue[position]),
@@ -328,11 +357,32 @@ export function nextExercise(progress: Progress, lessonId: string): Progress {
     ...(session.nonAudioFallback !== undefined ? { nonAudioFallback: false } : {}),
     ...(session.silentExposed !== undefined ? { silentExposed: false } : {}),
   });
-  if (position >= session.queue.length && lessonId !== REVIEW_LESSON_ID) {
+  if (position >= session.queue.length && lessonId !== REVIEW_LESSON_ID && !isDailyLesson(lessonId)) {
     next = {
       ...next,
       completedLessonIds: [...new Set([...next.completedLessonIds, lessonId])],
     };
+  }
+  if (isDailyLesson(lessonId)) {
+    const answered = new Set(next.attempts.map((attempt) => attempt.exerciseId));
+    const completed = [...course.lessons, ...listeningLessons]
+      .filter((item) => !next.completedLessonIds.includes(item.id) &&
+        item.exercises.length > 0 && item.exercises.every((exercise) => answered.has(exercise.id)))
+      .map((item) => item.id);
+    if (completed.length > 0) {
+      next = { ...next, completedLessonIds: [...next.completedLessonIds, ...completed] };
+    }
+    const hangul = next.hangul;
+    if (hangul) {
+      const finished = hangulLessons
+        .filter((item) => !hangul.completedLessonIds.includes(item.id) &&
+          item.itemIds.every((id) => (hangul.items[id]?.attempts ?? 0) > 0 ||
+            Boolean(hangul.items[id]?.introduced && !hangul.items[id]?.needsPractice)))
+        .map((item) => item.id);
+      if (finished.length > 0) {
+        next = { ...next, hangul: { ...hangul, completedLessonIds: [...hangul.completedLessonIds, ...finished] } };
+      }
+    }
   }
   return next;
 }
@@ -376,6 +426,13 @@ export function rolloverSession(progress: Progress, lessonId: string, preserveCu
   const session = progress.activeSessions[lessonId];
   const lesson = getLesson(lessonId);
   if (!session || !lesson || session.date === localDate()) return progress;
+  if (isDailyLesson(lessonId)) {
+    // A submitted answer is still saved; afterwards the previous day's session is discarded.
+    if (preserveCurrent) return progress;
+    const activeSessions = { ...progress.activeSessions };
+    delete activeSessions[lessonId];
+    return { ...progress, activeSessions };
+  }
   if (session.position >= session.queue.length) return progress;
   if (lessonId === REVIEW_LESSON_ID) {
     const due = dueReviews(progress).map((item) => item.id);
@@ -490,6 +547,15 @@ export function recordAnswer(
         }
       : {}),
   };
+  let daily = session.daily;
+  if (daily) {
+    const sentence = getSentence(attempt.itemId);
+    const known = progress.attempts.some((item) => item.itemId === sentence.id) ||
+      daily.items[exercise.id]?.kind === 'review';
+    if (sentence.core && !known && !daily.newSentenceIds.includes(sentence.id)) {
+      daily = { ...daily, newSentenceIds: [...daily.newSentenceIds, sentence.id] };
+    }
+  }
   const previous = progress.itemProgress[attempt.itemId];
   let deferredExercises = progress.deferredExercises;
   if (isAudioExercise(exercise)) {
@@ -531,6 +597,7 @@ export function recordAnswer(
     Object.values(sentenceReviews(next)).map((item) => [item.sentenceId, item.reviewDate]),
   );
   return updateSession({ ...next, reviewSchedule }, lessonId, {
+    ...(daily ? { daily } : {}),
     stage: 'feedback',
     lastAttemptId: attempt.id,
     deferredRetryPending: false,
