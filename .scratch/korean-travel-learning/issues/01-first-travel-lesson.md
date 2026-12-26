@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] 建立 Vite、React、TypeScript 靜態網站，介面為繁體中文，採溫暖配色、大字韓文、下方主要操作按鈕，並跟隨系統淺色與深色模式。
 - [x] 提供至少一段基本問候對話，包含「다시 한번 말해 주세요」和「천천히 말해 주세요」，並建立可供後續課程使用的內容格式。
