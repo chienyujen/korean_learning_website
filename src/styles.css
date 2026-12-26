@@ -679,3 +679,45 @@ progress::-moz-progress-bar {
 .recorder-error {
   margin: 12px 0 0;
 }
+
+.response-timer {
+  margin-bottom: 20px;
+}
+
+.response-timer > p:first-child {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+
+.review-home h3 {
+  margin: 20px 0 8px;
+  font-size: 1.05rem;
+}
+
+.review-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.review-list li {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.review-list p {
+  margin-bottom: 2px;
+}
+
+.review-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.review-summary {
+  margin-top: 14px;
+}

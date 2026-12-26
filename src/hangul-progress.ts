@@ -1,5 +1,5 @@
 import { getHangulItem, hangulLessons, vowelItems } from './hangul-content.ts';
-import { localDate, type AssessmentAnswer, type Progress } from './progress.ts';
+import { localDate, REVIEW_LESSON_ID, updateSession, type AssessmentAnswer, type Progress } from './progress.ts';
 
 export interface HangulSession {
   id: string;
@@ -256,7 +256,7 @@ export function recordHangulAnswer(progress: Progress, lessonId: string, answer:
   if (session.retry && previous) {
     itemProgress = { ...previous, attempts: previous.attempts + 1, lastPracticedAt: now.toISOString() };
   } else {
-    const successes = needsPractice ? 0 : (previous?.successes ?? 0) + 1;
+    const successes = !correct ? 0 : needsPractice ? (previous?.successes ?? 0) : (previous?.successes ?? 0) + 1;
     const intervals = [1, 3, 7, 14];
     const interval = needsPractice ? 1 : intervals[Math.min(successes - 1, intervals.length - 1)];
     itemProgress = {
@@ -293,5 +293,48 @@ export function recordHangulAnswer(progress: Progress, lessonId: string, answer:
     },
     lessonId,
     { stage: 'feedback', selected: answer },
+  );
+}
+
+export function recordUnifiedHangulAnswer(progress: Progress, itemId: string, answer: string): Progress {
+  const review = progress.activeSessions[REVIEW_LESSON_ID];
+  if (!review || review.stage !== 'question') return progress;
+  const hangul = getHangul(progress);
+  const temporary: HangulSession = {
+    id: review.id,
+    lessonId: REVIEW_LESSON_ID,
+    date: localDate(),
+    queue: [itemId],
+    position: 0,
+    stage: 'question',
+    usedHint: review.usedHint,
+    retry: review.retry,
+    selected: null,
+    carriedOver: review.carriedOver,
+  };
+  const recorded = recordHangulAnswer(setHangulSession(progress, temporary), REVIEW_LESSON_ID, answer);
+  const nextHangulProgress = getHangul(recorded);
+  const sessions = { ...nextHangulProgress.sessions };
+  if (hangul.sessions[REVIEW_LESSON_ID]) sessions[REVIEW_LESSON_ID] = hangul.sessions[REVIEW_LESSON_ID];
+  else delete sessions[REVIEW_LESSON_ID];
+
+  const queue = [...review.queue];
+  let flags = review.deferredRetryQueue;
+  if (answer !== getHangulItem(itemId).answer && !review.retry) {
+    flags = queue.map((_, index) => review.deferredRetryQueue?.[index] ?? false);
+    const index = Math.min(review.position + 3, queue.length);
+    queue.splice(index, 0, review.queue[review.position]);
+    flags.splice(index, 0, true);
+  }
+  return updateSession(
+    { ...recorded, hangul: { ...nextHangulProgress, sessions } },
+    REVIEW_LESSON_ID,
+    {
+      stage: 'feedback',
+      hangulAnswer: answer,
+      deferredRetryPending: false,
+      queue,
+      ...(flags ? { deferredRetryQueue: flags } : {}),
+    },
   );
 }

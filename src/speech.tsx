@@ -10,6 +10,9 @@ interface SpeechContextValue {
   speak: (text: string, speed?: SpeechSpeed, rememberSpeed?: boolean) => boolean;
   stop: () => void;
   onBeforeSpeak: (listener: () => void) => () => void;
+  playing: boolean;
+  isPlaying: () => boolean;
+  onPlaybackChange: (listener: (playing: boolean) => void) => () => void;
 }
 
 const SpeechContext = createContext<SpeechContextValue | null>(null);
@@ -37,6 +40,20 @@ export function useSpeechController(
   const [error, setError] = useState<string | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [beforeSpeak] = useState(() => new Set<() => void>());
+  const [playbackListeners] = useState(() => new Set<(playing: boolean) => void>());
+  const [playing, setPlaying] = useState(false);
+
+  function setPlayback(value: boolean) {
+    setPlaying(value);
+    for (const listener of playbackListeners) listener(value);
+  }
+
+  function onPlaybackChange(listener: (playing: boolean) => void) {
+    playbackListeners.add(listener);
+    return () => {
+      playbackListeners.delete(listener);
+    };
+  }
 
   function onBeforeSpeak(listener: () => void) {
     beforeSpeak.add(listener);
@@ -62,6 +79,7 @@ export function useSpeechController(
     const active = utteranceRef.current !== null;
     utteranceRef.current = null;
     if (synth && (active || synth.speaking || synth.pending)) synth.cancel();
+    if (active) setPlayback(false);
   }
 
   function silence() {
@@ -88,23 +106,34 @@ export function useSpeechController(
     utterance.rate = selected === 'slow' ? 0.65 : 1;
     utterance.onerror = (event) => {
       if (utteranceRef.current !== utterance) return;
+      utteranceRef.current = null;
+      setPlayback(false);
       if (event.error === 'canceled' || event.error === 'interrupted') return;
       setError('朗讀失敗，請再試一次，或繼續進行不需語音的練習。');
     };
     utterance.onend = () => {
-      if (utteranceRef.current === utterance) utteranceRef.current = null;
+      if (utteranceRef.current === utterance) {
+        utteranceRef.current = null;
+        setPlayback(false);
+      }
     };
     utteranceRef.current = utterance;
+    setPlayback(true);
     try {
       synth.speak(utterance);
       return true;
     } catch {
+      utteranceRef.current = null;
+      setPlayback(false);
       setError('朗讀失敗，請再試一次，或繼續進行不需語音的練習。');
       return false;
     }
   }
 
-  return { available, error, speed, speak, stop, onBeforeSpeak, silent, silence };
+  return {
+    available, error, speed, speak, stop, onBeforeSpeak, silent, silence,
+    playing, isPlaying: () => utteranceRef.current !== null, onPlaybackChange,
+  };
 }
 
 export function SpeechProvider({ value, children }: { value: SpeechContextValue; children: ReactNode }) {

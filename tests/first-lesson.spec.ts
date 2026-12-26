@@ -76,6 +76,15 @@ test('學習者完成選擇題與詞語排序，並閱讀完整問候對話', as
   await page.getByRole('button', { name: '下一題' }).click();
 
   for (let index = 0; index < 3; index++) {
+    if (index === 1) {
+      await expect(page.getByRole('heading', { name: '排列「請再說一次」' })).toBeVisible();
+      await expect(page.getByText('再練一次', { exact: true })).toBeVisible();
+      for (const word of ['다시', '한번', '말해', '주세요']) {
+        await bank.getByRole('button', { name: word, exact: true }).click();
+      }
+      await page.getByRole('button', { name: '確認答案' }).click();
+      await page.getByRole('button', { name: '下一題' }).click();
+    }
     await expect(page.getByText('口說回想', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: '顯示答案' }).click();
     await page.getByRole('button', { name: '順利說出' }).click();

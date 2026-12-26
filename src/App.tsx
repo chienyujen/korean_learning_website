@@ -7,6 +7,9 @@ import { AssessmentInvitation, AssessmentView, HangulHome, HangulPractice } from
 import { leaveHangul, resumeHangul, rolloverHangul, getHangul } from './hangul-progress';
 import { SpeakingQuestion } from './Speaking';
 import { Recorder } from './Recorder';
+import { ResponseTimer, useResponseTimer } from './ResponseTimer';
+import { sentenceReviews, timerEnabled } from './review';
+import { HangulReviewQuestion, hangulReviewId, ReviewHome } from './ReviewPanel';
 import {
   currentExercise,
   DEFERRED_LESSON_ID,
@@ -23,7 +26,9 @@ import {
   rolloverSession,
   saveProgress,
   silentExerciseType,
+  REVIEW_LESSON_ID,
   startDeferredSession,
+  startReviewSession,
   startSession,
   updateSession,
   type Progress,
@@ -155,6 +160,15 @@ export default function App() {
   }
 
   function begin(target: Lesson) {
+    if (target.id === REVIEW_LESSON_ID) {
+      update(startReviewSession);
+      const current = progressRef.current.activeSessions[REVIEW_LESSON_ID];
+      if (current && current.position < current.queue.length) {
+        speech.stop();
+        navigate(target.id);
+      }
+      return;
+    }
     if (target.id === DEFERRED_LESSON_ID) {
       if (progressRef.current.settings.silentMode) return;
       update(startDeferredSession);
@@ -214,6 +228,14 @@ export default function App() {
           update={update}
           lessonId={hangulRoute.slice('hangul/'.length)}
         />
+      ) : lesson && session && hangulReviewId(session) ? (
+        <HangulReviewQuestion
+          key={`${session.id}-${session.position}`}
+          progress={progress}
+          session={session}
+          itemId={hangulReviewId(session)!}
+          update={update}
+        />
       ) : lesson && session ? (
         <LessonView
           key={`${session.id}-${session.position}`}
@@ -247,6 +269,7 @@ function Home({ progress, update, onBegin }: { progress: Progress; update: Updat
         {(!progress.assessment || progress.assessment.status === 'in-progress') && (
           <AssessmentInvitation progress={progress} update={update} />
         )}
+        <ReviewHome progress={progress} onStart={() => onBegin(getLesson(REVIEW_LESSON_ID)!)} />
         {course.lessons.map((lesson) => {
           const session = progress.activeSessions[lesson.id];
           const scenario = course.scenarios.find((item) => item.id === lesson.scenarioId);
@@ -261,7 +284,7 @@ function Home({ progress, update, onBegin }: { progress: Progress; update: Updat
               <h2>{lesson.title}</h2>
               <p>{lesson.description}</p>
               <p className="muted">
-                {lesson.exercises.length} 題 · 選擇題、詞語排序與口說回想 · 不限時
+                {lesson.exercises.length} 題 · 選擇題、詞語排序與口說回想 · 初學不限時
               </p>
               {session?.carriedOver && active && (
                 <p className="notice">先前完成的作答已保留，今天可以繼續練習剩下的題目。</p>
@@ -361,6 +384,23 @@ function LessonView({
   const [recordingAttempt, setRecordingAttempt] = useState(0);
   const exercise = currentExercise(session);
   const silentSubstitute = isSilentSubstitute(progress, session);
+  const timed = !silentSubstitute && timerEnabled(progress, exercise) &&
+    session.stage === 'question' && (!session.answerRevealed || Boolean(session.timing));
+  const timer = useResponseTimer({
+    enabled: timed,
+    active: timed && !session.answerRevealed,
+    requiresAudio: exercise?.type === 'listening',
+    initial: session.timing,
+    resetKey: recordingAttempt,
+    persist: (timing) => {
+      update((current) => {
+        const active = current.activeSessions[lesson.id];
+        if (!active || active.id !== session.id || active.position !== session.position ||
+            active.stage !== 'question') return current;
+        return updateSession(current, lesson.id, { timing });
+      });
+    },
+  });
 
   useEffect(() => {
     if (silentSubstitute && session.stage === 'question' && !session.silentExposed) {
@@ -371,18 +411,20 @@ function LessonView({
   }, [silentSubstitute, session.stage, session.silentExposed, lesson.id]);
 
   if (!exercise) {
+    const isReview = lesson.id === REVIEW_LESSON_ID;
     const attempts = progress.attempts.filter((attempt) => attempt.lessonId === lesson.id);
     const needs = lesson.exercises
+      .filter((item) => !isReview || session.queue.includes(item.id))
       .map((item) => item.sentenceId)
       .filter((id, index, all) => all.indexOf(id) === index && progress.itemProgress[id]?.needsPractice);
     return (
       <>
         <main>
           <p className="eyebrow">{lesson.title}</p>
-          <h1>課程完成</h1>
-          <p className="lead">您已完成這堂課的練習。再讀一次完整對話，把句子連起來。</p>
+          <h1>{isReview ? '複習完成' : '課程完成'}</h1>
+          <p className="lead">{isReview ? '您已完成這次到期複習，進度已保存。' : '您已完成這堂課的練習。再讀一次完整對話，把句子連起來。'}</p>
           <section className="card">
-            <p>累積作答紀錄：{attempts.length} 次</p>
+            <p>累積作答紀錄：{attempts.length + (isReview ? (progress.hangul?.attempts.filter((item) => item.lessonId === REVIEW_LESSON_ID).length ?? 0) : 0)} 次</p>
             {attempts.some((item) => item.sessionId === session.id && item.type === 'speaking') && (
               <p>
                 本次口說獨立順利說出：
@@ -439,9 +481,13 @@ function LessonView({
 
   function submit(answer: string, correct: boolean, speed?: SpeechSpeed) {
     if (!exercise) return;
+    const timing = timed ? timer.stop() : undefined;
     update((current) => {
-      const base = current.activeSessions[lesson.id].retry ? current : rolloverSession(current, lesson.id);
-      return recordAnswer(base, lesson.id, answer, correct, undefined, speed);
+      const base = current.activeSessions[lesson.id].retry ? current : rolloverSession(current, lesson.id, true);
+      const prepared = timing && currentExercise(base.activeSessions[lesson.id])?.id === exercise.id
+        ? updateSession(base, lesson.id, { timing })
+        : base;
+      return recordAnswer(prepared, lesson.id, answer, correct, undefined, speed);
     });
     if (exercise.type === 'listening') {
       speech.speak(sentence.korean, speed ?? listeningSpeed(progress, sentence.id), false);
@@ -452,10 +498,11 @@ function LessonView({
 
   function revealAnswer() {
     if (!exercise) return;
+    const timing = timed ? timer.stop() : undefined;
     update((current) => {
       const session = current.activeSessions[lesson.id];
-      const base = session.retry && !session.deferredRetryPending ? current : rolloverSession(current, lesson.id);
-      return updateSession(base, lesson.id, { answerRevealed: true });
+      const base = session.retry && !session.deferredRetryPending ? current : rolloverSession(current, lesson.id, true);
+      return updateSession(base, lesson.id, { answerRevealed: true, ...(timing ? { timing } : {}) });
     });
     speech.speak(sentence.korean);
   }
@@ -463,7 +510,7 @@ function LessonView({
   function rateSpeaking(rating: SpeakingRating) {
     update((current) => {
       const active = current.activeSessions[lesson.id];
-      const base = active.retry && !active.deferredRetryPending ? current : rolloverSession(current, lesson.id);
+      const base = active.retry && !active.deferredRetryPending ? current : rolloverSession(current, lesson.id, true);
       return recordAnswer(base, lesson.id, ratingLabels[rating], rating === 'fluent', rating);
     });
   }
@@ -517,6 +564,14 @@ function LessonView({
               </ul>
             )}
           </section>
+        )}
+
+        {timed && (
+          <ResponseTimer
+            elapsedMs={session.answerRevealed && session.timing ? session.timing.elapsedMs : timer.elapsedMs}
+            stopped={Boolean(session.answerRevealed)}
+            waitingForAudio={timer.waitingForAudio}
+          />
         )}
 
         {session.stage === 'question' && silentSubstitute && (
@@ -662,10 +717,19 @@ function LessonView({
             {attempt.speakingRating && !attempt.usedHint && !attempt.retry && attempt.needsPractice && (
               <p className="notice">這句話需要再練習。</p>
             )}
-            {attempt.speakingRating === 'unable' && !attempt.retry && (
+            {attempt.timedOut && (
+              <p className="notice">這次回應超過 15 秒，已保留原有進度，並安排較早複習。</p>
+            )}
+            {!attempt.correct && attempt.speakingRating !== 'hesitant' && !attempt.retry && (
               <p>這句話會在本次練習稍後再次出現。</p>
             )}
             {attempt.retry && <p className="muted">這次重練用於加強記憶。</p>}
+            {sentenceReviews(progress)[attempt.itemId] && (
+              <p className="muted">下一次複習：{sentenceReviews(progress)[attempt.itemId].reviewDate}</p>
+            )}
+            {sentence.core && sentenceReviews(progress)[sentence.id]?.mastered && (
+              <p className="success-text">已掌握這句話</p>
+            )}
           </section>
         )}
         {exercise.type === 'speaking' && session.stage !== 'demo' && !silentSubstitute && (
@@ -724,12 +788,13 @@ function LessonView({
                   retry: true,
                   answerRevealed: false,
                   speakingHints: [],
+                  timing: undefined,
                 }));
               }}
             >
               再練一次
             </button>
-            <button className="primary" onClick={advance}>{isLast ? '完成課程' : '下一題'}</button>
+            <button className="primary" onClick={advance}>{isLast ? (lesson.id === REVIEW_LESSON_ID ? '完成複習' : '完成課程') : '下一題'}</button>
           </>
         )}
       </footer>
