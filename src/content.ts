@@ -99,6 +99,18 @@ const sentences: Sentence[] = [
   sentence('partner-offer-repeat', 'partner', '다시 말씀드릴까요?', 'dasi malsseumdeurilkkayo?', '需要我再說一次嗎？',
     [['다시', 'dasi', '再一次'], ['말씀드릴까요?', 'malsseumdeurilkkayo?', '要我告訴您嗎？']],
     '「다시」表示再一次，「말씀드릴까요?」是對方禮貌地詢問是否要為您說一遍。'),
+  sentence('partner-too-fast', 'partner', '제가 너무 빨리 말하나요?', 'jega neomu ppalli malhanayo?', '我說得太快了嗎？',
+    [['제가', 'jega', '我'], ['너무', 'neomu', '太'], ['빨리', 'ppalli', '快'], ['말하나요?', 'malhanayo?', '說話嗎？']],
+    '「빨리」表示很快，對方是在詢問自己是否說得太快。'),
+  sentence('partner-heard-me', 'partner', '제 말을 잘 들으셨어요?', 'je mareul jal deureusyeosseoyo?', '您有聽清楚我說的話嗎？',
+    [['제', 'je', '我的'], ['말을', 'mareul', '話'], ['잘', 'jal', '清楚地'], ['들으셨어요?', 'deureusyeosseoyo?', '聽見了嗎？']],
+    '「들으셨어요?」是禮貌地詢問您有沒有聽見。'),
+  sentence('partner-speaking-fast', 'partner', '제가 말이 빠른가요?', 'jega mari ppareungayo?', '我的語速快嗎？',
+    [['제가', 'jega', '我'], ['말이', 'mari', '說話'], ['빠른가요?', 'ppareungayo?', '快嗎？']],
+    '「빠른가요?」是在詢問速度是否很快。'),
+  sentence('partner-understood', 'partner', '네, 알겠어요.', 'ne, algesseoyo.', '好的，我知道了。',
+    [['네,', 'ne,', '好的'], ['알겠어요.', 'algesseoyo.', '知道了']],
+    '「알겠어요」表示對方明白了您的意思。'),
 ];
 
 const coreIds = ['hello', 'say-again', 'say-slowly'];

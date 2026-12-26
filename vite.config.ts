@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import { course, listeningLessons } from './src/content.ts';
 import { validateContent } from './src/validate-content.ts';
 import { validateHangulContent } from './src/hangul-content.ts';
+import { validateSimulations } from './src/simulation-content.ts';
 
 export default defineConfig({
   base: '/korean_learning_website/',
@@ -13,6 +14,7 @@ export default defineConfig({
       buildStart() {
         validateContent({ ...course, lessons: [...course.lessons, ...listeningLessons] });
         validateHangulContent();
+        validateSimulations();
       },
     },
   ],

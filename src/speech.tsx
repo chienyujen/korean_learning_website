@@ -7,7 +7,7 @@ interface SpeechContextValue {
   available: boolean;
   error: string | null;
   speed: SpeechSpeed;
-  speak: (text: string, speed?: SpeechSpeed, rememberSpeed?: boolean) => boolean;
+  speak: (text: string, speed?: SpeechSpeed, rememberSpeed?: boolean, onEnd?: () => void) => boolean;
   stop: () => void;
   onBeforeSpeak: (listener: () => void) => () => void;
   playing: boolean;
@@ -89,7 +89,7 @@ export function useSpeechController(
     for (const listener of beforeSpeak) listener();
   }
 
-  function speak(text: string, requestedSpeed?: SpeechSpeed, rememberSpeed = true): boolean {
+  function speak(text: string, requestedSpeed?: SpeechSpeed, rememberSpeed = true, onEnd?: () => void): boolean {
     if (silentRef.current) return false;
     for (const listener of beforeSpeak) listener();
     const voice = findKoreanVoice();
@@ -114,6 +114,7 @@ export function useSpeechController(
     utterance.onend = () => {
       if (utteranceRef.current === utterance) {
         utteranceRef.current = null;
+        onEnd?.();
         setPlayback(false);
       }
     };
