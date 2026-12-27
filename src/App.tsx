@@ -1,0 +1,245 @@
+import { course, getSentence, type Lesson } from './content';
+import { DialogueSimulation, playTurn as playSimulationTurn, SimulationSummary } from './DialogueSimulation';
+import { SpeechProvider, useSpeechController } from './speech';
+import { AssessmentView, HangulHome, HangulPractice } from './Hangul';
+import { leaveHangul } from './hangul-progress';
+import { getHangulItem } from './hangul-content';
+import { FavoritesView } from './Favorites';
+import { HangulReviewQuestion, hangulReviewId } from './ReviewPanel';
+import { currentExercise, DAILY_LESSON_ID, EXTRA_LESSON_ID, isDailyLesson, FAVORITES_LESSON_ID, getLesson, isAnswered, isAudioExercise, nextExercise, rolloverSession, startSession, updateSession, type Progress } from './progress';
+import { BackupView, ExportButtons } from './BackupPanel';
+import { DailyCategory, DailySummary, useToday } from './DailyPanel';
+import { isFinalWeek, isFinished, planDaily, restoreDeferredToDaily, startDaily, todaySession, type ExtraMode } from './daily';
+import { useDailyClock } from './useDailyClock';
+import { navigate, useRoutes } from './routes';
+import { Home, ScenarioView } from './CoursePages';
+import { LessonView } from './LessonView';
+import { getPracticeMode } from './practice-modes';
+import { useProgress } from './useProgress';
+
+export default function App() {
+  const { progress, progressRef, storageError, update, restore } = useProgress();
+  const routes = useRoutes(({ previousLesson: previous, previousHangul }) => {
+    if (previous) {
+      window.speechSynthesis?.cancel();
+      const previousSession = progressRef.current.activeSessions[previous];
+      if (previousSession && previousSession.position < previousSession.queue.length &&
+          isAnswered(previousSession)) {
+        update((current) => nextExercise(current, previous));
+      }
+    }
+    if (previousHangul) {
+      window.speechSynthesis?.cancel();
+      if (leaveHangul(progressRef.current, previousHangul) !== progressRef.current) {
+        update((current) => leaveHangul(current, previousHangul));
+      }
+    }
+  });
+  const {
+    lesson: route,
+    hangul: hangulRoute,
+    scenario: scenarioRoute,
+    favorites: favoritesRoute,
+    backup: backupRoute,
+  } = routes;
+  const speech = useSpeechController(progress.settings.speechSpeed, (speechSpeed) => {
+    update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }));
+  }, Boolean(progress.settings.silentMode));
+
+  const scenario = scenarioRoute ? course.scenarios.find((item) => item.id === scenarioRoute) : undefined;
+  const today = useToday();
+  const lesson = route ? getLesson(route) : undefined;
+  const session = lesson ? progress.activeSessions[lesson.id] : undefined;
+  const dailyRoute = Boolean(lesson && isDailyLesson(lesson.id));
+  const dailyExpired = dailyRoute && (!session || session.date !== today);
+  const tracking = dailyRoute && session && !dailyExpired && session.position < session.queue.length;
+  const trackingId = tracking && session ? session.id : null;
+  const trackingLesson = tracking && session ? session.lessonId : null;
+
+  useDailyClock(trackingId, trackingLesson, update);
+
+  function beginDaily(extra?: ExtraMode) {
+    update((current) => startDaily(current, extra));
+    const id = extra ? EXTRA_LESSON_ID : DAILY_LESSON_ID;
+    const current = progressRef.current.activeSessions[id];
+    if (!current) return;
+    speech.stop();
+    const exercise = currentExercise(current);
+    if (exercise && current.stage === 'demo') speech.speak(getSentence(exercise.sentenceId).korean);
+    else if (current.stage === 'demo') {
+      const hangulId = hangulReviewId(current);
+      if (hangulId) speech.speak(getHangulItem(hangulId).speech);
+    }
+    if (current.simulation && !current.simulationSummary) playSimulationTurn(progressRef.current, id, speech, update);
+    navigate(id);
+  }
+
+  function goHome() {
+    speech.stop();
+    if (lesson && session && session.position < session.queue.length &&
+        isAnswered(session)) {
+      update((current) => nextExercise(current, lesson.id));
+    }
+    navigate();
+  }
+
+  function toggleSilent() {
+    const silentMode = !progressRef.current.settings.silentMode;
+    if (silentMode) speech.silence();
+    update((current) => {
+      let next: Progress = { ...current, settings: { ...current.settings, silentMode } };
+      const activeLesson = route ? getLesson(route) : undefined;
+      const active = activeLesson ? current.activeSessions[activeLesson.id] : undefined;
+      if (silentMode && active && active.stage === 'question' && isAudioExercise(currentExercise(active))) {
+        next = updateSession(next, active.lessonId, { silentExposed: true });
+      }
+      if (!silentMode) next = restoreDeferredToDaily(next);
+      return next;
+    });
+  }
+
+  function begin(target: Lesson) {
+    const mode = getPracticeMode(target.id)?.start;
+    if (mode) {
+      if (mode.canStart && !mode.canStart(progressRef.current)) return;
+      update(mode.run);
+      const current = progressRef.current.activeSessions[target.id];
+      if (!mode.canNavigate(current)) return;
+      speech.stop();
+      const exercise = current ? currentExercise(current) : undefined;
+      if (mode.speakDemo && current?.stage === 'demo' && exercise) {
+        speech.speak(getSentence(exercise.sentenceId).korean);
+      }
+      navigate(target.id);
+      return;
+    }
+    update((current) => {
+      const rolled = rolloverSession(current, target.id);
+      const existing = rolled.activeSessions[target.id];
+      if (existing && existing.position < existing.queue.length) return rolled;
+      return startSession(rolled, target);
+    });
+    const current = progressRef.current.activeSessions[target.id];
+    const exercise = currentExercise(current);
+    speech.stop();
+    if (exercise && current.stage === 'demo') speech.speak(getSentence(exercise.sentenceId).korean);
+    navigate(target.id);
+  }
+
+  return (
+    <SpeechProvider value={speech}>
+    <div className="app">
+      <header className="topbar">
+        <a className="brand" href="#/" onClick={(event) => {
+          event.preventDefault();
+          goHome();
+        }}>
+          <span className="brand-mark" aria-hidden="true">한</span>
+          旅遊韓語
+        </a>
+        <div className="topbar-actions">
+          <button
+            className="secondary silent-toggle"
+            aria-pressed={Boolean(progress.settings.silentMode)}
+            onClick={toggleSilent}
+          >
+            靜音模式
+          </button>
+          {(lesson || hangulRoute || favoritesRoute || scenario || backupRoute) && <button className="text-button" onClick={goHome}>返回首頁</button>}
+        </div>
+      </header>
+      {storageError && (
+        <section className="notice backup-warning" aria-label="儲存問題">
+          <p role="alert">{storageError}</p>
+          <p>請下載備份，保留目前頁面中的學習進度。</p>
+          <ExportButtons getProgress={() => progressRef.current} />
+        </section>
+      )}
+      {hangulRoute?.startsWith('hangul/') && (
+        <div className="hangul-toolbar">
+          <a className="secondary-link" href="#/hangul">返回韓文課程列表</a>
+        </div>
+      )}
+      {dailyRoute && session && !dailyExpired && session.position < session.queue.length && !session.simulationSummary && (
+        <DailyCategory session={session} />
+      )}
+      {backupRoute ? (
+        <BackupView
+          getProgress={() => progressRef.current}
+          onRestore={(imported) => {
+            const error = restore(imported);
+            if (!error) speech.stop();
+            return error;
+          }}
+        />
+      ) : favoritesRoute ? (
+        <FavoritesView
+          progress={progress}
+          update={update}
+          onStart={() => begin(getLesson(FAVORITES_LESSON_ID)!)}
+        />
+      ) : hangulRoute === 'assessment' ? (
+        <AssessmentView progress={progress} update={update} onTravel={() => begin(course.lessons[0])} />
+      ) : hangulRoute === 'hangul' ? (
+        <HangulHome progress={progress} update={update} />
+      ) : hangulRoute?.startsWith('hangul/') ? (
+        <HangulPractice
+          key={hangulRoute}
+          progress={progress}
+          update={update}
+          lessonId={hangulRoute.slice('hangul/'.length)}
+        />
+      ) : dailyExpired ? (
+        <>
+          <main>
+            <h1>開始新一天的練習</h1>
+            <p className="lead">先前完成的作答已保留。今天會安排新的每日練習。</p>
+          </main>
+          <footer className="actions">
+            <button className="primary" onClick={() => {
+              const current = todaySession(progressRef.current);
+              if (isFinished(current)) navigate(DAILY_LESSON_ID);
+              else if (isFinalWeek() && !current && planDaily(progressRef.current).length === 0) goHome();
+              else beginDaily();
+            }}>開始今日練習</button>
+          </footer>
+        </>
+      ) : dailyRoute && session && !dailyExpired && session.simulationSummary ? (
+        <SimulationSummary progress={progress} session={session} update={update} onHome={goHome} />
+      ) : dailyRoute && session && session.position >= session.queue.length ? (
+        <DailySummary progress={progress} session={session} onHome={goHome} onStart={beginDaily} />
+      ) : lesson && session?.simulation ? (
+        <DialogueSimulation
+          key={`${session.id}-${session.position}`}
+          progress={progress}
+          session={session}
+          update={update}
+          onHome={goHome}
+        />
+      ) : lesson && session && hangulReviewId(session) ? (
+        <HangulReviewQuestion
+          key={`${session.id}-${session.position}`}
+          progress={progress}
+          session={session}
+          itemId={hangulReviewId(session)!}
+          update={update}
+        />
+      ) : lesson && session ? (
+        <LessonView
+          key={`${session.id}-${session.position}${lesson.id === FAVORITES_LESSON_ID ? `-${session.queue[session.position] ?? ''}` : ''}`}
+          lesson={lesson}
+          session={session}
+          progress={progress}
+          update={update}
+          onHome={goHome}
+          onBegin={begin}
+        />
+      ) : scenario ? (
+        <ScenarioView scenario={scenario} progress={progress} update={update} onBegin={begin} />
+      ) : (
+        <Home progress={progress} update={update} onBegin={begin} onDaily={beginDaily} />
+      )}
+    </div>
+    </SpeechProvider>
+  );
+}
