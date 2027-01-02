@@ -13,7 +13,8 @@ import { DailyCategory, dailyCategoryLabel, DailySummary, useToday } from './Dai
 import { isFinalWeek, isFinished, planDaily, restoreDeferredToDaily, startDaily, todaySession, type ExtraMode } from './daily';
 import { useDailyClock } from './useDailyClock';
 import { navigate, useRoutes } from './routes';
-import { Home, ScenarioView } from './CoursePages';
+import { Home } from './CoursePages';
+import { DialogueView } from './DialogueView';
 import { LessonView, lessonUsesPracticeLayout } from './LessonView';
 import { PracticeShellProvider } from './PracticeLayout';
 import { getPracticeMode } from './practice-modes';
@@ -28,7 +29,8 @@ const screen = (chrome: Chrome, view: ReactNode) => ({ chrome, view });
 export default function App() {
   const { progress, progressRef, storageError, update, restore } = useProgress();
   const stopSpeech = useRef<() => void>(() => {});
-  const routes = useRoutes(({ previousLesson: previous, previousHangul, keepSpeech }) => {
+  const routes = useRoutes(({ previousLesson: previous, previousHangul, leftDialogue, keepSpeech }) => {
+    if (leftDialogue && !keepSpeech) stopSpeech.current();
     if (previous) {
       if (!keepSpeech) stopSpeech.current();
       const previousSession = progressRef.current.activeSessions[previous];
@@ -47,7 +49,7 @@ export default function App() {
   const {
     lesson: route,
     hangul: hangulRoute,
-    scenario: scenarioRoute,
+    dialogue: dialogueRoute,
     favorites: favoritesRoute,
     tab,
   } = routes;
@@ -57,7 +59,9 @@ export default function App() {
 
   stopSpeech.current = speech.stop;
 
-  const scenario = scenarioRoute ? course.scenarios.find((item) => item.id === scenarioRoute) : undefined;
+  const dialogueLesson = dialogueRoute && progress.completedLessonIds.includes(dialogueRoute)
+    ? course.lessons.find((item) => item.id === dialogueRoute)
+    : undefined;
   const today = useToday();
   const lesson = route ? getLesson(route) : undefined;
   const session = lesson ? progress.activeSessions[lesson.id] : undefined;
@@ -224,8 +228,8 @@ export default function App() {
         onHome={goHome}
         onBegin={begin}
       />
-    ) : scenario ? screen('tabs', 
-      <ScenarioView scenario={scenario} progress={progress} update={update} onBegin={begin} />
+    ) : dialogueLesson ? screen('practice',
+      <DialogueView key={dialogueLesson.id} lesson={dialogueLesson} progress={progress} update={update} onHome={goHome} />
     ) : screen('tabs',
       <Home progress={progress} update={update} onBegin={begin} onDaily={beginDaily} />
     );
@@ -252,7 +256,7 @@ export default function App() {
           >
             靜音模式
           </button>
-          {(lesson || hangulRoute || tab !== 'learn' || scenario) && <button className="text-button" onClick={goHome}>返回首頁</button>}
+          {(lesson || hangulRoute || tab !== 'learn' || dialogueLesson) && <button className="text-button" onClick={goHome}>返回首頁</button>}
         </div>
       </header>}
       {storageError && (

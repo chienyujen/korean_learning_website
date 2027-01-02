@@ -1,4 +1,4 @@
-import { startPathLesson } from './helpers';
+import { startPathActivity, startPathLesson } from './helpers';
 import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -331,8 +331,7 @@ test('還原舊版進度、對話模擬及出發前總複習', async ({ page }) 
   }
 
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.goto('./#/scenario/basic-greetings');
-  await page.getByRole('button', { name: '開始對話模擬：初次見面' }).click();
+  await startPathActivity(page, '對話模擬', undefined, '對話模擬');
   await page.getByRole('button', { name: '顯示答案' }).click();
   await page.getByRole('button', { name: '順利說出' }).click();
   await page.getByRole('button', { name: '下一回合' }).click();
@@ -342,8 +341,7 @@ test('還原舊版進度、對話模擬及出發前總複習', async ({ page }) 
 
   await page.getByRole('button', { name: '返回首頁' }).click();
   await page.getByRole('banner').getByRole('button', { name: '靜音模式' }).click();
-  await page.goto('./#/scenario/basic-greetings');
-  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習');
   const silentChoices = page.locator('.choices').getByRole('button');
   if (await silentChoices.count()) {
     await silentChoices.first().click();

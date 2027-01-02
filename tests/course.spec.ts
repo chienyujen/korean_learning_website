@@ -1,4 +1,4 @@
-import { coursePath, openScenarioPage, startPathLesson } from './helpers';
+import { coursePath, openNodeMenu, pathNode, pathSection, startPathActivity, startPathLesson } from './helpers';
 import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
@@ -17,23 +17,22 @@ test('新學習者可以自由選擇七種旅遊情境，情境依常用程度�
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('./');
   const list = coursePath(page);
-  await expect(list.getByRole('link')).toHaveCount(7);
+  test.setTimeout(60000);
   for (let index = 0; index < scenarios.length; index++) {
     await expect(list.getByRole('heading', { level: 3 }).nth(index)).toHaveText(scenarios[index]);
   }
   for (const scenario of [...scenarios].reverse()) {
-    await list.getByRole('link', { name: new RegExp(scenario) }).click();
-    await expect(page.getByRole('heading', { level: 1, name: scenario })).toBeVisible();
-    const lessons = page.getByRole('region', { name: '情境課程' }).getByRole('article');
+    const lessons = pathSection(page, scenario).getByRole('button', { name: /旅遊課程/ });
     expect(await lessons.count()).toBeGreaterThanOrEqual(3);
     expect(await lessons.count()).toBeLessThanOrEqual(4);
     for (const lesson of await lessons.all()) {
-      await expect(lesson.getByRole('button', { name: /^開始課程/ })).toBeEnabled();
+      await lesson.click();
+      await expect(page.getByRole('dialog').getByRole('button', { name: '課程', exact: true })).toBeEnabled();
+      await page.keyboard.press('Escape');
     }
     await expectNoHorizontalOverflow(page);
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: scenario })).toBeVisible();
-    await page.getByRole('link', { name: '返回所有旅遊情境' }).click();
+    await expect(pathSection(page, scenario)).toBeVisible();
   }
 });
 
@@ -519,14 +518,9 @@ const meaning = (line: Line) => line.zh.replace(/[。！]$/, '');
 const lastAudio = (page: Page) => page.evaluate(() =>
   (window as unknown as { __courseAudio: string[] }).__courseAudio.at(-1));
 
-async function openScenario(page: Page, scenario: string) {
-  await page.goto('./#/');
-  await openScenarioPage(page, scenario);
-}
-
 async function completeLesson(page: Page, fixture: Fixture) {
-  const lesson = page.getByRole('article', { name: fixture.title, exact: true });
-  await lesson.getByRole('button', { name: `開始課程：${fixture.title}`, exact: true }).click();
+  await page.goto('./#/');
+  await startPathLesson(page, fixture.title, '課程');
   const learners = [...fixture.original, ...fixture.variation].filter((line, index, all) =>
     line.learner && all.findIndex((other) => other.learner && other.ko === line.ko) === index);
 
@@ -607,10 +601,10 @@ for (const fixture of representative) {
     test.setTimeout(90000);
     await page.setViewportSize({ width: 320, height: 568 });
     await mockAudio(page);
-    await openScenario(page, fixture.scenario);
-    const simulation = page.getByRole('region', { name: '對話模擬', exact: true })
-      .locator('.simulation-entry').filter({ has: page.getByRole('heading', { name: fixture.title, exact: true }) });
-    await expect(simulation.getByRole('button', { name: '開始對話模擬' })).toBeDisabled();
+    await page.goto('./#/');
+    const menu = await openNodeMenu(page, fixture.title);
+    await expect(menu.getByRole('button', { name: '對話模擬', exact: true })).toBeDisabled();
+    await page.keyboard.press('Escape');
 
     await completeLesson(page, fixture);
     await page.getByRole('button', { name: '前往聽力練習', exact: true }).click();
@@ -629,9 +623,8 @@ for (const fixture of representative) {
     await expect(page.getByRole('heading', { name: '課程完成', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: '回到首頁', exact: true }).click();
-    await openScenario(page, fixture.scenario);
-    await expect(page.getByRole('article', { name: fixture.title, exact: true })).toContainText('已完成這堂課');
-    await simulation.getByRole('button', { name: '開始對話模擬' }).click();
+    await expect(pathNode(page, fixture.title)).toHaveAccessibleName(/已完成/);
+    await startPathActivity(page, '對話模擬', fixture.title, '對話模擬');
     await completeSimulation(page, fixture.original);
     await page.getByRole('button', { name: '再做一次對話模擬', exact: true }).click();
     await expect(page.getByRole('main')).toContainText('變化對話');
@@ -644,10 +637,9 @@ for (const scenario of scenarios) {
     test.setTimeout(120000);
     await mockAudio(page);
     for (const fixture of remaining.filter((item) => item.scenario === scenario)) {
-      await openScenario(page, scenario);
       await completeLesson(page, fixture);
-      await page.getByRole('link', { name: '返回這個旅遊情境' }).click();
-      await expect(page.getByRole('article', { name: fixture.title, exact: true })).toContainText('已完成這堂課');
+      await page.getByRole('button', { name: '回到首頁', exact: true }).click();
+      await expect(pathNode(page, fixture.title)).toHaveAccessibleName(/已完成/);
     }
   });
 }
@@ -704,7 +696,6 @@ test('新增課程後保留先前的學習進度、收藏句與未完成課程',
   });
   await page.reload();
 
-  await openScenario(page, '購物與付款');
   await completeLesson(page, representative.find((item) => item.scenario === '購物與付款')!);
   await page.getByRole('button', { name: '回到首頁', exact: true }).click();
   await page.reload();

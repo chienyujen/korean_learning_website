@@ -3,7 +3,7 @@ import { answerVisibleQuestion, type StepOptions } from './practice-helper';
 import { expectNoHorizontalOverflow, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
-import { openBasicScenario } from './helpers';
+import { startPathActivity } from './helpers';
 
 function at(day: number, time = '10:00:00') {
   const date = new Date(Date.UTC(2026, 11, 27 + day));
@@ -92,9 +92,7 @@ test('自由選課後跳過已學內容，隔天依優先順序安排複習', as
   await goHome(page);
 
   await page.getByRole('button', { name: '靜音模式' }).click();
-  await openBasicScenario(page);
-  await page.getByRole('region', { name: '聽力練習', exact: true })
-    .getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習');
   await answer(page);
   await goHome(page);
   await page.getByRole('button', { name: '靜音模式' }).click();

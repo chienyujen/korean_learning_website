@@ -19,6 +19,23 @@ import { type PracticeProps } from './practice-ui';
 
 
 
+/** Starts or resumes a simulation, playing its first turn inside the tap. */
+export function useBeginSimulation({ progress, update }: { progress: Progress; update: UpdateProgress }) {
+  const speech = useSpeech();
+  return (dialogueId: string) => {
+    if (!simulationUnlocked(progress, dialogueId)) return;
+    const id = simulationLessonId(dialogueId);
+    speech.stop();
+    let latest = progress;
+    update((current) => {
+      latest = startSimulation(current, dialogueId);
+      return latest;
+    });
+    playTurn(latest, id, speech, update);
+    navigateKeepingSpeech(id);
+  };
+}
+
 export function SimulationEntry({
   progress,
   update,
@@ -28,7 +45,7 @@ export function SimulationEntry({
   update: UpdateProgress;
   dialogueIds: string[];
 }) {
-  const speech = useSpeech();
+  const begin = useBeginSimulation({ progress, update });
   const dialogues = course.dialogues.filter((item) => dialogueIds.includes(item.id));
   if (dialogues.length === 0) return null;
   return (
@@ -49,17 +66,7 @@ export function SimulationEntry({
               className="secondary full-width"
               aria-label={`${active ? '繼續對話模擬' : session ? '再做一次對話模擬' : '開始對話模擬'}：${dialogue.title}`}
               disabled={!unlocked}
-              onClick={() => {
-                if (!simulationUnlocked(progress, dialogue.id)) return;
-                speech.stop();
-                let latest = progress;
-                update((current) => {
-                  latest = startSimulation(current, dialogue.id);
-                  return latest;
-                });
-                playTurn(latest, id, speech, update);
-                navigateKeepingSpeech(id);
-              }}
+              onClick={() => begin(dialogue.id)}
             >
               {active ? '繼續對話模擬' : session ? '再做一次對話模擬' : '開始對話模擬'}
             </button>

@@ -1,7 +1,7 @@
 import { startPathLesson } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { clips, finishClip, mockClips, withoutClips } from './audio-helper';
-import { mockSpeech, openBasicScenario, savedProgress, button } from './helpers';
+import { mockSpeech, startPathActivity, savedProgress, button } from './helpers';
 
 const builtIn = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
 async function openCompletedLesson(page: Page) {
@@ -24,8 +24,7 @@ async function openCompletedLesson(page: Page) {
 
 async function openListening(page: Page) {
   await page.goto('./');
-  await openBasicScenario(page);
-  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習');
 }
 
 test('示範句播放對應語速的朗讀音檔', async ({ page }) => {

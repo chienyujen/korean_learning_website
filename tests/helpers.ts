@@ -38,13 +38,22 @@ export async function startPathLesson(page: Page, title = '基本問候與溝通
   await expect(coursePath(page)).toHaveCount(0);
 }
 
-export async function openScenarioPage(page: Page, scenario: string) {
-  await pathSection(page, scenario).getByRole('link', { name: new RegExp(scenario) }).click();
-  await expect(page.getByRole('heading', { level: 1, name: scenario })).toBeVisible();
+/** Starts an activity from a node's menu, checking the exact label when given. */
+export async function startPathActivity(
+  page: Page,
+  activity: '聽力練習' | '對話模擬' | '查看對話',
+  title = '基本問候與溝通求助',
+  label?: string,
+) {
+  const menu = await openNodeMenu(page, title);
+  await menu.getByRole('button', label ? { name: label, exact: true } : { name: new RegExp(`^${activity}`) }).click();
+  await expect(coursePath(page)).toHaveCount(0);
 }
 
-export async function openBasicScenario(page: Page) {
-  await openScenarioPage(page, '基本問候與求助');
+/** Checks how many answers are stored for the first lesson. */
+export async function expectSavedAttempts(page: Page, count: number) {
+  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('korean-learning-progress')!) as Progress)
+    .attempts.filter((attempt) => attempt.lessonId === 'first-greetings').length)).toBe(count);
 }
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });

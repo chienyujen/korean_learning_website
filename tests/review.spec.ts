@@ -1,7 +1,7 @@
 import { startPathLesson } from './helpers';
 import { expectNoHorizontalOverflow, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
-import { openBasicScenario } from './helpers';
+import { startPathActivity } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 type Rating = '順利說出' | '猶豫後說出' | '說不出來';
@@ -183,8 +183,7 @@ test('不同日期成功口說並通過對應聽力後掌握句子，失敗會�
   await expect(sentenceCard(page)).not.toContainText('已掌握');
 
   await openTab(page, '學習');
-  await openBasicScenario(page);
-  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習');
   await listenHello(page, '您好。很高興見到您。', true);
   await page.getByRole('button', { name: '再練一次', exact: true }).click();
   await listenHello(page);
@@ -385,8 +384,7 @@ test('語音提示播放結束後才開始計時，提交答案時停止', async
     if (day > 0) await setDayOnReview(page, day);
     if (day === 0) {
       await openTab(page, '學習');
-      await openBasicScenario(page);
-      await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+      await startPathActivity(page, '聽力練習', undefined, '聽力練習');
     }
     else {
       await startReview(page);

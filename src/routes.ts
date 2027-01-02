@@ -13,9 +13,16 @@ function readHangulRoute(): string | null {
   return match ? `hangul/${match[1]}` : null;
 }
 
-function readScenarioRoute(): string | null {
-  const match = window.location.hash.match(/^#\/scenario\/([^/]+)$/);
+const dialogueRoute = /^#\/dialogue\/([^/]+)$/;
+
+/** The travel lesson whose dialogue is being read. */
+function readDialogueRoute(): string | null {
+  const match = window.location.hash.match(dialogueRoute);
   return match ? match[1] : null;
+}
+
+export function openDialogue(lessonId: string) {
+  window.location.hash = `#/dialogue/${lessonId}`;
 }
 
 export function navigate(lessonId?: string) {
@@ -34,7 +41,7 @@ function readRoutes() {
   return {
     lesson: readRoute(),
     hangul: readHangulRoute(),
-    scenario: readScenarioRoute(),
+    dialogue: readDialogueRoute(),
     favorites: window.location.hash === '#/favorites',
     tab: readTabRoute(),
   };
@@ -60,6 +67,7 @@ function readTabRoute(): Tab {
 export interface RouteChanges {
   previousLesson?: string;
   previousHangul?: string;
+  leftDialogue: boolean;
   keepSpeech: boolean;
 }
 
@@ -78,6 +86,7 @@ export function useRoutes(onLeave: (changes: RouteChanges) => void) {
       speechKeptFor = undefined;
       leave.current({
         keepSpeech,
+        leftDialogue: dialogueRoute.test(previousHash),
         previousLesson: previousLesson && previousLesson !== next.lesson ? previousLesson : undefined,
         previousHangul: previousHangul && next.hangul !== `hangul/${previousHangul}` ? previousHangul : undefined,
       });

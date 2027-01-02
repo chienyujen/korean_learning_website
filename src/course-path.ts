@@ -1,17 +1,19 @@
-import { course, type Lesson, type Scenario } from './content';
+import { course, listeningLessons, type Lesson, type Scenario } from './content';
 import { hangulLessons } from './hangul-content';
 import { getHangul, isActive, pendingVowelIntro } from './hangul-progress';
-import type { Progress } from './progress';
+import { isAnswered, simulationUnlocked, type Progress } from './progress';
 import { scenarioMastery, sentenceReviews } from './review';
+import { simulationLessonId } from './simulation-content';
 
 export type PathNodeState = 'completed' | 'current' | 'upcoming';
 
 export type ActivityStatus = 'start' | 'resume' | 'repeat';
 
-export interface PathActivity {
-  kind: 'lesson';
-  status: ActivityStatus;
-}
+export type PathActivity =
+  | { kind: 'lesson'; status: ActivityStatus }
+  | { kind: 'listening'; status: ActivityStatus; lesson: Lesson }
+  | { kind: 'simulation'; status: ActivityStatus; dialogueId: string; locked: boolean }
+  | { kind: 'dialogue'; status: 'start'; lesson: Lesson };
 
 function activityStatus(resumable: boolean, completed: boolean): ActivityStatus {
   return resumable ? 'resume' : completed ? 'repeat' : 'start';
@@ -23,7 +25,37 @@ export type PathNode = {
   description: string;
   state: PathNodeState;
   activities: PathActivity[];
-} & ({ kind: 'hangul'; startId: string } | { kind: 'travel'; lesson: Lesson });
+} & (
+  | { kind: 'hangul'; startId: string }
+  | { kind: 'travel'; lesson: Lesson; inProgress?: { answered: number; total: number } }
+);
+
+function activeSession(progress: Progress, id: string) {
+  const session = progress.activeSessions[id];
+  return session && session.position < session.queue.length ? session : undefined;
+}
+
+/** Each travel lesson maps to one dialogue and one listening set. */
+function travelActivities(progress: Progress, lesson: Lesson, completed: boolean): PathActivity[] {
+  const dialogueId = lesson.dialogueIds[0];
+  const listening = listeningLessons.find((item) => item.dialogueIds.includes(dialogueId));
+  const activities: PathActivity[] = [];
+  if (listening) {
+    activities.push({
+      kind: 'listening', lesson: listening,
+      status: activityStatus(Boolean(activeSession(progress, listening.id)), progress.completedLessonIds.includes(listening.id)),
+    });
+  }
+  activities.push({
+    kind: 'simulation', dialogueId, locked: !simulationUnlocked(progress, dialogueId),
+    status: activityStatus(
+      Boolean(activeSession(progress, simulationLessonId(dialogueId))),
+      (progress.completedSimulations?.[dialogueId] ?? 0) > 0,
+    ),
+  });
+  if (completed) activities.push({ kind: 'dialogue', status: 'start', lesson });
+  return activities;
+}
 
 export interface PathSection {
   scenario: Scenario;
@@ -64,10 +96,16 @@ export function coursePath(progress: Progress): PathSection[] {
     }
     for (const lesson of course.lessons) {
       if (lesson.scenarioId === scenario.id) {
-        const session = progress.activeSessions[lesson.id];
+        const session = activeSession(progress, lesson.id);
+        const completed = progress.completedLessonIds.includes(lesson.id);
+        const { state, activities } = progressOf(Boolean(session), completed);
         nodes.push({
-          kind: 'travel', id: lesson.id, title: lesson.title, description: lesson.description, lesson,
-          ...progressOf(Boolean(session && session.position < session.queue.length), progress.completedLessonIds.includes(lesson.id)),
+          kind: 'travel', id: lesson.id, title: lesson.title, description: lesson.description, lesson, state,
+          activities: [...activities, ...travelActivities(progress, lesson, completed)],
+          inProgress: session && {
+            answered: Math.min(session.position + (isAnswered(session) ? 1 : 0), session.queue.length),
+            total: session.queue.length,
+          },
         });
       }
     }

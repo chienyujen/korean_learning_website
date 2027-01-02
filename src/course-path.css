@@ -109,7 +109,7 @@
 }
 
 .path-header {
-  padding: 12px 16px 2px;
+  padding: 12px 16px;
   border: var(--outline);
   border-radius: 20px;
   background: var(--accent-soft);
@@ -261,4 +261,14 @@
 .node-menu .full-width {
   min-height: 52px;
   font-weight: 800;
+}
+
+.node-menu-actions {
+  display: grid;
+  gap: 14px;
+}
+
+.node-menu-locked {
+  margin: 8px 0 0;
+  text-align: center;
 }

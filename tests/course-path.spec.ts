@@ -163,6 +163,11 @@ test('在每日練習中完成的旅遊課程和韓文拼讀課顯示為已完�
   await expect(pathNode(page, '送氣音')).toHaveAccessibleName(/已完成/);
   const menu = await openNodeMenu(page, '送氣音');
   await expect(menu.getByRole('button', { name: '課程 · 再練一次' })).toBeVisible();
+  await menu.getByRole('button', { name: '關閉選單' }).click();
+  const travel = await openNodeMenu(page, '用餐結束與打包');
+  await travel.getByRole('button', { name: '查看對話', exact: true }).click();
+  const dialogue = course.dialogues.find((item) => item.id === lesson.dialogueIds[0])!;
+  await expect(page.getByRole('region', { name: dialogue.title }).locator('article')).toHaveCount(dialogue.sentenceIds.length);
 });
 
 test('跳過母音測驗後，母音節點沿用簡短母音複習，完成後仍是目前節點', async ({ page }) => {

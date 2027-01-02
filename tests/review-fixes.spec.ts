@@ -1,4 +1,4 @@
-import { pathSection, savedProgress, openTab, goHome } from './helpers';
+import { openNodeMenu, startPathActivity, pathSection, savedProgress, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { course, getSentence, listeningLessons, type Exercise } from '../src/content';
@@ -272,9 +272,9 @@ function simulationItems(dialogueId: string, index = 0) {
   return simulationScripts(dialogueId)[index].turns.map((turn) => ({ id: turn.id, kind: 'simulation' as const }));
 }
 
-async function startStandalone(page: Page, scenario = 'basic-greetings', title = '初次見面') {
-  await go(page, `#/scenario/${scenario}`);
-  await page.getByRole('button', { name: new RegExp(`^(開始|繼續|再做一次)對話模擬：${title}$`) }).click();
+async function startStandalone(page: Page, title = '基本問候與溝通求助') {
+  await go(page, '#/');
+  await startPathActivity(page, '對話模擬', title);
 }
 
 async function restoreBackup(page: Page, progress: Progress) {
@@ -488,8 +488,9 @@ test('C2 每日練習以其他課程學過的句子完成對話並解鎖模擬',
     await answer(page);
   }
   await goHome(page);
-  await go(page, '#/scenario/shopping-payment');
-  await expect(page.getByRole('button', { name: '開始對話模擬：結帳與付款方式' })).toBeEnabled();
+  await go(page, '#/');
+  const menu = await openNodeMenu(page, '結帳與付款方式');
+  await expect(menu.getByRole('button', { name: '對話模擬', exact: true })).toBeEnabled();
 });
 
 for (const source of ['local', 'backup'] as const) {
@@ -502,10 +503,11 @@ for (const source of ['local', 'backup'] as const) {
     progress.favorites = ['hello'];
     await setup(page, source === 'local' ? progress : blank());
     if (source === 'backup') await restoreBackup(page, progress);
-    await go(page, '#/scenario/basic-greetings');
-    await expect(page.getByRole('button', { name: '開始對話模擬：初次見面' })).toBeEnabled();
-    const thanks = course.dialogues.find((dialogue) => dialogue.id === 'thanks-dialogue')!;
-    await expect(page.getByRole('button', { name: `開始對話模擬：${thanks.title}` })).toBeDisabled();
+    await go(page, '#/');
+    const simulation = async (title: string) => (await openNodeMenu(page, title)).getByRole('button', { name: '對話模擬', exact: true });
+    await expect(await simulation('基本問候與溝通求助')).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await expect(await simulation('道謝與自我介紹')).toBeDisabled();
     const after = await saved(page);
     expect(after.attempts).toEqual(progress.attempts);
     expect(after.favorites).toEqual(['hello']);
@@ -615,12 +617,12 @@ test('C5 對話模擬以中文說明這次要表達的意思', async ({ page }) 
   progress.completedLessonIds = ['cafe-order-dialogue-lesson', 'payment-dialogue-lesson'];
   progress.completedSimulations = { 'payment-dialogue': 1 };
   await setup(page, progress);
-  await startStandalone(page, 'restaurant-cafe', '咖啡店內用或外帶');
+  await startStandalone(page, '咖啡店內用或外帶');
   await answer(page);
   await expect(page.locator('main .lead')).toContainText('不用，請給我冰的');
   await expect(page.getByRole('main')).not.toContainText('아니요, 아이스로 주세요.');
 
-  await startStandalone(page, 'shopping-payment', '結帳與付款方式');
+  await startStandalone(page, '結帳與付款方式');
   await expect(page.getByRole('main')).toContainText('變化對話');
   await expect(page.locator('main .lead')).toContainText('我要用現金付款');
   await expect(page.getByRole('main')).not.toContainText('현금으로 할게요.');
