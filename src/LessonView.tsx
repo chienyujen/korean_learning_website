@@ -114,7 +114,7 @@ export function LessonView({
               <section className="dialogue" aria-label={dialogue.title} key={id}>
                 <h2>{dialogue.title}</h2>
                 <p className="muted">{dialogue.context}</p>
-                <SpeechControls text={dialogue.sentenceIds.map((id) => getSentence(id).korean).join(' ')} />
+                <SpeechControls source={dialogue.sentenceIds.map((id) => getSentence(id))} />
                 {dialogue.sentenceIds.map((sentenceId) => (
                   <DialogueLine key={sentenceId} sentence={getSentence(sentenceId)} progress={progress} update={update} />
                 ))}
@@ -144,9 +144,9 @@ export function LessonView({
       return recordAnswer(prepared, lesson.id, answer, correct, undefined, speed);
     });
     if (exercise.type === 'listening') {
-      speech.speak(sentence.korean, speed ?? listeningSpeed(progress, sentence.id), false);
+      speech.speak(sentence, speed ?? listeningSpeed(progress, sentence.id), false);
     } else {
-      speech.speak(sentence.korean);
+      speech.speak(sentence);
     }
   }
 
@@ -158,7 +158,7 @@ export function LessonView({
       const base = session.retry && !session.deferredRetryPending ? current : rolloverSession(current, lesson.id, true);
       return updateSession(base, lesson.id, { answerRevealed: true, ...(timing ? { timing } : {}) });
     });
-    speech.speak(sentence.korean);
+    speech.speak(sentence);
   }
 
   function rateSpeaking(rating: SpeakingRating) {
@@ -187,7 +187,7 @@ export function LessonView({
     speech.stop();
     const current = nextProgress.activeSessions[lesson.id];
     const next = currentExercise(current);
-    if (next && current.stage === 'demo') speech.speak(getSentence(next.sentenceId).korean);
+    if (next && current.stage === 'demo') speech.speak(getSentence(next.sentenceId));
     if (latestProgress.activeSessions[lesson.id]?.simulation) {
       playSimulationTurn(latestProgress, lesson.id, speech, update);
     }
@@ -218,7 +218,7 @@ export function LessonView({
                 <FavoriteButton sentence={sentence} progress={progress} update={update} />
               </div>
             </div>
-            <SpeechControls text={sentence.korean} />
+            <SpeechControls source={sentence} />
             {sentence.words.length > 1 && (
               <ul className="word-meanings">
                 {sentence.words.map((word, index) => (
@@ -358,7 +358,7 @@ export function LessonView({
             <div className="favorite-action">
               <FavoriteButton sentence={sentence} progress={progress} update={update} />
             </div>
-            <SpeechControls text={sentence.korean} />
+            <SpeechControls source={sentence} />
             {attempt.silent && (
               <p className="notice">這次靜音作答不計入口說或聽力成功紀錄。恢復聲音後可以補做延後的練習。</p>
             )}
@@ -496,7 +496,7 @@ function DialogueLine({ sentence, progress, update }: { sentence: Sentence; prog
       {!showRomanization && (
         <button className="text-button" onClick={() => setShowRomanization(true)}>查看羅馬拼音</button>
       )}
-      <SpeechControls text={sentence.korean} compact />
+      <SpeechControls source={sentence} compact />
       <div className="favorite-action">
         <FavoriteButton sentence={sentence} progress={progress} update={update} />
       </div>

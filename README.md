@@ -18,3 +18,7 @@ npm test
 ## 試聽朗讀聲音
 
 需要 Node.js 22.18 以上。將 `GOOGLE_APPLICATION_CREDENTIALS` 設為儲存庫以外的服務帳戶 JSON 金鑰（或只含一個 JSON 檔的資料夾），可另設 `GOOGLE_CLOUD_PROJECT` 核對專案。執行 `npm run audition-voices` 後，開啟 `voice-samples/index.html` 試聽。對話內容和語速不變時，會沿用已產生的樣本。
+
+## 產生朗讀音檔
+
+新增或修改課程句子後，設定相同的環境變數並執行 `npm run generate-audio`。指令只會產生缺少或已變更的音檔。請一併提交 `public/audio/` 和 `src/audio-manifest.json`。

@@ -531,7 +531,7 @@ export function SimulationSummary({
               if (current.simulation) playTurn(latest, session.lessonId, speech, update);
               else if (current.stage === 'demo') {
                 const exercise = currentExercise(current);
-                if (exercise) speech.speak(getSentence(exercise.sentenceId).korean);
+                if (exercise) speech.speak(getSentence(exercise.sentenceId));
               }
             }
             window.scrollTo(0, 0);

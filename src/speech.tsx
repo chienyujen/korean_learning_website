@@ -1,20 +1,62 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AUDIO_DIR, type AudioManifest } from './audio-manifest';
+import audioManifest from './audio-manifest.json';
+import type { Sentence } from './content';
 import type { SpeechSpeed } from './progress';
+
+/** Plain text uses the built-in voice; sentences prefer their pre-generated audio. */
+export type SpeechSource = string | Sentence | Sentence[];
 
 interface SpeechContextValue {
   silent: boolean;
   silence: () => void;
   available: boolean;
+  canSpeak: (source: SpeechSource, speed?: SpeechSpeed) => boolean;
   error: string | null;
   speed: SpeechSpeed;
-  speak: (text: string, speed?: SpeechSpeed, rememberSpeed?: boolean, onEnd?: () => void) => boolean;
+  speak: (source: SpeechSource, speed?: SpeechSpeed, rememberSpeed?: boolean, onEnd?: () => void) => boolean;
   stop: () => void;
   onBeforeSpeak: (listener: () => void) => () => void;
   isPlaying: () => boolean;
   onPlaybackChange: (listener: (playing: boolean) => void) => () => void;
 }
 
+interface Item {
+  text: string;
+  id?: string;
+}
+
+interface Playback {
+  items: Item[];
+  index: number;
+  speed: SpeechSpeed;
+  onEnd?: () => void;
+  clip?: HTMLAudioElement;
+  utterance?: SpeechSynthesisUtterance;
+}
+
 const SpeechContext = createContext<SpeechContextValue | null>(null);
+const manifest: AudioManifest = audioManifest;
+const FAILURE = '朗讀失敗，請再試一次，或繼續進行不需語音的練習。';
+
+function toItems(source: SpeechSource): Item[] {
+  if (typeof source === 'string') return [{ text: source }];
+  return (Array.isArray(source) ? source : [source]).map((sentence) => ({ text: sentence.korean, id: sentence.id }));
+}
+
+let clipsSupported: boolean | undefined;
+function supportsClips(): boolean {
+  clipsSupported ??= Boolean(document.createElement('audio').canPlayType?.('audio/mpeg'));
+  return clipsSupported;
+}
+
+function findClip(item: Item, speed: SpeechSpeed, failed: Set<string>): string | undefined {
+  if (!item.id || !supportsClips()) return undefined;
+  const entry = manifest[item.id];
+  if (!entry || entry.text !== item.text) return undefined;
+  const file = entry[speed];
+  return file && !failed.has(file) ? file : undefined;
+}
 
 function findKoreanVoice(): SpeechSynthesisVoice | undefined {
   if (!('speechSynthesis' in window) || !window.speechSynthesis || !window.SpeechSynthesisUtterance) {
@@ -37,7 +79,11 @@ export function useSpeechController(
   silentRef.current = silent;
   const [available, setAvailable] = useState(() => Boolean(findKoreanVoice()));
   const [error, setError] = useState<string | null>(null);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const [failed, setFailed] = useState(() => new Set<string>());
+  const failedRef = useRef(failed);
+  const playbackRef = useRef<Playback | null>(null);
+  // iOS only lets an element play outside a tap after that same element played during one.
+  const playerRef = useRef<HTMLAudioElement | null>(null);
   const [beforeSpeak] = useState(() => new Set<() => void>());
   const [playbackListeners] = useState(() => new Set<(playing: boolean) => void>());
   function setPlayback(value: boolean) {
@@ -58,23 +104,46 @@ export function useSpeechController(
     };
   }
 
+  function halt(playback: Playback | null) {
+    const synth = window.speechSynthesis;
+    const speaking = Boolean(playback?.utterance);
+    if (playback?.clip) {
+      playback.clip.onended = null;
+      playback.clip.onerror = null;
+      playback.clip.pause();
+      playback.clip = undefined;
+    }
+    if (playback) playback.utterance = undefined;
+    if (synth && (speaking || synth.speaking || synth.pending)) synth.cancel();
+  }
+
   useEffect(() => {
     const synth = window.speechSynthesis;
-    if (!synth) return;
     const refresh = () => setAvailable(Boolean(findKoreanVoice()));
-    refresh();
-    synth.addEventListener('voiceschanged', refresh);
+    const retryClips = () => {
+      failedRef.current = new Set();
+      setFailed(failedRef.current);
+    };
+    window.addEventListener('online', retryClips);
+    if (synth) {
+      refresh();
+      synth.addEventListener('voiceschanged', refresh);
+    }
     return () => {
-      synth.removeEventListener('voiceschanged', refresh);
-      synth.cancel();
+      window.removeEventListener('online', retryClips);
+      halt(playbackRef.current);
+      playbackRef.current = null;
+      if (synth) {
+        synth.removeEventListener('voiceschanged', refresh);
+        synth.cancel();
+      }
     };
   }, []);
 
   function stop() {
-    const synth = window.speechSynthesis;
-    const active = utteranceRef.current !== null;
-    utteranceRef.current = null;
-    if (synth && (active || synth.speaking || synth.pending)) synth.cancel();
+    const active = playbackRef.current;
+    playbackRef.current = null;
+    halt(active);
     if (active) setPlayback(false);
   }
 
@@ -85,51 +154,127 @@ export function useSpeechController(
     for (const listener of beforeSpeak) listener();
   }
 
-  function speak(text: string, requestedSpeed?: SpeechSpeed, rememberSpeed = true, onEnd?: () => void): boolean {
+  function canSpeak(source: SpeechSource, requestedSpeed = speed): boolean {
+    return available || toItems(source).every((item) => findClip(item, requestedSpeed, failed));
+  }
+
+  function end(playback: Playback, completed: boolean) {
+    if (playbackRef.current !== playback) return;
+    playbackRef.current = null;
+    if (completed) playback.onEnd?.();
+    setPlayback(false);
+  }
+
+  function advance(playback: Playback) {
+    playback.index += 1;
+    if (playback.index >= playback.items.length) end(playback, true);
+    else playItem(playback);
+  }
+
+  function playBuiltIn(playback: Playback): boolean {
+    const voice = findKoreanVoice();
+    if (!voice) {
+      setAvailable(false);
+      end(playback, false);
+      return false;
+    }
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const utterance = new SpeechSynthesisUtterance(playback.items[playback.index].text);
+    utterance.voice = voice;
+    utterance.lang = 'ko-KR';
+    utterance.rate = playback.speed === 'slow' ? 0.65 : 1;
+    const current = () => playbackRef.current === playback && playback.utterance === utterance;
+    utterance.onerror = (event) => {
+      if (!current()) return;
+      playback.utterance = undefined;
+      end(playback, false);
+      if (event.error === 'canceled' || event.error === 'interrupted') return;
+      setError(FAILURE);
+    };
+    utterance.onend = () => {
+      if (!current()) return;
+      playback.utterance = undefined;
+      advance(playback);
+    };
+    playback.utterance = utterance;
+    try {
+      synth.speak(utterance);
+      return true;
+    } catch {
+      playback.utterance = undefined;
+      end(playback, false);
+      setError(FAILURE);
+      return false;
+    }
+  }
+
+  function playClip(playback: Playback, file: string) {
+    const player = (playerRef.current ??= new Audio());
+    const index = playback.index;
+    const current = () => playbackRef.current === playback && playback.clip === player && playback.index === index;
+    const release = () => {
+      player.onended = null;
+      player.onerror = null;
+      playback.clip = undefined;
+    };
+    const fail = (reason?: unknown) => {
+      if (!current()) return;
+      release();
+      player.pause();
+      if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
+        if (findKoreanVoice()) playBuiltIn(playback);
+        else {
+          end(playback, false);
+          setError(FAILURE);
+        }
+        return;
+      }
+      failedRef.current = new Set(failedRef.current).add(file);
+      setFailed(failedRef.current);
+      playBuiltIn(playback);
+    };
+    playback.clip = player;
+    player.onended = () => {
+      if (!current()) return;
+      release();
+      advance(playback);
+    };
+    player.onerror = () => fail();
+    player.src = `${import.meta.env.BASE_URL}${AUDIO_DIR}${file}`;
+    player.play().catch(fail);
+  }
+
+  function playItem(playback: Playback): boolean {
+    const file = findClip(playback.items[playback.index], playback.speed, failedRef.current);
+    if (!file) return playBuiltIn(playback);
+    playClip(playback, file);
+    return true;
+  }
+
+  function speak(source: SpeechSource, requestedSpeed?: SpeechSpeed, rememberSpeed = true, onEnd?: () => void): boolean {
     if (silentRef.current) return false;
     for (const listener of beforeSpeak) listener();
     const voice = findKoreanVoice();
     setAvailable(Boolean(voice));
     setError(null);
-    if (!voice) return false;
-    const synth = window.speechSynthesis;
-    synth.cancel();
+    const items = toItems(source);
     const selected = requestedSpeed ?? speed;
+    if (items.length === 0) return false;
+    if (!voice && !items.every((item) => findClip(item, selected, failedRef.current))) return false;
+    const previous = playbackRef.current;
+    playbackRef.current = null;
+    halt(previous);
     if (rememberSpeed && requestedSpeed && requestedSpeed !== speed) onSpeedChange(requestedSpeed);
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.voice = voice;
-    utterance.lang = 'ko-KR';
-    utterance.rate = selected === 'slow' ? 0.65 : 1;
-    utterance.onerror = (event) => {
-      if (utteranceRef.current !== utterance) return;
-      utteranceRef.current = null;
-      setPlayback(false);
-      if (event.error === 'canceled' || event.error === 'interrupted') return;
-      setError('朗讀失敗，請再試一次，或繼續進行不需語音的練習。');
-    };
-    utterance.onend = () => {
-      if (utteranceRef.current === utterance) {
-        utteranceRef.current = null;
-        onEnd?.();
-        setPlayback(false);
-      }
-    };
-    utteranceRef.current = utterance;
+    const playback: Playback = { items, index: 0, speed: selected, onEnd };
+    playbackRef.current = playback;
     setPlayback(true);
-    try {
-      synth.speak(utterance);
-      return true;
-    } catch {
-      utteranceRef.current = null;
-      setPlayback(false);
-      setError('朗讀失敗，請再試一次，或繼續進行不需語音的練習。');
-      return false;
-    }
+    return playItem(playback);
   }
 
   return {
-    available, error, speed, speak, stop, onBeforeSpeak, silent, silence,
-    isPlaying: () => utteranceRef.current !== null, onPlaybackChange,
+    available, canSpeak, error, speed, speak, stop, onBeforeSpeak, silent, silence,
+    isPlaying: () => playbackRef.current !== null, onPlaybackChange,
   };
 }
 
@@ -143,13 +288,18 @@ export function useSpeech(): SpeechContextValue {
   return context;
 }
 
-export function SpeechControls({ text, compact = false }: { text: string; compact?: boolean }) {
+export function SpeechControls({ text, source = text ?? '', compact = false }: {
+  text?: string;
+  source?: SpeechSource;
+  compact?: boolean;
+}) {
   const speech = useSpeech();
   if (speech.silent) return null;
+  const available = speech.canSpeak(source);
   if (compact) {
     return (
       <div className="speech">
-        <button className="secondary" disabled={!speech.available || speech.silent} onClick={() => speech.speak(text)}>
+        <button className="secondary" disabled={!available} onClick={() => speech.speak(source)}>
           朗讀這句
         </button>
       </div>
@@ -158,18 +308,17 @@ export function SpeechControls({ text, compact = false }: { text: string; compac
   return (
     <div className="speech">
       <div className="speech-controls">
-        <button className="secondary" disabled={!speech.available || speech.silent} aria-pressed={speech.speed === 'slow'} onClick={() => speech.speak(text, 'slow')}>
+        <button className="secondary" disabled={!available} aria-pressed={speech.speed === 'slow'} onClick={() => speech.speak(source, 'slow')}>
           慢速朗讀
         </button>
-        <button className="secondary" disabled={!speech.available || speech.silent} aria-pressed={speech.speed === 'normal'} onClick={() => speech.speak(text, 'normal')}>
+        <button className="secondary" disabled={!available} aria-pressed={speech.speed === 'normal'} onClick={() => speech.speak(source, 'normal')}>
           正常朗讀
         </button>
-        <button className="secondary" disabled={!speech.available || speech.silent} onClick={() => speech.speak(text)}>
+        <button className="secondary" disabled={!available} onClick={() => speech.speak(source)}>
           重播
         </button>
       </div>
-      {speech.silent && <p className="muted small">靜音模式已開啟，您可以繼續閱讀與練習。</p>}
-      {!speech.silent && !speech.available && (
+      {!available && (
         <p className="notice">
           目前無法使用韓語語音。請在 iPhone 的「設定」中檢查輔助使用的語音內容，確認已下載韓語語音，並重新開啟網站。您仍可繼續閱讀與練習。
         </p>

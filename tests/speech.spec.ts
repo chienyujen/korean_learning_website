@@ -1,8 +1,10 @@
+import { withoutClips } from './audio-helper';
 import { expect, test, type Page } from '@playwright/test';
 
 type Spoken = { text: string; lang: string; rate: number; voice: string | null };
 
 async function mockSpeech(page: Page, mode: 'korean' | 'none' | 'unsupported' | 'delayed') {
+  await withoutClips(page);
   await page.addInitScript((speechMode) => {
     const spoken: Spoken[] = [];
     Object.defineProperty(window, '__spoken', { value: spoken });

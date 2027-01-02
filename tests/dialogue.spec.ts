@@ -1,3 +1,4 @@
+import { bridgeClipsToSpeech, withoutClips } from './audio-helper';
 import { expectNoHorizontalOverflow } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
@@ -13,6 +14,7 @@ const day = (offset: number) => new Date(Date.UTC(2026, 11, 27 + offset, 2, 0, 0
 
 async function setup(page: Page, options: { completed?: boolean; silent?: boolean; available?: boolean } = {}) {
   await page.clock.install({ time: day(0) });
+  await (options.available === false ? withoutClips(page) : bridgeClipsToSpeech(page));
   await page.addInitScript((available) => {
     const state: AudioState = { spoken: [], current: null, autoEnd: true, available };
     Object.defineProperty(window, '__dialogueAudio', { value: state });

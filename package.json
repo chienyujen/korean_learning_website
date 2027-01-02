@@ -9,7 +9,8 @@
     "test": "playwright test",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "audition-voices": "node scripts/audition-voices.ts"
+    "audition-voices": "node scripts/audition-voices.ts",
+    "generate-audio": "node scripts/generate-audio.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

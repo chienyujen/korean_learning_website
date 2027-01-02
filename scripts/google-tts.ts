@@ -99,11 +99,17 @@ export async function connectTts(location = process.env.GOOGLE_APPLICATION_CREDE
   const token = await requestToken(credentials);
 
   async function call(path: string, payload?: object) {
-    const response = await fetch(`${apiUrl}/${path}`, {
+    const send = () => fetch(`${apiUrl}/${path}`, {
       method: payload ? 'POST' : 'GET',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: payload ? JSON.stringify(payload) : undefined,
     });
+    let response = await send();
+    // Quotas reset per minute, so wait long enough for the window to pass.
+    for (let attempt = 1; attempt <= 6 && (response.status === 429 || response.status >= 500); attempt++) {
+      await new Promise((done) => setTimeout(done, attempt * 5000));
+      response = await send();
+    }
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(`Text-to-Speech 呼叫失敗（${response.status}）：${body.error?.message ?? '未知錯誤'}`);

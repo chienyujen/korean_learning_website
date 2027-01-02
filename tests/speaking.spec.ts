@@ -1,3 +1,4 @@
+import { bridgeClipsToSpeech } from './audio-helper';
 import { expectNoHorizontalOverflow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { answerChoices, openBasicScenario } from './helpers';
@@ -18,6 +19,7 @@ async function reachSpeaking(page: Page) {
 }
 
 async function mockSpeech(page: Page) {
+  await bridgeClipsToSpeech(page);
   await page.addInitScript(() => {
     const spoken: string[] = [];
     Object.defineProperty(window, '__spoken', { value: spoken });
@@ -265,11 +267,11 @@ async function mockMicrophone(page: Page, mode: MicMode) {
     const originalPlay = HTMLMediaElement.prototype.play;
     const originalPause = HTMLMediaElement.prototype.pause;
     HTMLMediaElement.prototype.play = function () {
-      state.played++;
+      if (!this.src.includes('/audio/')) state.played++;
       return originalPlay.call(this);
     };
     HTMLMediaElement.prototype.pause = function () {
-      state.paused++;
+      if (!this.src.includes('/audio/')) state.paused++;
       return originalPause.call(this);
     };
   }, mode);

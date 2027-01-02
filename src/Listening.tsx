@@ -23,9 +23,10 @@ export function ListeningQuestion({
   const speech = useSpeech();
   const [played, setPlayed] = useState(false);
   const [playedSpeed, setPlayedSpeed] = useState<SpeechSpeed>(speed);
+  const available = speech.canSpeak(sentence, played ? playedSpeed : speed);
 
   function play(requested: SpeechSpeed = played ? playedSpeed : speed) {
-    if (speech.speak(sentence.korean, requested, false)) {
+    if (speech.speak(sentence, requested, false)) {
       setPlayedSpeed(requested);
       setPlayed(true);
     }
@@ -39,26 +40,26 @@ export function ListeningQuestion({
       <div className="card speaking-prompt">
         <p className="muted">本次語速：{speed === 'slow' ? '慢速' : '正常'}</p>
         <div className="listening-controls">
-          <button className="primary" disabled={!speech.available} onClick={() => play(played ? playedSpeed : speed)}>
+          <button className="primary" disabled={!available} onClick={() => play(played ? playedSpeed : speed)}>
             {played ? '重播聽力' : '播放聽力'}
           </button>
           {played && (
             <button
               className="secondary"
-              disabled={!speech.available}
+              disabled={!available}
               onClick={() => play(playedSpeed === 'slow' ? 'normal' : 'slow')}
             >
               {playedSpeed === 'slow' ? '正常速度重播' : '慢速重播'}
             </button>
           )}
         </div>
-        {!speech.available && (
+        {!available && (
           <p className="notice">
             目前無法使用韓語語音。請在 iPhone 的「設定」中檢查輔助使用的語音內容，確認已下載韓語語音，並重新開啟網站。您仍可繼續閱讀與練習。
           </p>
         )}
         {speech.error && <p className="notice" role="status">{speech.error}</p>}
-        {(!speech.available || speech.error) && (
+        {(!available || speech.error) && (
           <div className="listening-controls fallback-action">
             <button className="secondary" onClick={onFallback}>改做不需語音的練習</button>
           </div>

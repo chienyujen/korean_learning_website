@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { course, getSentence, type Lesson } from './content';
 import { DialogueSimulation, playTurn as playSimulationTurn, SimulationSummary } from './DialogueSimulation';
 import { SpeechProvider, useSpeechController } from './speech';
@@ -19,9 +20,10 @@ import { useProgress } from './useProgress';
 
 export default function App() {
   const { progress, progressRef, storageError, update, restore } = useProgress();
+  const stopSpeech = useRef<() => void>(() => {});
   const routes = useRoutes(({ previousLesson: previous, previousHangul }) => {
     if (previous) {
-      window.speechSynthesis?.cancel();
+      stopSpeech.current();
       const previousSession = progressRef.current.activeSessions[previous];
       if (previousSession && previousSession.position < previousSession.queue.length &&
           isAnswered(previousSession)) {
@@ -29,7 +31,7 @@ export default function App() {
       }
     }
     if (previousHangul) {
-      window.speechSynthesis?.cancel();
+      stopSpeech.current();
       if (leaveHangul(progressRef.current, previousHangul) !== progressRef.current) {
         update((current) => leaveHangul(current, previousHangul));
       }
@@ -45,6 +47,8 @@ export default function App() {
   const speech = useSpeechController(progress.settings.speechSpeed, (speechSpeed) => {
     update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }));
   }, Boolean(progress.settings.silentMode));
+
+  stopSpeech.current = speech.stop;
 
   const scenario = scenarioRoute ? course.scenarios.find((item) => item.id === scenarioRoute) : undefined;
   const today = useToday();
@@ -65,7 +69,7 @@ export default function App() {
     if (!current) return;
     speech.stop();
     const exercise = currentExercise(current);
-    if (exercise && current.stage === 'demo') speech.speak(getSentence(exercise.sentenceId).korean);
+    if (exercise && current.stage === 'demo') speech.speak(getSentence(exercise.sentenceId));
     else if (current.stage === 'demo') {
       const hangulId = hangulReviewId(current);
       if (hangulId) speech.speak(getHangulItem(hangulId).speech);
@@ -108,7 +112,7 @@ export default function App() {
       speech.stop();
       const exercise = current ? currentExercise(current) : undefined;
       if (mode.speakDemo && current?.stage === 'demo' && exercise) {
-        speech.speak(getSentence(exercise.sentenceId).korean);
+        speech.speak(getSentence(exercise.sentenceId));
       }
       navigate(target.id);
       return;
@@ -122,7 +126,7 @@ export default function App() {
     const current = progressRef.current.activeSessions[target.id];
     const exercise = currentExercise(current);
     speech.stop();
-    if (exercise && current.stage === 'demo') speech.speak(getSentence(exercise.sentenceId).korean);
+    if (exercise && current.stage === 'demo') speech.speak(getSentence(exercise.sentenceId));
     navigate(target.id);
   }
 

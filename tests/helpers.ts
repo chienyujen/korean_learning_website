@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import type { Progress } from '../src/progress';
+import { bridgeClipsToSpeech, withoutClips } from './audio-helper';
 
 export async function answerChoices(page: Page) {
   const choices = [
@@ -50,9 +51,11 @@ interface SpeechMockOptions {
   autoEnd?: boolean;
   defaultRate?: boolean;
   controllable?: boolean;
+  separateClips?: boolean;
 }
 
 export async function mockSpeech(page: Page, options: SpeechMockOptions = {}) {
+  if (!options.separateClips) await (options.available === false ? withoutClips(page) : bridgeClipsToSpeech(page));
   await page.addInitScript((config) => {
     const spoken: string[] = [];
     const audio = { spoken };
