@@ -4,6 +4,7 @@ import { course, listeningLessons } from './src/content.ts';
 import { validateCompleteCourse, validateContent } from './src/validate-content.ts';
 import { validateHangulContent } from './src/hangul-content.ts';
 import { validateSimulations } from './src/simulation-content.ts';
+import { validateAudio } from './scripts/audio-catalog.ts';
 
 export default defineConfig({
   base: '/korean_learning_website/',
@@ -16,6 +17,13 @@ export default defineConfig({
         validateCompleteCourse(course, listeningLessons);
         validateHangulContent();
         validateSimulations();
+      },
+    },
+    {
+      name: 'validate-audio',
+      apply: 'build',
+      buildStart() {
+        validateAudio();
       },
     },
   ],

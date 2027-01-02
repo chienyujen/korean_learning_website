@@ -94,6 +94,19 @@ export function priorityVowelIds(progress: Progress): string[] {
   return assessment.answers.filter((answer) => answer.result !== 'correct').map((answer) => answer.itemId);
 }
 
+/** The targeted or shortened vowel session recommended after the assessment, until it is completed. */
+export function pendingVowelIntro(progress: Progress): { id: 'quick-vowels' | 'priority'; description: string } | null {
+  const { completedLessonIds } = getHangul(progress);
+  if (progress.assessment?.status === 'skipped' && !completedLessonIds.includes('quick-vowels')) {
+    return { id: 'quick-vowels', description: '先用 4 個母音做簡短複習，再學習其他韓文內容。' };
+  }
+  const priority = priorityVowelIds(progress);
+  if (priority.length > 0 && !completedLessonIds.includes('priority')) {
+    return { id: 'priority', description: `優先學習：${priority.map((id) => getHangulItem(id).korean).join('、')}` };
+  }
+  return null;
+}
+
 export function dueHangulIds(progress: Progress): string[] {
   const today = localDate();
   const untaughtPriority = new Set(

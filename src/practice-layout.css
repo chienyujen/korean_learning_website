@@ -1,0 +1,184 @@
+.app:has(.practice-layout) > .backup-warning {
+  margin-top: max(12px, env(safe-area-inset-top));
+}
+
+.practice-layout {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.practice-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: 10px;
+}
+
+.practice-exit {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 14px;
+}
+
+.practice-bar progress {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+}
+
+.practice-bar .silent-toggle {
+  flex: none;
+  white-space: nowrap;
+}
+
+.practice-layout main {
+  padding-top: 6px;
+}
+
+.practice-layout .progress-row {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.practice-title {
+  min-width: 0;
+}
+
+.practice-layout .progress-row:has(.practice-category-detail) {
+  align-items: flex-start;
+}
+
+.practice-category-detail {
+  display: block;
+  margin-top: 4px;
+}
+
+.practice-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.practice-layout .actions {
+  border-top: var(--divider);
+}
+
+.practice-layout h1 {
+  font-size: 1.5rem;
+}
+
+.practice-layout .korean {
+  font-size: 1.85rem;
+  word-break: keep-all;
+}
+
+.practice-layout .korean.large {
+  font-size: clamp(2.3rem, 11.5vw, 2.8rem);
+  line-height: 1.35;
+}
+
+.practice-layout .korean.large.hangul-letter {
+  font-size: clamp(3.2rem, 17vw, 4.2rem);
+  line-height: 1.2;
+}
+
+.practice-layout .word,
+.practice-layout .speaking-hint {
+  font-size: 1.6rem;
+}
+
+.practice-layout .speech-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.practice-layout .speech-controls .speech-replay,
+.practice-layout .listening-controls .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 76px;
+  border-radius: 22px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.practice-layout .speech-controls .speech-replay::before,
+.practice-layout .listening-controls .primary::before {
+  content: "";
+  flex: none;
+  width: 30px;
+  height: 30px;
+  background: currentColor;
+  -webkit-mask: var(--speaker-icon) center / contain no-repeat;
+  mask: var(--speaker-icon) center / contain no-repeat;
+  --speaker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3z'/%3E%3Cpath d='M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.practice-layout .simulation-partner {
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.practice-layout .simulation-partner .hint-area {
+  margin-top: 12px;
+}
+
+.practice-layout .simulation-partner .listening-controls .primary {
+  min-height: 72px;
+}
+
+.practice-layout .feedback .speech-controls .speech-replay {
+  min-height: 60px;
+  font-size: 1.15rem;
+}
+.practice-layout .daily-category {
+  display: inline-block;
+  margin: 0;
+  padding: 1px 10px;
+  border: var(--outline-thin);
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.8rem;
+  letter-spacing: 0;
+}
+.practice-layout main > section > .eyebrow {
+  margin-bottom: 4px;
+}
+
+.practice-layout .lead {
+  margin-bottom: 14px;
+}
+
+.practice-layout .demonstration {
+  padding: 16px 14px;
+  margin-bottom: 16px;
+}
+
+.practice-layout .demonstration .korean.large {
+  margin-bottom: 8px;
+}
+
+.practice-layout .demonstration .romanization {
+  margin-bottom: 0;
+}
+
+.practice-layout .demonstration .translation {
+  margin-top: 6px;
+}
+
+.practice-layout main > section > .favorite-action {
+  text-align: center;
+}

@@ -1,38 +1,28 @@
 :root {
-  color-scheme: light dark;
-  --background: #fbf3e8;
-  --surface: #fffaf3;
-  --surface-alt: #f3e4d2;
-  --text: #3e2c22;
-  --muted: #705747;
-  --border: #e5d2be;
-  --accent: #a94d2a;
-  --accent-text: #fffaf3;
-  --accent-soft: #f8e2d2;
-  --success: #326b43;
-  --success-soft: #e5efdf;
-  --shadow: 0 8px 24px rgb(92 54 28 / 7%);
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color-scheme: only light;
+  --background: #faf8f0;
+  --surface: #ffffff;
+  --surface-alt: #eef4f7;
+  --text: #333b3b;
+  --muted: #566060;
+  --border: #333b3b;
+  --divider: 2px solid #c9cfcb;
+  --accent: #89b5d0;
+  --accent-text: #333b3b;
+  --accent-soft: #dcebf4;
+  --accent-strong: #245a7a;
+  --success: #f3edb5;
+  --needs-practice: #f0c4c8;
+  --outline: 2.5px solid var(--border);
+  --outline-thin: 2px solid var(--border);
+  --press: transform 80ms ease-out, box-shadow 80ms ease-out;
+  --korean-font: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --shadow: 0 4px 0 var(--border);
+  --font: "Chiron GoRound TC", ui-rounded, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-family: var(--font);
   font-size: 17px;
   line-height: 1.6;
   -webkit-text-size-adjust: 100%;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #211b17;
-    --surface: #2d251f;
-    --surface-alt: #3b3027;
-    --text: #f8ecdf;
-    --muted: #cdb6a3;
-    --border: #514135;
-    --accent: #efaa80;
-    --accent-text: #2b1b12;
-    --accent-soft: #493124;
-    --success: #a6d4ad;
-    --success-soft: #293b2b;
-    --shadow: none;
-  }
 }
 
 * {
@@ -62,22 +52,30 @@ a {
 button {
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid transparent;
-  border-radius: 14px;
+  border: var(--outline);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  transition: var(--press);
   padding: 10px 14px;
   cursor: pointer;
   color: var(--text);
   background: var(--surface);
 }
 
+:is(button, .scenario-link, .backup-file):active:not(:disabled, .text-button) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--border);
+}
+
 button:disabled {
   cursor: default;
   opacity: 0.5;
+  box-shadow: none;
 }
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--accent-strong);
   outline-offset: 3px;
 }
 
@@ -87,8 +85,14 @@ p {
   margin-top: 0;
 }
 
+h1,
+h2,
+h3 {
+  font-weight: 800;
+}
+
 h1 {
-  font-size: 1.75rem;
+  font-size: 1.8rem;
   line-height: 1.35;
   margin-bottom: 12px;
 }
@@ -127,7 +131,7 @@ p {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px 10px;
   min-height: 44px;
   color: var(--text);
   font-weight: 700;
@@ -139,6 +143,7 @@ p {
   place-items: center;
   width: 38px;
   height: 38px;
+  border: var(--outline);
   border-radius: 12px;
   background: var(--accent);
   color: var(--accent-text);
@@ -152,7 +157,7 @@ main {
 }
 
 .eyebrow {
-  color: var(--accent);
+  color: var(--accent-strong);
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -177,23 +182,22 @@ main {
   align-items: center;
   justify-content: center;
   min-height: 150px;
+  border: var(--outline);
   border-radius: 28px;
-  background:
-    radial-gradient(circle at 100% 0%, var(--surface) 0 12%, transparent 12.5%),
-    radial-gradient(circle at 0% 100%, var(--surface-alt) 0 14%, transparent 14.5%),
-    var(--accent-soft);
-  color: var(--accent);
-  font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  box-shadow: var(--shadow);
+  background: var(--accent);
+  color: var(--text);
+  font-family: var(--korean-font);
   font-size: 2.8rem;
   font-weight: 700;
 }
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--outline);
   border-radius: 22px;
-  padding: 20px;
-  margin-bottom: 18px;
+  padding: 18px;
+  margin-bottom: 22px;
   box-shadow: var(--shadow);
 }
 
@@ -212,13 +216,31 @@ main {
 .notice {
   background: var(--accent-soft);
   color: var(--text);
+  border: var(--outline-thin);
   border-radius: 14px;
   padding: 12px 14px;
   font-size: 0.92rem;
 }
 
-.success-text {
-  color: var(--success);
+.success-text,
+.practice-text {
+  display: inline-block;
+  width: fit-content;
+  padding: 2px 10px;
+  border: var(--outline-thin);
+  border-radius: 12px;
+  background: var(--success);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.practice-text,
+.notice.needs-practice {
+  background: var(--needs-practice);
+}
+
+.recording-text {
+  color: var(--accent-strong);
   font-weight: 700;
 }
 
@@ -226,7 +248,7 @@ main {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -235,8 +257,8 @@ main {
   bottom: 0;
   z-index: 2;
   display: flex;
-  gap: 10px;
-  padding: 12px 0 max(16px, env(safe-area-inset-bottom));
+  gap: 12px;
+  padding: 12px 0 max(18px, env(safe-area-inset-bottom));
   background: var(--background);
 }
 
@@ -254,16 +276,21 @@ main {
 .primary {
   background: var(--accent);
   color: var(--accent-text);
+  font-weight: 800;
 }
 
 .secondary {
   background: var(--surface);
   border-color: var(--border);
+  font-weight: 700;
 }
 
 .text-button {
+  border-color: transparent;
+  box-shadow: none;
   background: transparent;
-  color: var(--accent);
+  font-weight: 700;
+  color: var(--accent-strong);
   padding: 6px 8px;
   font-size: 0.92rem;
 }
@@ -280,9 +307,9 @@ main {
 progress {
   display: block;
   width: 100%;
-  height: 8px;
+  height: 16px;
   margin: 0 0 24px;
-  border: 0;
+  border: var(--outline);
   border-radius: 99px;
   overflow: hidden;
   appearance: none;
@@ -311,7 +338,7 @@ progress::-moz-progress-bar {
 .korean,
 .word,
 .word-meanings [lang="ko"] {
-  font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-family: var(--korean-font);
 }
 
 .korean {
@@ -328,7 +355,7 @@ progress::-moz-progress-bar {
 
 .demonstration {
   text-align: center;
-  padding: 32px 18px;
+  padding: 22px 18px;
 }
 
 .romanization {
@@ -346,7 +373,7 @@ progress::-moz-progress-bar {
 .word-meanings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px 10px;
   list-style: none;
   padding: 0;
   margin: 18px 0 0;
@@ -356,6 +383,7 @@ progress::-moz-progress-bar {
   display: flex;
   flex-direction: column;
   padding: 10px 14px;
+  border: var(--outline-thin);
   border-radius: 14px;
   background: var(--surface-alt);
 }
@@ -372,13 +400,14 @@ progress::-moz-progress-bar {
 
 .choices {
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
 .choice {
   width: 100%;
-  padding: 18px;
+  padding: 16px;
   text-align: left;
+  font-weight: 700;
   border-color: var(--border);
   border-radius: 18px;
   box-shadow: var(--shadow);
@@ -398,14 +427,14 @@ progress::-moz-progress-bar {
   display: flex;
   flex-wrap: wrap;
   align-content: center;
-  gap: 10px;
+  gap: 12px 10px;
   margin-bottom: 16px;
 }
 
 .selected-words {
   min-height: 130px;
   padding: 14px;
-  border: 2px dashed var(--border);
+  border: 2.5px dashed var(--border);
   border-radius: 18px;
   background: var(--surface);
 }
@@ -428,22 +457,48 @@ progress::-moz-progress-bar {
 }
 
 .selected-words .word {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.selected-words .word .romanization {
+  color: var(--text);
 }
 
 .word .romanization {
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font);
   font-size: 0.8rem;
   font-weight: 400;
 }
 
-.feedback.correct h1 {
-  color: var(--success);
+.feedback {
+  padding: 18px 14px;
+  margin-bottom: 8px;
+  border: var(--outline);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  animation: feedback-in 240ms ease-out;
 }
 
-.feedback.incorrect h1 {
-  color: var(--accent);
+.feedback.correct {
+  background: var(--success);
+}
+
+.feedback.incorrect {
+  background: var(--needs-practice);
+}
+
+.feedback > :last-child {
+  margin-bottom: 0;
+}
+
+.feedback > .muted {
+  color: var(--text);
+}
+
+@keyframes feedback-in {
+  from {
+    background-color: var(--background);
+  }
 }
 
 .speech {
@@ -453,7 +508,7 @@ progress::-moz-progress-bar {
 .speech-controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .speech-controls button {
@@ -462,8 +517,7 @@ progress::-moz-progress-bar {
 }
 
 .speech-controls button[aria-pressed="true"]:not(:disabled) {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+  background: var(--accent);
   color: var(--text);
 }
 
@@ -473,10 +527,11 @@ progress::-moz-progress-bar {
 
 .dialogue-line {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: var(--outline);
   border-radius: 18px;
+  box-shadow: var(--shadow);
   padding: 16px;
-  margin: 0 0 12px;
+  margin: 0 0 16px;
 }
 
 .dialogue-line.learner {
@@ -489,7 +544,7 @@ progress::-moz-progress-bar {
 }
 
 .speaker {
-  color: var(--accent);
+  color: var(--accent-strong);
   font-size: 0.82rem;
   font-weight: 700;
   margin-bottom: 4px;
@@ -526,13 +581,14 @@ progress::-moz-progress-bar {
   *::after {
     scroll-behavior: auto !important;
     transition: none !important;
+    animation: none !important;
   }
 }
 
 .hangul-buttons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px 10px;
 }
 
 .hangul-buttons button {
@@ -575,6 +631,19 @@ progress::-moz-progress-bar {
   flex: none;
 }
 
+.assessment-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.assessment-actions button {
+  padding-inline: 6px;
+}
+
+.assessment-actions .primary {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 360px) {
   .hangul-letter {
     font-size: 2.8rem;
@@ -585,7 +654,7 @@ progress::-moz-progress-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px 10px;
   flex-wrap: wrap;
 }
 
@@ -600,7 +669,7 @@ progress::-moz-progress-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .fallback-action {
@@ -625,9 +694,8 @@ progress::-moz-progress-bar {
 }
 
 .silent-toggle[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--text);
   font-weight: 700;
 }
 
@@ -635,11 +703,11 @@ progress::-moz-progress-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .speaking-hint {
-  font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-family: var(--korean-font);
   font-size: 1.4rem;
   font-weight: 600;
 }
@@ -648,7 +716,7 @@ progress::-moz-progress-bar {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .actions .rating-actions button {
@@ -659,7 +727,7 @@ progress::-moz-progress-bar {
 .recorder {
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid var(--border);
+  border-top: var(--divider);
 }
 
 .recorder h2 {
@@ -669,7 +737,7 @@ progress::-moz-progress-bar {
 .recorder-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .recorder-controls button {
@@ -686,7 +754,7 @@ progress::-moz-progress-bar {
 }
 
 .response-timer > p:first-child {
-  color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   margin-bottom: 8px;
@@ -705,7 +773,7 @@ progress::-moz-progress-bar {
 
 .review-list li {
   padding: 12px 0;
-  border-top: 1px solid var(--border);
+  border-top: var(--divider);
 }
 
 .review-list p {
@@ -744,7 +812,7 @@ progress::-moz-progress-bar {
 }
 
 .simulation-results li + li {
-  border-top: 1px solid var(--border);
+  border-top: var(--divider);
   margin-top: 16px;
   padding-top: 16px;
 }
@@ -763,7 +831,7 @@ progress::-moz-progress-bar {
 
 .home-actions {
   display: grid;
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .daily-stats {
@@ -772,7 +840,7 @@ progress::-moz-progress-bar {
   justify-content: space-between;
   gap: 4px 12px;
   margin-bottom: 16px;
-  color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
   font-size: 0.92rem;
 }
@@ -828,7 +896,7 @@ progress::-moz-progress-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .favorite-action {
@@ -837,7 +905,7 @@ progress::-moz-progress-bar {
 
 .favorite-toggle {
   max-width: 100%;
-  color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -845,7 +913,7 @@ progress::-moz-progress-bar {
   min-height: 44px;
   padding: 10px 0;
   cursor: pointer;
-  color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -863,6 +931,18 @@ progress::-moz-progress-bar {
   min-width: 0;
 }
 
+.backup-section h3 {
+  margin-top: 0;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.backup-confirm h4 {
+  margin-top: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
 .backup-file {
   position: relative;
   display: flex;
@@ -870,15 +950,18 @@ progress::-moz-progress-bar {
   justify-content: center;
   min-height: 48px;
   padding: 10px 14px;
-  border-radius: 14px;
+  border: var(--outline);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  transition: var(--press);
   background: var(--surface-alt);
-  color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
   cursor: pointer;
 }
 
 .backup-file:focus-within {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--accent-strong);
   outline-offset: 3px;
 }
 
@@ -908,7 +991,7 @@ progress::-moz-progress-bar {
 }
 
 .backup-confirm {
-  border-top: 1px solid var(--border);
+  border-top: var(--divider);
   padding-top: 16px;
 }
 
@@ -934,10 +1017,11 @@ progress::-moz-progress-bar {
   margin-bottom: 0;
   color: var(--text);
   text-decoration: none;
+  transition: var(--press);
 }
 
 .scenario-title {
-  color: var(--accent);
+  color: var(--accent-strong);
   font-size: 1.2rem;
   font-weight: 700;
 }

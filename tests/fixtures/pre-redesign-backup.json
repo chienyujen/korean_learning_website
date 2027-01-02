@@ -1,0 +1,840 @@
+{
+  "format": "korean-learning-backup",
+  "version": 1,
+  "exportedAt": "2026-12-27T02:00:30.000Z",
+  "progress": {
+    "version": 1,
+    "assessment": {
+      "status": "completed",
+      "completedAt": "2026-12-26T02:00:00.000Z",
+      "answers": [
+        {
+          "itemId": "hangul-vowel-a",
+          "answer": "a",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-ya",
+          "answer": "ya",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-eo",
+          "answer": "eo",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-yeo",
+          "answer": "yeo",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-o",
+          "answer": "o",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-yo",
+          "answer": "yo",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-u",
+          "answer": "u",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-yu",
+          "answer": "yu",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-eu",
+          "answer": "eu",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-i",
+          "answer": "i",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-ae",
+          "answer": "ae",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-yae",
+          "answer": "yae",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-e",
+          "answer": "e",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-ye",
+          "answer": "ye",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-wa",
+          "answer": "wa",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-wae",
+          "answer": "wae",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-oe",
+          "answer": "oe",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-wo",
+          "answer": "wo",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-we",
+          "answer": "we",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-wi",
+          "answer": "wi",
+          "result": "correct"
+        },
+        {
+          "itemId": "hangul-vowel-ui",
+          "answer": null,
+          "result": "uncertain"
+        }
+      ]
+    },
+    "itemProgress": {
+      "hello": {
+        "attempts": 3,
+        "needsPractice": false,
+        "lastPracticedAt": "2026-12-27T02:00:20.000Z"
+      },
+      "say-again": {
+        "attempts": 4,
+        "needsPractice": false,
+        "lastPracticedAt": "2026-12-27T02:00:30.000Z"
+      },
+      "say-slowly": {
+        "attempts": 3,
+        "needsPractice": false,
+        "lastPracticedAt": "2026-12-26T02:00:45.000Z"
+      },
+      "thanks-help": {
+        "attempts": 1,
+        "needsPractice": false,
+        "lastPracticedAt": "2026-12-27T02:00:05.000Z"
+      },
+      "from-taiwan": {
+        "attempts": 1,
+        "needsPractice": false,
+        "lastPracticedAt": "2026-12-27T02:00:10.000Z"
+      },
+      "partner-hello": {
+        "attempts": 1,
+        "needsPractice": false,
+        "lastPracticedAt": "2026-12-27T02:00:15.000Z"
+      }
+    },
+    "attempts": [
+      {
+        "id": "my3rv4ls-pmzjdudt",
+        "sessionId": "my3rv0qw-ygr8292o",
+        "lessonId": "first-greetings",
+        "exerciseId": "first-greetings-hello-choice",
+        "itemId": "hello",
+        "type": "choice",
+        "answer": "안녕하세요.",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-26T02:00:10.000Z",
+        "date": "2026-12-26"
+      },
+      {
+        "id": "my3rv8go-g5wf7whq",
+        "sessionId": "my3rv0qw-ygr8292o",
+        "lessonId": "first-greetings",
+        "exerciseId": "first-greetings-say-again-choice",
+        "itemId": "say-again",
+        "type": "choice",
+        "answer": "다시 한번 말해 주세요.",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-26T02:00:15.000Z",
+        "date": "2026-12-26"
+      },
+      {
+        "id": "my3rvcbk-2wav0ueh",
+        "sessionId": "my3rv0qw-ygr8292o",
+        "lessonId": "first-greetings",
+        "exerciseId": "first-greetings-say-slowly-choice",
+        "itemId": "say-slowly",
+        "type": "choice",
+        "answer": "천천히 말해 주세요.",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-26T02:00:20.000Z",
+        "date": "2026-12-26"
+      },
+      {
+        "id": "my3rvg6g-boj1xw08",
+        "sessionId": "my3rv0qw-ygr8292o",
+        "lessonId": "first-greetings",
+        "exerciseId": "first-greetings-say-again-ordering",
+        "itemId": "say-again",
+        "type": "ordering",
+        "answer": "다시 한번 말해 주세요.",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-26T02:00:25.000Z",
+        "date": "2026-12-26"
+      },
+      {
+        "id": "my3rvk1c-4e7cbjgv",
+        "sessionId": "my3rv0qw-ygr8292o",
+        "lessonId": "first-greetings",
+        "exerciseId": "first-greetings-say-slowly-ordering",
+        "itemId": "say-slowly",
+        "type": "ordering",
+        "answer": "천천히 말해 주세요.",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-26T02:00:30.000Z",
+        "date": "2026-12-26"
+      },
+      {
+        "id": "my3rvnw8-0ol2skzx",
+        "sessionId": "my3rv0qw-ygr8292o",
+        "lessonId": "first-greetings",
+        "exerciseId": "first-greetings-hello-speaking",
+        "itemId": "hello",
+        "type": "speaking",
+        "answer": "順利說出",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-26T02:00:35.000Z",
+        "date": "2026-12-26",
+        "speakingRating": "fluent",
+        "independentSuccess": true
+      },
+      {
+        "id": "my3rvrr4-runv6zgn",
+        "sessionId": "my3rv0qw-ygr8292o",
+        "lessonId": "first-greetings",
+        "exerciseId": "first-greetings-say-again-speaking",
+        "itemId": "say-again",
+        "type": "speaking",
+        "answer": "順利說出",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-26T02:00:40.000Z",
+        "date": "2026-12-26",
+        "speakingRating": "fluent",
+        "independentSuccess": true
+      },
+      {
+        "id": "my3rvvm0-73bhlfi5",
+        "sessionId": "my3rv0qw-ygr8292o",
+        "lessonId": "first-greetings",
+        "exerciseId": "first-greetings-say-slowly-speaking",
+        "itemId": "say-slowly",
+        "type": "speaking",
+        "answer": "順利說出",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-26T02:00:45.000Z",
+        "date": "2026-12-26",
+        "speakingRating": "fluent",
+        "independentSuccess": true
+      },
+      {
+        "id": "my57avew-x6wh8t0p",
+        "sessionId": "my57ark0-rb3z2zch",
+        "lessonId": "thanks-dialogue-lesson",
+        "exerciseId": "thanks-dialogue-lesson-thanks-help-choice",
+        "itemId": "thanks-help",
+        "type": "choice",
+        "answer": "도와주셔서 감사합니다.",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-27T02:00:05.000Z",
+        "date": "2026-12-27"
+      },
+      {
+        "id": "my57az9s-vwhxr3e8",
+        "sessionId": "my57ark0-rb3z2zch",
+        "lessonId": "thanks-dialogue-lesson",
+        "exerciseId": "thanks-dialogue-lesson-from-taiwan-choice",
+        "itemId": "from-taiwan",
+        "type": "choice",
+        "answer": "저는 대만에서 왔어요.",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-27T02:00:10.000Z",
+        "date": "2026-12-27"
+      },
+      {
+        "id": "my57b34o-tiv3usgc",
+        "sessionId": "my57az9s-477ynq9t",
+        "lessonId": "first-greetings-listening",
+        "exerciseId": "first-greetings-partner-hello-listening",
+        "itemId": "partner-hello",
+        "type": "listening",
+        "answer": "안녕하세요. 만나서 반가워요.",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-27T02:00:15.000Z",
+        "date": "2026-12-27",
+        "listeningSpeed": "slow",
+        "relatedSentenceId": "hello",
+        "independentSuccess": true
+      },
+      {
+        "id": "my57b6zk-lg25rvyn",
+        "sessionId": "my57b34o-etzih06n",
+        "lessonId": "simulation-greetings-dialogue-1",
+        "exerciseId": "simulation-greetings-dialogue-1-original-turn-1",
+        "itemId": "hello",
+        "type": "speaking",
+        "answer": "順利說出",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-27T02:00:20.000Z",
+        "date": "2026-12-27",
+        "speakingRating": "fluent",
+        "independentSuccess": true
+      },
+      {
+        "id": "my57bepc-2gdufjgr",
+        "sessionId": "my57baug-ubn8f2rc",
+        "lessonId": "daily-practice",
+        "exerciseId": "first-greetings-say-again-speaking",
+        "itemId": "say-again",
+        "type": "speaking",
+        "answer": "順利說出",
+        "correct": true,
+        "usedHint": false,
+        "retry": false,
+        "needsPractice": false,
+        "answeredAt": "2026-12-27T02:00:30.000Z",
+        "date": "2026-12-27",
+        "speakingRating": "fluent",
+        "independentSuccess": true
+      }
+    ],
+    "favorites": [
+      "hello"
+    ],
+    "settings": {
+      "speechSpeed": "slow"
+    },
+    "studyDates": [
+      "2026-12-26",
+      "2026-12-27"
+    ],
+    "introducedSentenceIds": [
+      "hello",
+      "say-again",
+      "say-slowly",
+      "thanks-help",
+      "from-taiwan"
+    ],
+    "completedLessonIds": [
+      "first-greetings"
+    ],
+    "activeSessions": {
+      "first-greetings": {
+        "id": "my3rv0qw-ygr8292o",
+        "lessonId": "first-greetings",
+        "date": "2026-12-26",
+        "queue": [
+          "first-greetings-hello-choice",
+          "first-greetings-say-again-choice",
+          "first-greetings-say-slowly-choice",
+          "first-greetings-say-again-ordering",
+          "first-greetings-say-slowly-ordering",
+          "first-greetings-hello-speaking",
+          "first-greetings-say-again-speaking",
+          "first-greetings-say-slowly-speaking"
+        ],
+        "position": 8,
+        "stage": "question",
+        "usedHint": false,
+        "retry": false,
+        "lastAttemptId": null,
+        "carriedOver": false,
+        "includesSpeaking": true,
+        "deferredRetryPending": false,
+        "answerRevealed": false,
+        "speakingHints": []
+      },
+      "thanks-dialogue-lesson": {
+        "id": "my57ark0-rb3z2zch",
+        "lessonId": "thanks-dialogue-lesson",
+        "date": "2026-12-27",
+        "queue": [
+          "thanks-dialogue-lesson-thanks-help-choice",
+          "thanks-dialogue-lesson-from-taiwan-choice",
+          "thanks-dialogue-lesson-first-time-choice",
+          "thanks-dialogue-lesson-thanks-help-ordering",
+          "thanks-dialogue-lesson-from-taiwan-ordering",
+          "thanks-dialogue-lesson-first-time-ordering",
+          "thanks-dialogue-lesson-thanks-help-speaking",
+          "thanks-dialogue-lesson-from-taiwan-speaking",
+          "thanks-dialogue-lesson-first-time-speaking"
+        ],
+        "position": 2,
+        "stage": "demo",
+        "usedHint": false,
+        "retry": false,
+        "lastAttemptId": null,
+        "carriedOver": false,
+        "includesSpeaking": true,
+        "deferredRetryPending": false,
+        "answerRevealed": false,
+        "speakingHints": []
+      },
+      "first-greetings-listening": {
+        "id": "my57az9s-477ynq9t",
+        "lessonId": "first-greetings-listening",
+        "date": "2026-12-27",
+        "queue": [
+          "first-greetings-partner-hello-listening",
+          "first-greetings-partner-nice-to-meet-you-listening",
+          "first-greetings-partner-okay-listening",
+          "first-greetings-partner-offer-repeat-listening"
+        ],
+        "position": 1,
+        "stage": "question",
+        "usedHint": false,
+        "retry": false,
+        "lastAttemptId": null,
+        "carriedOver": false,
+        "includesSpeaking": true,
+        "deferredRetryPending": false,
+        "answerRevealed": false,
+        "speakingHints": []
+      },
+      "simulation-greetings-dialogue-1": {
+        "id": "my57b34o-etzih06n",
+        "lessonId": "simulation-greetings-dialogue-1",
+        "date": "2026-12-27",
+        "queue": [
+          "simulation-greetings-dialogue-1-original-turn-1",
+          "simulation-greetings-dialogue-1-original-turn-2",
+          "simulation-greetings-dialogue-1-original-turn-3",
+          "simulation-greetings-dialogue-1-original-turn-4"
+        ],
+        "position": 1,
+        "stage": "question",
+        "usedHint": false,
+        "retry": false,
+        "lastAttemptId": null,
+        "carriedOver": false,
+        "includesSpeaking": true,
+        "simulation": {
+          "scriptId": "simulation-greetings-dialogue-1-original",
+          "attemptIds": [
+            "my57b6zk-lg25rvyn"
+          ],
+          "partnerPlayed": true,
+          "partnerFinished": true
+        },
+        "answerRevealed": false,
+        "deferredRetryPending": false,
+        "speakingHints": []
+      },
+      "daily-practice": {
+        "id": "my57baug-ubn8f2rc",
+        "lessonId": "daily-practice",
+        "date": "2026-12-27",
+        "queue": [
+          "first-greetings-say-again-speaking",
+          "first-greetings-say-slowly-speaking",
+          "review-hangul:hangul-vowel-a",
+          "review-hangul:hangul-vowel-ya",
+          "review-hangul:hangul-vowel-eo",
+          "review-hangul:hangul-consonant-ㄱ",
+          "first-greetings-partner-nice-to-meet-you-listening",
+          "first-greetings-partner-okay-listening",
+          "review-hangul:hangul-consonant-ㄴ",
+          "first-greetings-partner-offer-repeat-listening",
+          "thanks-dialogue-lesson-first-time-choice",
+          "review-hangul:hangul-consonant-ㄷ",
+          "thanks-dialogue-lesson-thanks-help-ordering",
+          "thanks-dialogue-lesson-from-taiwan-ordering",
+          "review-hangul:hangul-consonant-ㄹ"
+        ],
+        "position": 1,
+        "stage": "question",
+        "usedHint": false,
+        "retry": false,
+        "lastAttemptId": null,
+        "carriedOver": false,
+        "includesSpeaking": true,
+        "daily": {
+          "items": {
+            "first-greetings-say-again-speaking": {
+              "kind": "review",
+              "seconds": 60
+            },
+            "first-greetings-say-slowly-speaking": {
+              "kind": "review",
+              "seconds": 60
+            },
+            "review-hangul:hangul-vowel-a": {
+              "kind": "review",
+              "seconds": 60
+            },
+            "review-hangul:hangul-vowel-ya": {
+              "kind": "review",
+              "seconds": 60
+            },
+            "review-hangul:hangul-vowel-eo": {
+              "kind": "review",
+              "seconds": 60
+            },
+            "review-hangul:hangul-consonant-ㄱ": {
+              "kind": "new",
+              "seconds": 60
+            },
+            "first-greetings-partner-nice-to-meet-you-listening": {
+              "kind": "new",
+              "seconds": 60
+            },
+            "first-greetings-partner-okay-listening": {
+              "kind": "new",
+              "seconds": 60
+            },
+            "review-hangul:hangul-consonant-ㄴ": {
+              "kind": "new",
+              "seconds": 60
+            },
+            "first-greetings-partner-offer-repeat-listening": {
+              "kind": "new",
+              "seconds": 60
+            },
+            "thanks-dialogue-lesson-first-time-choice": {
+              "kind": "new",
+              "seconds": 60
+            },
+            "review-hangul:hangul-consonant-ㄷ": {
+              "kind": "new",
+              "seconds": 60
+            },
+            "thanks-dialogue-lesson-thanks-help-ordering": {
+              "kind": "new",
+              "seconds": 60
+            },
+            "thanks-dialogue-lesson-from-taiwan-ordering": {
+              "kind": "new",
+              "seconds": 60
+            },
+            "review-hangul:hangul-consonant-ㄹ": {
+              "kind": "new",
+              "seconds": 60
+            }
+          },
+          "elapsedMs": 0,
+          "newSentenceIds": []
+        },
+        "answerRevealed": false,
+        "deferredRetryPending": false,
+        "speakingHints": []
+      }
+    },
+    "hangul": {
+      "items": {
+        "hangul-vowel-a": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-ya": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-eo": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-yeo": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-o": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-yo": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-u": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-yu": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-eu": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-i": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-ae": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-yae": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-e": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-ye": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-wa": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-wae": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-oe": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-wo": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-we": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-wi": {
+          "attempts": 0,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:00.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-vowel-ui": {
+          "attempts": 1,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-26T02:00:05.000Z",
+          "reviewDate": "2026-12-27",
+          "successes": 1
+        },
+        "hangul-consonant-ㅋ": {
+          "attempts": 1,
+          "needsPractice": false,
+          "introduced": true,
+          "lastPracticedAt": "2026-12-27T02:00:25.000Z",
+          "reviewDate": "2026-12-28",
+          "successes": 1
+        }
+      },
+      "sessions": {
+        "priority": {
+          "id": "my3ruww0-dkydfh85",
+          "lessonId": "priority",
+          "date": "2026-12-26",
+          "queue": [
+            "hangul-vowel-ui"
+          ],
+          "position": 1,
+          "stage": "question",
+          "usedHint": false,
+          "retry": false,
+          "selected": null,
+          "carriedOver": false
+        },
+        "aspirated-consonants": {
+          "id": "my57b6zk-wsk62h99",
+          "lessonId": "aspirated-consonants",
+          "date": "2026-12-27",
+          "queue": [
+            "hangul-consonant-ㅋ",
+            "hangul-consonant-ㅌ",
+            "hangul-consonant-ㅍ",
+            "hangul-consonant-ㅊ"
+          ],
+          "position": 1,
+          "stage": "demo",
+          "usedHint": false,
+          "retry": false,
+          "selected": null,
+          "carriedOver": false
+        }
+      },
+      "completedLessonIds": [
+        "priority",
+        "vowels"
+      ],
+      "attempts": [
+        {
+          "sessionId": "my3ruww0-dkydfh85",
+          "lessonId": "priority",
+          "itemId": "hangul-vowel-ui",
+          "answer": "ui",
+          "correct": true,
+          "usedHint": false,
+          "retry": false,
+          "needsPractice": false,
+          "answeredAt": "2026-12-26T02:00:05.000Z",
+          "date": "2026-12-26"
+        },
+        {
+          "sessionId": "my57b6zk-wsk62h99",
+          "lessonId": "aspirated-consonants",
+          "itemId": "hangul-consonant-ㅋ",
+          "answer": "ka",
+          "correct": true,
+          "usedHint": false,
+          "retry": false,
+          "needsPractice": false,
+          "answeredAt": "2026-12-27T02:00:25.000Z",
+          "date": "2026-12-27"
+        }
+      ]
+    },
+    "introducedDates": {
+      "hello": "2026-12-26",
+      "say-again": "2026-12-26",
+      "say-slowly": "2026-12-26",
+      "thanks-help": "2026-12-27",
+      "from-taiwan": "2026-12-27"
+    },
+    "reviewSchedule": {
+      "hello": "2026-12-30",
+      "say-again": "2026-12-30",
+      "say-slowly": "2026-12-27",
+      "thanks-help": "2026-12-28",
+      "from-taiwan": "2026-12-28",
+      "partner-hello": "2026-12-28"
+    }
+  }
+}

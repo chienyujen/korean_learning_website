@@ -9,13 +9,19 @@ import { Recorder } from './Recorder';
 import { FavoriteButton } from './Favorites';
 import { ResponseTimer, useSessionTimer } from './ResponseTimer';
 import { sentenceReviews, timerEnabled } from './review';
-import { currentExercise, isDailyLesson, FAVORITES_LESSON_ID, finishDemo, isAudioExercise, isSilentSubstitute, listeningSpeed, nextExercise, recordAnswer, rolloverSession, silentExerciseType, REVIEW_LESSON_ID, updateSession, type Progress, type SpeakingRating, type SpeechSpeed } from './progress';
-import { type UpdateProgress } from './practice-ui';
+import { currentExercise, isDailyLesson, FAVORITES_LESSON_ID, finishDemo, isAudioExercise, isSilentSubstitute, listeningSpeed, nextExercise, recordAnswer, rolloverSession, silentExerciseType, REVIEW_LESSON_ID, updateSession, type Session, type SpeakingRating, type SpeechSpeed } from './progress';
 import { ratingLabels } from './practice-ui';
 import { WordOrdering, checkWordOrder } from './WordOrdering';
 import { DeferredPractice } from './CoursePages';
 import { getPracticeMode } from './practice-modes';
 import { type PracticeProps } from './practice-ui';
+import { PracticeLayout } from './PracticeLayout';
+import { LessonDialogues } from './DialogueView';
+
+/** Whether LessonView renders this session inside PracticeLayout. */
+export function lessonUsesPracticeLayout(session: Session): boolean {
+  return Boolean(currentExercise(session));
+}
 
 export function LessonView({
   lesson,
@@ -85,7 +91,7 @@ export function LessonView({
               </p>
             )}
             {needs.length > 0 ? (
-              <p>建議再練習：{needs.map((id) => getSentence(id).chinese.replace(/。$/, '')).join('、')}</p>
+              <p className="notice needs-practice">建議再練習：{needs.map((id) => getSentence(id).chinese.replace(/。$/, '')).join('、')}</p>
             ) : (
               <p>本次練習沒有需要加強的句子。</p>
             )}
@@ -94,9 +100,6 @@ export function LessonView({
             <SimulationEntry progress={progress} update={update} dialogueIds={lesson.dialogueIds} />
           )}
           {isFavorites && <a className="secondary-link" href="#/favorites">返回收藏句</a>}
-          {course.lessons.some((item) => item.id === lesson.id) && (
-            <a className="secondary-link" href={`#/scenario/${lesson.scenarioId}`}>返回這個旅遊情境</a>
-          )}
           <DeferredPractice progress={progress} onBegin={onBegin} />
           {course.lessons.some((item) => item.id === lesson.id) && listeningLessons
             .filter((item) => item.dialogueIds.some((id) => lesson.dialogueIds.includes(id)))
@@ -107,20 +110,7 @@ export function LessonView({
                 <button className="secondary" onClick={() => onBegin(item)}>前往聽力練習</button>
               </section>
             ))}
-          {lesson.dialogueIds.map((id) => {
-            const dialogue = course.dialogues.find((item) => item.id === id);
-            if (!dialogue) return null;
-            return (
-              <section className="dialogue" aria-label={dialogue.title} key={id}>
-                <h2>{dialogue.title}</h2>
-                <p className="muted">{dialogue.context}</p>
-                <SpeechControls text={dialogue.sentenceIds.map((id) => getSentence(id).korean).join(' ')} />
-                {dialogue.sentenceIds.map((sentenceId) => (
-                  <DialogueLine key={sentenceId} sentence={getSentence(sentenceId)} progress={progress} update={update} />
-                ))}
-              </section>
-            );
-          })}
+          <LessonDialogues lesson={lesson} progress={progress} update={update} />
         </main>
         <footer className="actions">
           <button className="primary" onClick={onHome}>回到首頁</button>
@@ -144,9 +134,9 @@ export function LessonView({
       return recordAnswer(prepared, lesson.id, answer, correct, undefined, speed);
     });
     if (exercise.type === 'listening') {
-      speech.speak(sentence.korean, speed ?? listeningSpeed(progress, sentence.id), false);
+      speech.speak(sentence, speed ?? listeningSpeed(progress, sentence.id), false);
     } else {
-      speech.speak(sentence.korean);
+      speech.speak(sentence);
     }
   }
 
@@ -158,7 +148,7 @@ export function LessonView({
       const base = session.retry && !session.deferredRetryPending ? current : rolloverSession(current, lesson.id, true);
       return updateSession(base, lesson.id, { answerRevealed: true, ...(timing ? { timing } : {}) });
     });
-    speech.speak(sentence.korean);
+    speech.speak(sentence);
   }
 
   function rateSpeaking(rating: SpeakingRating) {
@@ -187,7 +177,7 @@ export function LessonView({
     speech.stop();
     const current = nextProgress.activeSessions[lesson.id];
     const next = currentExercise(current);
-    if (next && current.stage === 'demo') speech.speak(getSentence(next.sentenceId).korean);
+    if (next && current.stage === 'demo') speech.speak(getSentence(next.sentenceId));
     if (latestProgress.activeSessions[lesson.id]?.simulation) {
       playSimulationTurn(latestProgress, lesson.id, speech, update);
     }
@@ -195,13 +185,71 @@ export function LessonView({
   }
 
   return (
-    <>
-      <main>
-        <div className="progress-row">
-          <span>{lesson.title}</span>
-          <span>第 {session.position + 1} / {session.queue.length} 題</span>
-        </div>
-        <progress max={session.queue.length} value={session.position} aria-label="課程進度" />
+    <PracticeLayout
+      title={lesson.title}
+      completed={session.position}
+      total={session.queue.length}
+      actions={<>
+        {session.stage === 'demo' && (
+          <button className="primary" onClick={() => {
+            speech.stop();
+            update((current) => finishDemo(current, lesson.id));
+          }}>
+            開始作答
+          </button>
+        )}
+        {session.stage === 'question' && !silentSubstitute && exercise.type === 'speaking' && (
+          session.answerRevealed ? (
+            <div className="rating-actions" role="group" aria-label="口說自評">
+              {(Object.keys(ratingLabels) as SpeakingRating[]).map((rating) => (
+                <button className="secondary" key={rating} onClick={() => rateSpeaking(rating)}>
+                  {ratingLabels[rating]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button className="primary" onClick={revealAnswer}>顯示答案</button>
+          )
+        )}
+        {session.stage === 'question' &&
+          (exercise.type === 'ordering' || (silentSubstitute && silentExerciseType(exercise) === 'ordering')) && (
+          <button
+            className="primary"
+            disabled={selected.length !== sentence.words.length}
+            onClick={() => {
+              const { answer, correct } = checkWordOrder(sentence, selected);
+              submit(answer, correct);
+            }}
+          >
+            確認答案
+          </button>
+        )}
+        {session.stage === 'feedback' && (
+          <>
+            <button
+              className="secondary"
+              onClick={() => {
+                speech.stop();
+                setSelected([]);
+                setFeedbackRomanization(false);
+                setRecordingAttempt((value) => value + 1);
+                update((current) => updateSession(current, lesson.id, {
+                  stage: 'question',
+                  usedHint: false,
+                  retry: true,
+                  answerRevealed: false,
+                  speakingHints: [],
+                  timing: undefined,
+                }));
+              }}
+            >
+              再練一次
+            </button>
+            <button className="primary" onClick={advance}>{isLast ? (getPracticeMode(lesson.id)?.finishLabel ?? '完成課程') : '下一題'}</button>
+          </>
+        )}
+      </>}
+    >
         {session.carriedOver && session.position === 0 && (
           <p className="notice">先前完成的作答已保留，今天從剩下的題目繼續。</p>
         )}
@@ -214,11 +262,11 @@ export function LessonView({
               <p className="korean large" lang="ko">{sentence.korean}</p>
               <p className="romanization">{sentence.romanization}</p>
               <p className="translation">{sentence.chinese}</p>
-              <div className="favorite-action">
-                <FavoriteButton sentence={sentence} progress={progress} update={update} />
-              </div>
             </div>
-            <SpeechControls text={sentence.korean} />
+            <SpeechControls source={sentence} />
+            <div className="favorite-action">
+              <FavoriteButton sentence={sentence} progress={progress} update={update} />
+            </div>
             {sentence.words.length > 1 && (
               <ul className="word-meanings">
                 {sentence.words.map((word, index) => (
@@ -253,7 +301,7 @@ export function LessonView({
         )}
 
         {session.stage === 'question' && !silentSubstitute && session.silentExposed && isAudioExercise(exercise) && (
-          <p className="notice">剛才已看過靜音練習的內容，這次作答會記錄為需要再練習。</p>
+          <p className="notice needs-practice">剛才已看過靜音練習的內容，這次作答會記錄為需要再練習。</p>
         )}
 
         {session.stage === 'question' && !silentSubstitute && exercise.type === 'speaking' && (
@@ -358,16 +406,16 @@ export function LessonView({
             <div className="favorite-action">
               <FavoriteButton sentence={sentence} progress={progress} update={update} />
             </div>
-            <SpeechControls text={sentence.korean} />
+            <SpeechControls source={sentence} />
             {attempt.silent && (
               <p className="notice">這次靜音作答不計入口說或聽力成功紀錄。恢復聲音後可以補做延後的練習。</p>
             )}
-            {attempt.usedHint && <p className="notice">這次作答使用了提示，這句話需要再練習。</p>}
+            {attempt.usedHint && <p className="notice needs-practice">這次作答使用了提示，這句話需要再練習。</p>}
             {attempt.speakingRating && !attempt.usedHint && !attempt.retry && attempt.needsPractice && (
-              <p className="notice">這句話需要再練習。</p>
+              <p className="notice needs-practice">這句話需要再練習。</p>
             )}
             {attempt.timedOut && (
-              <p className="notice">這次回應超過 15 秒，已保留原有進度，並安排較早複習。</p>
+              <p className="notice needs-practice">這次回應超過 15 秒，已保留原有進度，並安排較早複習。</p>
             )}
             {!attempt.correct && attempt.speakingRating !== 'hesitant' && !attempt.retry && (
               <p>這句話會在本次練習稍後再次出現。</p>
@@ -385,68 +433,7 @@ export function LessonView({
 
           <Recorder key={recordingAttempt} stage={session.stage === 'question' && session.answerRevealed ? 'revealed' : session.stage} />
         )}
-      </main>
-      <footer className="actions">
-        {session.stage === 'demo' && (
-          <button className="primary" onClick={() => {
-            speech.stop();
-            update((current) => finishDemo(current, lesson.id));
-          }}>
-            開始作答
-          </button>
-        )}
-        {session.stage === 'question' && !silentSubstitute && exercise.type === 'speaking' && (
-          session.answerRevealed ? (
-            <div className="rating-actions" role="group" aria-label="口說自評">
-              {(Object.keys(ratingLabels) as SpeakingRating[]).map((rating) => (
-                <button className="secondary" key={rating} onClick={() => rateSpeaking(rating)}>
-                  {ratingLabels[rating]}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <button className="primary" onClick={revealAnswer}>顯示答案</button>
-          )
-        )}
-        {session.stage === 'question' &&
-          (exercise.type === 'ordering' || (silentSubstitute && silentExerciseType(exercise) === 'ordering')) && (
-          <button
-            className="primary"
-            disabled={selected.length !== sentence.words.length}
-            onClick={() => {
-              const { answer, correct } = checkWordOrder(sentence, selected);
-              submit(answer, correct);
-            }}
-          >
-            確認答案
-          </button>
-        )}
-        {session.stage === 'feedback' && (
-          <>
-            <button
-              className="secondary"
-              onClick={() => {
-                speech.stop();
-                setSelected([]);
-                setFeedbackRomanization(false);
-                setRecordingAttempt((value) => value + 1);
-                update((current) => updateSession(current, lesson.id, {
-                  stage: 'question',
-                  usedHint: false,
-                  retry: true,
-                  answerRevealed: false,
-                  speakingHints: [],
-                  timing: undefined,
-                }));
-              }}
-            >
-              再練一次
-            </button>
-            <button className="primary" onClick={advance}>{isLast ? (getPracticeMode(lesson.id)?.finishLabel ?? '完成課程') : '下一題'}</button>
-          </>
-        )}
-      </footer>
-    </>
+    </PracticeLayout>
   );
 }
 
@@ -483,23 +470,4 @@ function feedbackMessage(
     return `您排列的是「${answer}」。第 ${index + 1} 個詞應該是「${sentence.words[index].korean}」（${sentence.words[index].meaning}）。`;
   }
   return `本題要表達的是「${meaning}」。`;
-}
-
-function DialogueLine({ sentence, progress, update }: { sentence: Sentence; progress: Progress; update: UpdateProgress }) {
-  const [showRomanization, setShowRomanization] = useState(false);
-  return (
-    <article className={`dialogue-line ${sentence.speaker}`}>
-      <p className="speaker">{sentence.speakerRole}</p>
-      <p className="korean" lang="ko">{sentence.korean}</p>
-      {showRomanization && <p className="romanization">{sentence.romanization}</p>}
-      <p>{sentence.chinese}</p>
-      {!showRomanization && (
-        <button className="text-button" onClick={() => setShowRomanization(true)}>查看羅馬拼音</button>
-      )}
-      <SpeechControls text={sentence.korean} compact />
-      <div className="favorite-action">
-        <FavoriteButton sentence={sentence} progress={progress} update={update} />
-      </div>
-    </article>
-  );
 }

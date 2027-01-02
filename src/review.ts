@@ -241,6 +241,11 @@ export interface DueReview {
   reviewDate: string;
 }
 
+export function hasReviewContent(progress: Progress): boolean {
+  return Object.keys(sentenceReviews(progress)).length > 0 || Object.keys(getHangul(progress).items).length > 0 ||
+    dueReviews(progress).length > 0;
+}
+
 export function dueReviews(progress: Progress): DueReview[] {
   const today = localDate();
   const reviews = sentenceReviews(progress);

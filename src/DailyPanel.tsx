@@ -1,7 +1,7 @@
 import { useToday } from './useToday';
 
 export { useToday };
-import { course, getSentence } from './content';
+import { getSentence } from './content';
 import { getHangulItem } from './hangul-content';
 import {
   DAILY_LESSON_ID,
@@ -10,7 +10,7 @@ import {
   type Progress,
   type Session,
 } from './progress';
-import { scenarioMastery, sentenceReviews } from './review';
+import { sentenceReviews } from './review';
 import { getSimulationTurn } from './simulation-content';
 import {
   calendarDifference,
@@ -35,17 +35,17 @@ function itemLabel(id: string): string {
   return id;
 }
 
-export function DailyCategory({ session }: { session: Session }) {
+export function dailyCategoryLabel(session: Session): string | null {
   const id = session.queue[session.position];
   const item = session.daily?.items[id];
   if (!item) return null;
-  if (item.kind === 'simulation') return <p className="eyebrow daily-category">總複習 · 對話模擬</p>;
+  if (item.kind === 'simulation') return '總複習 · 對話模擬';
   const type = decodeHangulItem(id) !== null ? '韓文拼讀' : '旅遊句子';
-  return (
-    <p className="eyebrow daily-category">
-      {item.kind === 'review' ? '複習' : '新內容'} · {type}
-    </p>
-  );
+  return `${item.kind === 'review' ? '複習' : '新內容'} · ${type}`;
+}
+
+export function DailyCategory({ label }: { label: string }) {
+  return <p className="eyebrow daily-category">{label}</p>;
 }
 
 function TaskList({ items }: { items: DailyItem[] }) {
@@ -82,6 +82,19 @@ function TaskList({ items }: { items: DailyItem[] }) {
   );
 }
 
+export function DailyStats({ progress }: { progress: Progress }) {
+  const days = calendarDifference(localDate(), '2027-04-02');
+  return (
+    <div className="daily-stats">
+      <p>
+        {days > 0 ? `距離 2027/4/2 出發還有 ${days} 天` :
+          days === 0 ? '今天是 2027/4/2，出發日' : '2027/4/2 出發日期已過'}
+      </p>
+      <p>連續學習 {studyStreak(progress)} 天</p>
+    </div>
+  );
+}
+
 export function DailyHome({
   progress,
   onStart,
@@ -90,25 +103,14 @@ export function DailyHome({
   onStart: (extra?: ExtraMode) => void;
 }) {
   const today = localDate();
-  const days = calendarDifference(today, '2027-04-02');
   const session = todaySession(progress);
   const extra = todaySession(progress, EXTRA_LESSON_ID);
   const finished = isFinished(session);
   const items = session ? sessionItems(session) : planDaily(progress);
-  const reviews = sentenceReviews(progress);
-  const weak = course.sentences.filter((sentence) => sentence.core && reviews[sentence.id]?.needsPractice);
-  const streak = studyStreak(progress);
 
   return (
     <>
       <section className="card daily-home" aria-label="今日任務">
-        <div className="daily-stats">
-          <p>
-            {days > 0 ? `距離 2027/4/2 出發還有 ${days} 天` :
-              days === 0 ? '今天是 2027/4/2，出發日' : '2027/4/2 出發日期已過'}
-          </p>
-          <p>連續學習 {streak} 天</p>
-        </div>
         <h2>今日任務</h2>
         {isFinalWeek(today) && (
           <>
@@ -117,7 +119,7 @@ export function DailyHome({
           </>
         )}
         {items.length > 0 ? <TaskList items={items} /> : isFinalWeek(today) ? (
-          <p>您還沒有學過任何內容，因此目前無法安排總複習或對話模擬。您可以自由選擇下方的旅遊情境或開啟韓文課程開始學習，學過的內容就會加入總複習。</p>
+          <p>您還沒有學過任何內容，因此目前無法安排總複習或對話模擬。您可以自由選擇下方課程路徑中的任何一堂課開始學習，學過的內容就會加入總複習。</p>
         ) : <p>目前沒有可安排的練習。</p>}
         {isFinalWeek(today) && items.length > 0 && !items.some((item) => item.kind === 'simulation') && (
           <p className="muted">目前只安排已學內容的複習。完成一段對話的初次學習後，總複習也會加入該段對話模擬。</p>
@@ -127,6 +129,12 @@ export function DailyHome({
             <progress max={session.queue.length} value={session.position} aria-label="每日練習進度" />
             <p className="muted">今日已完成 {session.position} / {session.queue.length} 題</p>
           </>
+        )}
+        {!finished && (
+          <button className="primary full-width daily-start" onClick={() => onStart()}
+            disabled={!session && isFinalWeek(today) && items.length === 0}>
+            {session ? '繼續今日練習' : '開始今日練習'}
+          </button>
         )}
         {finished && (
           <>
@@ -138,38 +146,6 @@ export function DailyHome({
             )}
           </>
         )}
-      </section>
-      <section className="card" aria-label="旅遊情境掌握程度">
-        <h2>旅遊情境掌握程度</h2>
-        <ul className="review-list">
-          {course.scenarios.map((scenario) => {
-            const { total, mastered, learned } = scenarioMastery(progress, scenario.id, reviews);
-            return (
-              <li key={scenario.id}>
-                <div className="review-line">
-                  <strong>{scenario.title}</strong>
-                  <span>已掌握 {mastered} / {total} 句</span>
-                </div>
-                <progress className="scenario-progress" max={Math.max(1, total)} value={mastered}
-                  aria-label={`${scenario.title}掌握程度`} />
-                <p className="muted small">已學習 {learned} 句</p>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      <section className="card" aria-label="待加強句子">
-        <h2>待加強句子</h2>
-        {weak.length > 0 ? (
-          <ul className="review-list">
-            {weak.map((sentence) => (
-              <li key={sentence.id}>
-                <span className="korean" lang="ko">{sentence.korean}</span>
-                <span className="muted">{sentence.chinese}</span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="muted">目前沒有待加強的句子。</p>}
       </section>
     </>
   );
@@ -265,7 +241,7 @@ export function DailySummary({
               })}
             </ul>
           )}
-          <p>待加強項目：{weakCount} 項</p>
+          <p className={weakCount > 0 ? 'notice needs-practice' : undefined}>待加強項目：{weakCount} 項</p>
           {weakCount > 0 && (
             <p className="muted">
               {[

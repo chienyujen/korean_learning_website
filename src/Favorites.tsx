@@ -54,8 +54,8 @@ export function FavoritesView({ progress, update, onStart }: { progress: Progres
   );
   return (
     <>
-    <main>
-      <h1>收藏句</h1>
+    <section aria-label="收藏句">
+      <h2>收藏句</h2>
       {favorites.length === 0 ? (
         <section className="card">
           <p>目前沒有收藏句。您可以在課程示範、完整對話或練習回饋中收藏想加強的句子。</p>
@@ -63,6 +63,11 @@ export function FavoritesView({ progress, update, onStart }: { progress: Progres
       ) : (
         <>
           <p className="lead">共 {favorites.length} 句</p>
+          <div className="favorite-start">
+            <button className="primary" onClick={onStart}>
+              {active ? '繼續收藏句練習' : '開始收藏句練習'}
+            </button>
+          </div>
           <ul className="favorite-list" aria-label="收藏句列表">
             {favorites.map((sentence) => (
               <FavoriteCard key={sentence.id} sentence={sentence} progress={progress} update={update} reviewDate={reviews[sentence.id]?.reviewDate} />
@@ -80,14 +85,7 @@ export function FavoritesView({ progress, update, onStart }: { progress: Progres
           </ul>
         </details>
       )}
-    </main>
-    {favorites.length > 0 && (
-      <footer className="actions">
-        <button className="primary" onClick={onStart}>
-          {active ? '繼續收藏句練習' : '開始收藏句練習'}
-        </button>
-      </footer>
-    )}
+    </section>
     </>
   );
 }

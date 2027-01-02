@@ -1,11 +1,14 @@
-import { expectNoHorizontalOverflow } from './helpers';
-import { openBasicScenario } from './helpers';
+import { startPathLesson } from './helpers';
+import { observeClipsThroughSpeech } from './audio-helper';
+import { expectNoHorizontalOverflow, openTab } from './helpers';
+import { startPathActivity } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 type Spoken = { text: string; lang: string; rate: number };
 type AudioState = { spoken: Spoken[]; playing: boolean; available: boolean };
 
 async function mockAudio(page: Page, available = true) {
+  await observeClipsThroughSpeech(page, available);
   await page.addInitScript((initialAvailable) => {
     const state: AudioState = { spoken: [], playing: false, available: initialAvailable };
     Object.defineProperty(window, '__audio', { value: state });
@@ -75,7 +78,7 @@ async function seedSpeaking(page: Page) {
     }));
   });
   await page.reload();
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
 }
 
 test('靜音模式停止聲音，保存延後的口說與聽力，恢復聲音後可補做', async ({ page }) => {
@@ -116,8 +119,7 @@ test('靜音模式停止聲音，保存延後的口說與聽力，恢復聲音�
   await page.getByRole('button', { name: '完成課程' }).click();
   await page.getByRole('button', { name: '回到首頁' }).click();
 
-  await openBasicScenario(page);
-  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習');
   await expect(page.getByText('靜音模式 · 閱讀選擇', { exact: true })).toBeVisible();
   await expect(page.getByRole('main')).toContainText('안녕하세요. 만나서 반가워요.');
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
@@ -128,6 +130,7 @@ test('靜音模式停止聲音，保存延後的口說與聽力，恢復聲音�
   expect((await audio(page)).spoken.length).toBe(before);
   await page.reload();
   await expect(silent).toHaveAttribute('aria-pressed', 'true');
+  await openTab(page, '複習');
   await expect(page.getByText('有 4 題延後的口說與聽力練習')).toBeVisible();
   await expect(page.getByRole('button', { name: '補做延後練習' })).toBeDisabled();
 
@@ -153,16 +156,18 @@ test('靜音模式停止聲音，保存延後的口說與聽力，恢復聲音�
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
   await page.getByRole('button', { name: '完成課程' }).click();
   await page.getByRole('button', { name: '回到首頁' }).click();
+  await openTab(page, '複習');
+  await expect(page.getByRole('heading', { level: 1, name: '複習', exact: true })).toBeVisible();
   await expect(page.getByText(/題延後的口說與聽力練習/)).toHaveCount(0);
   await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: '複習', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '補做延後練習' })).toHaveCount(0);
 });
 
 test('聽力練習隱藏對方原文，慢速播放並提供具體回饋', async ({ page }) => {
   await mockAudio(page);
   await page.goto('./');
-  await openBasicScenario(page);
-  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習');
   await expect(page.getByRole('heading', { name: '聽懂對方的意思' })).toBeVisible();
   await expect(page.getByRole('main')).not.toContainText('안녕하세요');
   await expect(page.getByRole('main')).not.toContainText('annyeonghaseyo');
@@ -186,8 +191,7 @@ test('聽力練習隱藏對方原文，慢速播放並提供具體回饋', async
 test('聽力答對後進展到正常語速，並可選擇合適回應', async ({ page }) => {
   await mockAudio(page);
   await page.goto('./');
-  await openBasicScenario(page);
-  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習');
 
   await page.getByRole('button', { name: '播放聽力' }).click();
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
@@ -216,8 +220,7 @@ test('聽力答對後進展到正常語速，並可選擇合適回應', async ({
   await page.getByRole('button', { name: '回到首頁' }).click();
 
   await page.reload();
-  await openBasicScenario(page);
-  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習 · 再練一次');
   await page.getByRole('button', { name: '播放聽力' }).click();
   await expect.poll(async () => (await audio(page)).spoken.at(-1)?.rate).toBe(1);
   await page.getByRole('button', { name: '重播聽力' }).click();
@@ -239,8 +242,7 @@ test('聽力答對後進展到正常語速，並可選擇合適回應', async ({
 test('韓語語音無法使用時可改做閱讀練習，之後補做聽力', async ({ page }) => {
   await mockAudio(page, false);
   await page.goto('./');
-  await openBasicScenario(page);
-  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習');
   await expect(page.getByText(/目前無法使用韓語語音/)).toBeVisible();
   await expect(page.getByRole('button', { name: '播放聽力' })).toBeDisabled();
   await page.getByRole('button', { name: '改做不需語音的練習' }).click();
@@ -258,6 +260,7 @@ test('韓語語音無法使用時可改做閱讀練習，之後補做聽力', as
     (window as unknown as { __audio: AudioState }).__audio.available = true;
     window.speechSynthesis.dispatchEvent(new Event('voiceschanged'));
   });
+  await openTab(page, '複習');
   await page.getByRole('button', { name: '補做延後練習' }).click();
   await expect(page.getByRole('heading', { name: '聽懂對方的意思' })).toBeVisible();
   await page.getByRole('button', { name: '播放聽力' }).click();
@@ -285,14 +288,12 @@ test('聽力與靜音練習在手機畫面沒有水平捲動', async ({ page }) 
 
   await page.goto('./');
   await check();
-  await openBasicScenario(page);
-  await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
+  await startPathActivity(page, '聽力練習', undefined, '聽力練習');
   await page.getByRole('button', { name: '播放聽力' }).click();
   await check();
   await page.getByRole('button', { name: '靜音模式' }).click();
   await expect.poll(async () => (await audio(page)).playing).toBe(false);
   await check();
-  await page.emulateMedia({ colorScheme: 'dark' });
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
   await check();
   await page.getByRole('button', { name: '下一題' }).click();

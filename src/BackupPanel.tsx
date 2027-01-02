@@ -94,15 +94,15 @@ export function BackupView({
   }
 
   return (
-    <main>
-      <h1>備份與還原</h1>
+    <section aria-label="備份與還原">
+      <h2>備份與還原</h2>
       <section className="card backup-section" aria-label="匯出學習進度">
-        <h2>匯出學習進度</h2>
+        <h3>匯出學習進度</h3>
         <p>將完整學習進度儲存成檔案，清除瀏覽器資料或更換裝置後即可還原。</p>
         <ExportButtons getProgress={getProgress} />
       </section>
       <section className="card backup-section" aria-label="匯入學習進度">
-        <h2>匯入學習進度</h2>
+        <h3>匯入學習進度</h3>
         <label className="secondary backup-file">
           選擇備份檔案
           <input
@@ -117,7 +117,7 @@ export function BackupView({
         </label>
         {pending && (
           <div className="backup-confirm" role="group" aria-label="確認還原學習進度">
-            <h3>要還原這份備份嗎？</h3>
+            <h4>要還原這份備份嗎？</h4>
             <p>{pending.name}</p>
             <p>還原會取代目前的全部學習進度。建議先下載目前進度的備份。</p>
             <div className="backup-actions">
@@ -137,6 +137,6 @@ export function BackupView({
         {error && <p className="notice" role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
       </section>
-    </main>
+    </section>
   );
 }

@@ -1,3 +1,4 @@
+import { PracticeLayout } from './PracticeLayout';
 import { course } from './content';
 import { finishUnifiedHangulDemo, getHangul, recordUnifiedHangulAnswer } from './hangul-progress';
 import { getHangulItem } from './hangul-content';
@@ -13,11 +14,11 @@ import {
   type Progress,
   type Session,
 } from './progress';
-import { dueReviews, sentenceReviews } from './review';
+import { dueReviews, hasReviewContent, sentenceReviews } from './review';
 import { playTurn } from './DialogueSimulation';
 import { RevealedRomanization } from './Romanization';
 import { decodeHangulItem } from './practice-ids';
-import { HangulDemo, HangulFeedback, HangulQuestion } from './HangulPracticeParts';
+import { HangulDemo, HangulFeedback, HangulQuestion, hangulSize } from './HangulPracticeParts';
 import { useToday } from './useToday';
 import { type PracticeProps } from './practice-ui';
 export function ReviewHome({ progress, onStart }: { progress: Progress; onStart: () => void }) {
@@ -35,7 +36,7 @@ export function ReviewHome({ progress, onStart }: { progress: Progress; onStart:
     ...Object.values(hangul.items).map((item) => item.reviewDate),
   ].filter((date) => date > localDate()).sort()[0];
 
-  if (Object.keys(reviews).length === 0 && hangulCount === 0 && due.length === 0) return null;
+  if (!hasReviewContent(progress)) return null;
 
   return (
     <section className="card review-home" aria-label="間隔複習">
@@ -58,7 +59,7 @@ export function ReviewHome({ progress, onStart }: { progress: Progress; onStart:
                 <li key={sentence.id}>
                   <div className="review-line">
                     <strong>{sentence.chinese.replace(/。$/, '')}</strong>
-                    <span className={item.mastered ? 'success-text' : 'muted'}>
+                    <span className={item.mastered ? 'success-text' : item.needsPractice ? 'practice-text' : 'muted'}>
                       {item.mastered ? '已掌握' : item.needsPractice ? '需要再練習' : '學習中'}
                     </span>
                   </div>
@@ -108,44 +109,15 @@ export function HangulReviewQuestion({
       const base = active.retry ? current : rolloverSession(current, lessonId, true);
       return recordUnifiedHangulAnswer(base, itemId, selected, lessonId);
     });
-    speech.speak(item.speech);
+    speech.speak(item);
   }
 
   return (
-    <>
-      <main>
-        <div className="progress-row">
-          <span>{daily ? (lessonId === EXTRA_LESSON_ID ? '加練' : '每日練習') : '間隔複習'}</span>
-          <span>第 {session.position + 1} / {session.queue.length} 題</span>
-        </div>
-        <progress max={session.queue.length} value={session.position} aria-label="課程進度" />
-        {session.stage === 'demo' ? (
-          <HangulDemo item={item} />
-        ) : session.stage === 'question' ? (
-          <HangulQuestion
-            item={item}
-            label={session.retry ? '韓文複習 · 再練一次' : daily && session.daily?.items[session.queue[session.position]]?.kind === 'new' ? '韓文拼讀' : '韓文複習'}
-            usedHint={session.usedHint}
-            onSubmit={submit}
-            onHint={() => update((current) => updateSession(current, lessonId, { usedHint: true }))}
-          />
-        ) : (
-          <HangulFeedback item={item} answer={answer}>
-            <div className="card demonstration">
-              <p className="korean large" lang="ko">{item.korean}</p>
-              <RevealedRomanization key={`${session.id}-${session.position}-${session.retry}`} text={item.romanization} />
-              <p className="translation">{item.meaning}</p>
-            </div>
-            <p>{item.explanation}</p>
-            <SpeechControls text={item.speech} />
-            {session.usedHint && <p className="notice">這次作答使用了提示，這個項目需要再練習。</p>}
-            {answer !== item.answer && !session.retry && <p>這個項目會在本次練習稍後再次出現。</p>}
-            {session.retry && <p className="muted">這次重練用於加強記憶。</p>}
-            <p className="muted">下一次複習：{getHangul(progress).items[itemId]?.reviewDate}</p>
-          </HangulFeedback>
-        )}
-      </main>
-      <footer className="actions">
+    <PracticeLayout
+      title={daily ? (lessonId === EXTRA_LESSON_ID ? '加練' : '每日練習') : '間隔複習'}
+      completed={session.position}
+      total={session.queue.length}
+      actions={<>
         {session.stage === 'demo' && (
           <button className="primary" onClick={() => {
             speech.stop();
@@ -177,7 +149,33 @@ export function HangulReviewQuestion({
             }}>{isLast ? (daily ? (lessonId === EXTRA_LESSON_ID ? '完成加練' : '完成每日練習') : '完成複習') : '下一題'}</button>
           </>
         )}
-      </footer>
-    </>
+      </>}
+    >
+        {session.stage === 'demo' ? (
+          <HangulDemo item={item} />
+        ) : session.stage === 'question' ? (
+          <HangulQuestion
+            item={item}
+            label={session.retry ? '韓文複習 · 再練一次' : daily && session.daily?.items[session.queue[session.position]]?.kind === 'new' ? '韓文拼讀' : '韓文複習'}
+            usedHint={session.usedHint}
+            onSubmit={submit}
+            onHint={() => update((current) => updateSession(current, lessonId, { usedHint: true }))}
+          />
+        ) : (
+          <HangulFeedback item={item} answer={answer}>
+            <div className="card demonstration">
+              <p className={hangulSize(item.korean)} lang="ko">{item.korean}</p>
+              <RevealedRomanization key={`${session.id}-${session.position}-${session.retry}`} text={item.romanization} />
+              <p className="translation">{item.meaning}</p>
+            </div>
+            <p>{item.explanation}</p>
+            <SpeechControls source={item} />
+            {session.usedHint && <p className="notice needs-practice">這次作答使用了提示，這個項目需要再練習。</p>}
+            {answer !== item.answer && !session.retry && <p>這個項目會在本次練習稍後再次出現。</p>}
+            {session.retry && <p className="muted">這次重練用於加強記憶。</p>}
+            <p className="muted">下一次複習：{getHangul(progress).items[itemId]?.reviewDate}</p>
+          </HangulFeedback>
+        )}
+    </PracticeLayout>
   );
 }

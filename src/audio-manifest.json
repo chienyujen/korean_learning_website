@@ -1,0 +1,1508 @@
+{
+  "hello": {
+    "text": "안녕하세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hello-normal-3a5dd151.mp3",
+    "slow": "hello-slow-9ee1e05e.mp3"
+  },
+  "partner-hello": {
+    "text": "안녕하세요. 만나서 반가워요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-hello-normal-708f1f7c.mp3",
+    "slow": "partner-hello-slow-ec5e23c3.mp3"
+  },
+  "say-again": {
+    "text": "다시 한번 말해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "say-again-normal-5e1eda3b.mp3",
+    "slow": "say-again-slow-1413a938.mp3"
+  },
+  "partner-nice-to-meet-you": {
+    "text": "만나서 반가워요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-nice-to-meet-you-normal-f6282322.mp3",
+    "slow": "partner-nice-to-meet-you-slow-204592fe.mp3"
+  },
+  "say-slowly": {
+    "text": "천천히 말해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "say-slowly-normal-3fbc1545.mp3",
+    "slow": "say-slowly-slow-e5540d5b.mp3"
+  },
+  "partner-okay": {
+    "text": "네, 천천히 말할게요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-okay-normal-63aa7529.mp3",
+    "slow": "partner-okay-slow-9de2ce3b.mp3"
+  },
+  "partner-offer-repeat": {
+    "text": "다시 말씀드릴까요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-offer-repeat-normal-c1170e76.mp3",
+    "slow": "partner-offer-repeat-slow-0d7330f7.mp3"
+  },
+  "partner-too-fast": {
+    "text": "제가 너무 빨리 말하나요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-too-fast-normal-ad2c3c94.mp3",
+    "slow": "partner-too-fast-slow-1d51c728.mp3"
+  },
+  "partner-heard-me": {
+    "text": "제 말을 잘 들으셨어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-heard-me-normal-c605afb7.mp3",
+    "slow": "partner-heard-me-slow-4fd9c28d.mp3"
+  },
+  "partner-speaking-fast": {
+    "text": "제가 말이 빠른가요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-speaking-fast-normal-356d75a8.mp3",
+    "slow": "partner-speaking-fast-slow-2b2dfd00.mp3"
+  },
+  "partner-understood": {
+    "text": "네, 알겠어요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-understood-normal-b9489be9.mp3",
+    "slow": "partner-understood-slow-8028dfca.mp3"
+  },
+  "thanks-help": {
+    "text": "도와주셔서 감사합니다.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "thanks-help-normal-837793b4.mp3",
+    "slow": "thanks-help-slow-990e9352.mp3"
+  },
+  "thanks-welcome": {
+    "text": "아니에요. 별말씀을요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "thanks-welcome-normal-e149fc73.mp3",
+    "slow": "thanks-welcome-slow-6277afb4.mp3"
+  },
+  "from-taiwan": {
+    "text": "저는 대만에서 왔어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "from-taiwan-normal-7f9e747e.mp3",
+    "slow": "from-taiwan-slow-6c5776d5.mp3"
+  },
+  "first-korea": {
+    "text": "한국은 처음이세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "first-korea-normal-b3b1027c.mp3",
+    "slow": "first-korea-slow-17849814.mp3"
+  },
+  "first-time": {
+    "text": "네, 처음이에요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "first-time-normal-73a3793c.mp3",
+    "slow": "first-time-slow-66f05e30.mp3"
+  },
+  "enjoy-trip": {
+    "text": "즐거운 여행 되세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "enjoy-trip-normal-7a593b54.mp3",
+    "slow": "enjoy-trip-slow-bd5cf731.mp3"
+  },
+  "thanks-welcome-alt": {
+    "text": "천만에요. 도움이 되어서 다행이에요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "thanks-welcome-alt-normal-5a2cd528.mp3",
+    "slow": "thanks-welcome-alt-slow-083e2c29.mp3"
+  },
+  "where-from-alt": {
+    "text": "한국에는 처음 와 보셨어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "where-from-alt-normal-3414541f.mp3",
+    "slow": "where-from-alt-slow-a0445f9f.mp3"
+  },
+  "speak-english": {
+    "text": "실례합니다. 영어를 할 수 있으세요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "speak-english-normal-6e0836c2.mp3",
+    "slow": "speak-english-slow-f40df84e.mp3"
+  },
+  "no-english": {
+    "text": "죄송해요. 영어는 잘 못해요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "no-english-normal-6d5372f5.mp3",
+    "slow": "no-english-slow-16867f07.mp3"
+  },
+  "little-korean": {
+    "text": "저는 한국어를 조금 알아요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "little-korean-normal-68fa4388.mp3",
+    "slow": "little-korean-slow-d45e4fd1.mp3"
+  },
+  "can-help": {
+    "text": "괜찮아요. 무엇을 도와드릴까요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "can-help-normal-cfc73b5b.mp3",
+    "slow": "can-help-slow-57730f3a.mp3"
+  },
+  "write-here": {
+    "text": "여기에 써 주시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "write-here-normal-6dcfb2af.mp3",
+    "slow": "write-here-slow-caf6783c.mp3"
+  },
+  "will-write": {
+    "text": "네, 여기에 쓸게요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "will-write-normal-2eaccff7.mp3",
+    "slow": "will-write-slow-30a725b9.mp3"
+  },
+  "no-english-alt": {
+    "text": "영어는 조금 어려워요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "no-english-alt-normal-d0b903be.mp3",
+    "slow": "no-english-alt-slow-676a9f7e.mp3"
+  },
+  "can-help-alt": {
+    "text": "제가 어떻게 도와드릴까요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "can-help-alt-normal-08f308fc.mp3",
+    "slow": "can-help-alt-slow-b5f72cc4.mp3"
+  },
+  "restaurant-people": {
+    "text": "어서 오세요. 몇 분이세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "restaurant-people-normal-44ae5191.mp3",
+    "slow": "restaurant-people-slow-6db330c1.mp3"
+  },
+  "two-people": {
+    "text": "두 명이에요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "two-people-normal-b86e46f1.mp3",
+    "slow": "two-people-slow-ada179c9.mp3"
+  },
+  "restaurant-order-ask": {
+    "text": "여기 앉으세요. 주문하시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "restaurant-order-ask-normal-014b62da.mp3",
+    "slow": "restaurant-order-ask-slow-b471a1b6.mp3"
+  },
+  "order-bibimbap": {
+    "text": "비빔밥 두 개 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "order-bibimbap-normal-319dafb5.mp3",
+    "slow": "order-bibimbap-slow-98f41251.mp3"
+  },
+  "water-please": {
+    "text": "물도 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "water-please-normal-d89ad368.mp3",
+    "slow": "water-please-slow-90544628.mp3"
+  },
+  "restaurant-bring": {
+    "text": "네, 곧 가져다드릴게요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "restaurant-bring-normal-da9c54b7.mp3",
+    "slow": "restaurant-bring-slow-f8092ea6.mp3"
+  },
+  "restaurant-people-alt": {
+    "text": "안녕하세요. 일행이 몇 분이세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "restaurant-people-alt-normal-a2cbb732.mp3",
+    "slow": "restaurant-people-alt-slow-c3c01372.mp3"
+  },
+  "restaurant-order-ask-alt": {
+    "text": "메뉴 여기 있습니다. 주문하시겠습니까?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "restaurant-order-ask-alt-normal-a11b2e4e.mp3",
+    "slow": "restaurant-order-ask-alt-slow-0107d28f.mp3"
+  },
+  "cafe-americano": {
+    "text": "아메리카노 한 잔 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "cafe-americano-normal-2c46ac2b.mp3",
+    "slow": "cafe-americano-slow-da686a3c.mp3"
+  },
+  "cafe-temperature": {
+    "text": "따뜻한 걸로 드릴까요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "cafe-temperature-normal-5054edc0.mp3",
+    "slow": "cafe-temperature-slow-b0203c6b.mp3"
+  },
+  "cafe-iced": {
+    "text": "아니요, 아이스로 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "cafe-iced-normal-ba08d3f1.mp3",
+    "slow": "cafe-iced-slow-a406307d.mp3"
+  },
+  "cafe-dine-in": {
+    "text": "여기서 드시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "cafe-dine-in-normal-66b04272.mp3",
+    "slow": "cafe-dine-in-slow-ab91d172.mp3"
+  },
+  "cafe-takeout": {
+    "text": "아니요, 포장해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "cafe-takeout-normal-5de4752a.mp3",
+    "slow": "cafe-takeout-slow-3794c71b.mp3"
+  },
+  "cafe-price": {
+    "text": "사천오백 원입니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "cafe-price-normal-673bbdbb.mp3",
+    "slow": "cafe-price-slow-b8a140ff.mp3"
+  },
+  "cafe-temperature-alt": {
+    "text": "따뜻한 커피로 하시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "cafe-temperature-alt-normal-d65bcaea.mp3",
+    "slow": "cafe-temperature-alt-slow-e0cacbdd.mp3"
+  },
+  "cafe-dine-in-alt": {
+    "text": "드시고 가시겠어요, 가져가시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "cafe-dine-in-alt-normal-85f1a793.mp3",
+    "slow": "cafe-dine-in-alt-slow-afbbee0c.mp3"
+  },
+  "cafe-here": {
+    "text": "여기서 마실게요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "cafe-here-normal-f8cee543.mp3",
+    "slow": "cafe-here-slow-ee143c72.mp3"
+  },
+  "cafe-price-alt": {
+    "text": "오천 원이에요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "cafe-price-alt-normal-969d5575.mp3",
+    "slow": "cafe-price-alt-slow-2e115944.mp3"
+  },
+  "recommend-menu": {
+    "text": "추천 메뉴가 뭐예요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "recommend-menu-normal-691ee0af.mp3",
+    "slow": "recommend-menu-slow-7d50fb90.mp3"
+  },
+  "recommend-stew": {
+    "text": "김치찌개를 추천해요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "recommend-stew-normal-4c4df527.mp3",
+    "slow": "recommend-stew-slow-cbf4723a.mp3"
+  },
+  "less-spicy": {
+    "text": "덜 맵게 해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "less-spicy-normal-a4c5a360.mp3",
+    "slow": "less-spicy-slow-7352edfa.mp3"
+  },
+  "allergy-ask": {
+    "text": "알레르기가 있으세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "allergy-ask-normal-8604aad6.mp3",
+    "slow": "allergy-ask-slow-ea8d3b83.mp3"
+  },
+  "peanut-allergy": {
+    "text": "땅콩 알레르기가 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "peanut-allergy-normal-5e6f118b.mp3",
+    "slow": "peanut-allergy-slow-0bc11b7a.mp3"
+  },
+  "allergy-check": {
+    "text": "알겠습니다. 주방에 확인해 볼게요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "allergy-check-normal-868d6f9e.mp3",
+    "slow": "allergy-check-slow-346abb92.mp3"
+  },
+  "recommend-alt": {
+    "text": "떡볶이가 인기가 많아요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "recommend-alt-normal-c0313776.mp3",
+    "slow": "recommend-alt-slow-ce0a1477.mp3"
+  },
+  "allergy-ask-alt": {
+    "text": "못 드시는 음식이 있으세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "allergy-ask-alt-normal-f4cfb6f0.mp3",
+    "slow": "allergy-ask-alt-slow-47084bbb.mp3"
+  },
+  "restaurant-delicious": {
+    "text": "잘 먹었습니다.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "restaurant-delicious-normal-23438e6f.mp3",
+    "slow": "restaurant-delicious-slow-2b104c7d.mp3"
+  },
+  "restaurant-finish-ask": {
+    "text": "남은 음식을 포장해 드릴까요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "restaurant-finish-ask-normal-a8009682.mp3",
+    "slow": "restaurant-finish-ask-slow-d09b4810.mp3"
+  },
+  "restaurant-pack": {
+    "text": "네, 남은 것도 포장해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "restaurant-pack-normal-5b0f5a56.mp3",
+    "slow": "restaurant-pack-slow-7a8eabc3.mp3"
+  },
+  "restaurant-pay": {
+    "text": "계산은 앞에서 해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "restaurant-pay-normal-c9ae2610.mp3",
+    "slow": "restaurant-pay-slow-2a75bd66.mp3"
+  },
+  "restaurant-finish-alt": {
+    "text": "남은 음식을 가져가시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "restaurant-finish-alt-normal-06b51cd5.mp3",
+    "slow": "restaurant-finish-alt-slow-e3e35961.mp3"
+  },
+  "restaurant-pay-alt": {
+    "text": "저쪽 계산대에서 계산해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "restaurant-pay-alt-normal-0157d30a.mp3",
+    "slow": "restaurant-pay-alt-slow-624b4ff3.mp3"
+  },
+  "buy-transit-card": {
+    "text": "교통카드 하나 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "buy-transit-card-normal-9ac6f04f.mp3",
+    "slow": "buy-transit-card-slow-02ef846a.mp3"
+  },
+  "transit-charge-ask": {
+    "text": "충전도 하시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "transit-charge-ask-normal-68655f0a.mp3",
+    "slow": "transit-charge-ask-slow-77cfc733.mp3"
+  },
+  "charge-ten-thousand": {
+    "text": "네, 만 원 충전해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "charge-ten-thousand-normal-8541a1d8.mp3",
+    "slow": "charge-ten-thousand-slow-e5819f3f.mp3"
+  },
+  "transit-total": {
+    "text": "모두 만 삼천 원이에요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "transit-total-normal-4656bb19.mp3",
+    "slow": "transit-total-slow-7e6407a7.mp3"
+  },
+  "pay-cash": {
+    "text": "현금으로 할게요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "pay-cash-normal-789d5238.mp3",
+    "slow": "pay-cash-slow-5029f7f0.mp3"
+  },
+  "transit-give": {
+    "text": "네, 카드 여기 있습니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "transit-give-normal-12627574.mp3",
+    "slow": "transit-give-slow-f8eb60bf.mp3"
+  },
+  "transit-charge-ask-alt": {
+    "text": "얼마를 충전해 드릴까요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "transit-charge-ask-alt-normal-2c7aebd5.mp3",
+    "slow": "transit-charge-ask-alt-slow-674195eb.mp3"
+  },
+  "transit-total-alt": {
+    "text": "합쳐서 만 이천오백 원입니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "transit-total-alt-normal-bf06536d.mp3",
+    "slow": "transit-total-alt-slow-94ba520a.mp3"
+  },
+  "where-subway": {
+    "text": "실례합니다. 지하철역이 어디예요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "where-subway-normal-c20838c8.mp3",
+    "slow": "where-subway-slow-07664f19.mp3"
+  },
+  "directions-right": {
+    "text": "앞으로 쭉 가다가 오른쪽으로 도세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "directions-right-normal-3c8b0fd3.mp3",
+    "slow": "directions-right-slow-5637b1d1.mp3"
+  },
+  "can-walk": {
+    "text": "걸어서 갈 수 있어요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "can-walk-normal-26327f2a.mp3",
+    "slow": "can-walk-slow-826668f5.mp3"
+  },
+  "five-minutes": {
+    "text": "네, 걸어서 오 분 걸려요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "five-minutes-normal-b5e0b2a5.mp3",
+    "slow": "five-minutes-slow-732154e3.mp3"
+  },
+  "thanks-info": {
+    "text": "알려 주셔서 감사합니다.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "thanks-info-normal-aeb15ffa.mp3",
+    "slow": "thanks-info-slow-00aaa6c8.mp3"
+  },
+  "directions-welcome": {
+    "text": "아니에요. 조심히 가세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "directions-welcome-normal-f3812743.mp3",
+    "slow": "directions-welcome-slow-49d544fb.mp3"
+  },
+  "directions-left": {
+    "text": "저 사거리에서 왼쪽으로 도세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "directions-left-normal-303ca68b.mp3",
+    "slow": "directions-left-slow-79af323b.mp3"
+  },
+  "ten-minutes": {
+    "text": "네, 십 분 정도 걸려요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "ten-minutes-normal-0615f7bd.mp3",
+    "slow": "ten-minutes-slow-b31503c0.mp3"
+  },
+  "taxi-myeongdong": {
+    "text": "명동으로 가 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "taxi-myeongdong-normal-67ca20eb.mp3",
+    "slow": "taxi-myeongdong-slow-ac1d20bf.mp3"
+  },
+  "taxi-board": {
+    "text": "네, 타세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "taxi-board-normal-0a213302.mp3",
+    "slow": "taxi-board-slow-6383a0e2.mp3"
+  },
+  "taxi-duration": {
+    "text": "얼마나 걸려요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "taxi-duration-normal-a1c0d354.mp3",
+    "slow": "taxi-duration-slow-0a077b0c.mp3"
+  },
+  "taxi-twenty": {
+    "text": "이십 분 정도 걸립니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "taxi-twenty-normal-69f8f61e.mp3",
+    "slow": "taxi-twenty-slow-14239aad.mp3"
+  },
+  "taxi-stop": {
+    "text": "여기서 세워 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "taxi-stop-normal-aa7a6879.mp3",
+    "slow": "taxi-stop-slow-9be8f6cb.mp3"
+  },
+  "taxi-fare": {
+    "text": "네. 구천 원입니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "taxi-fare-normal-bc434d9a.mp3",
+    "slow": "taxi-fare-slow-db79f8ad.mp3"
+  },
+  "taxi-board-alt": {
+    "text": "명동까지 모셔다 드리겠습니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "taxi-board-alt-normal-e0b69733.mp3",
+    "slow": "taxi-board-alt-slow-e0df698b.mp3"
+  },
+  "taxi-thirty": {
+    "text": "길이 막혀서 삼십 분 걸려요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "taxi-thirty-normal-4b952453.mp3",
+    "slow": "taxi-thirty-slow-15590cf3.mp3"
+  },
+  "taxi-fare-alt": {
+    "text": "만 이천 원이에요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "taxi-fare-alt-normal-7ee0391a.mp3",
+    "slow": "taxi-fare-alt-slow-118d8816.mp3"
+  },
+  "subway-hongdae": {
+    "text": "이 지하철은 홍대에 가요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "subway-hongdae-normal-647ed7b7.mp3",
+    "slow": "subway-hongdae-slow-85f0bb25.mp3"
+  },
+  "subway-transfer": {
+    "text": "아니요, 중간에 갈아타야 해요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "subway-transfer-normal-b27b636e.mp3",
+    "slow": "subway-transfer-slow-9c8786cc.mp3"
+  },
+  "subway-where-transfer": {
+    "text": "어디서 갈아타요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "subway-where-transfer-normal-4fe9875b.mp3",
+    "slow": "subway-where-transfer-slow-65334707.mp3"
+  },
+  "subway-transfer-again": {
+    "text": "시청역에서 이호선으로 갈아타세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "subway-transfer-again-normal-8e349937.mp3",
+    "slow": "subway-transfer-again-slow-fc7a8155.mp3"
+  },
+  "subway-exit": {
+    "text": "몇 번 출구로 나가야 해요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "subway-exit-normal-0c5d27e1.mp3",
+    "slow": "subway-exit-slow-ec268612.mp3"
+  },
+  "partner-subway-exit": {
+    "text": "삼 번 출구가 가까워요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-subway-exit-normal-e9f1c152.mp3",
+    "slow": "partner-subway-exit-slow-c1415c8b.mp3"
+  },
+  "subway-transfer-alt": {
+    "text": "이 열차는 홍대에 안 가요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "subway-transfer-alt-normal-d72bf28e.mp3",
+    "slow": "subway-transfer-alt-slow-0e536db2.mp3"
+  },
+  "subway-exit-alt": {
+    "text": "오 번 출구로 나가세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "subway-exit-alt-normal-2089664b.mp3",
+    "slow": "subway-exit-alt-slow-a8013c2b.mp3"
+  },
+  "how-much": {
+    "text": "이거 얼마예요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "how-much-normal-d172a27d.mp3",
+    "slow": "how-much-slow-ad3fa06e.mp3"
+  },
+  "price-fifteen": {
+    "text": "만 오천 원이에요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "price-fifteen-normal-e82a8642.mp3",
+    "slow": "price-fifteen-slow-f15a9534.mp3"
+  },
+  "other-color": {
+    "text": "다른 색도 있어요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "other-color-normal-8078cb60.mp3",
+    "slow": "other-color-slow-cec5e329.mp3"
+  },
+  "other-color-yes": {
+    "text": "네, 검은색도 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "other-color-yes-normal-c6f6b43d.mp3",
+    "slow": "other-color-yes-slow-20ccd1f5.mp3"
+  },
+  "buy-this": {
+    "text": "이걸로 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "buy-this-normal-f6bb64e8.mp3",
+    "slow": "buy-this-slow-c9fd32f0.mp3"
+  },
+  "shop-wait": {
+    "text": "네, 계산대로 오세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "shop-wait-normal-788c54a6.mp3",
+    "slow": "shop-wait-slow-7b6806a9.mp3"
+  },
+  "price-twenty": {
+    "text": "이만 원입니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "price-twenty-normal-96766c84.mp3",
+    "slow": "price-twenty-slow-728c1d4f.mp3"
+  },
+  "other-color-no": {
+    "text": "죄송해요. 이 색만 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "other-color-no-normal-e05df030.mp3",
+    "slow": "other-color-no-slow-fb6e11cd.mp3"
+  },
+  "try-on": {
+    "text": "이거 입어 봐도 돼요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "try-on-normal-e60f83eb.mp3",
+    "slow": "try-on-slow-9f08e5ce.mp3"
+  },
+  "fitting-room": {
+    "text": "네, 탈의실은 저쪽에 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "fitting-room-normal-77316723.mp3",
+    "slow": "fitting-room-slow-99fbcc41.mp3"
+  },
+  "larger-size": {
+    "text": "더 큰 사이즈 있어요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "larger-size-normal-0b9aad94.mp3",
+    "slow": "larger-size-slow-99fa806c.mp3"
+  },
+  "size-wait": {
+    "text": "네, 잠시만 기다려 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "size-wait-normal-d014dfbf.mp3",
+    "slow": "size-wait-slow-474733f6.mp3"
+  },
+  "fitting-room-alt": {
+    "text": "물론이죠. 여기 탈의실을 이용하세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "fitting-room-alt-normal-d24ec82e.mp3",
+    "slow": "fitting-room-alt-slow-1c81a267.mp3"
+  },
+  "size-wait-alt": {
+    "text": "확인해 드릴 테니 잠시 기다려 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "size-wait-alt-normal-eee0a8c7.mp3",
+    "slow": "size-wait-alt-slow-7df59af7.mp3"
+  },
+  "payment-total": {
+    "text": "총 삼만 원입니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "payment-total-normal-dc69db52.mp3",
+    "slow": "payment-total-slow-63d74908.mp3"
+  },
+  "pay-card": {
+    "text": "카드로 결제할게요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "pay-card-normal-10f1a2a9.mp3",
+    "slow": "pay-card-slow-d80ecd80.mp3"
+  },
+  "payment-insert": {
+    "text": "여기에 카드를 넣어 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "payment-insert-normal-72534669.mp3",
+    "slow": "payment-insert-slow-9885f062.mp3"
+  },
+  "receipt": {
+    "text": "영수증 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "receipt-normal-70ac29b5.mp3",
+    "slow": "receipt-slow-4a02f387.mp3"
+  },
+  "payment-done": {
+    "text": "여기 있습니다. 감사합니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "payment-done-normal-7a7cce33.mp3",
+    "slow": "payment-done-slow-5d93adc1.mp3"
+  },
+  "payment-total-alt": {
+    "text": "어떻게 결제하시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "payment-total-alt-normal-7982b9ec.mp3",
+    "slow": "payment-total-alt-slow-3425f63e.mp3"
+  },
+  "payment-cash-ask": {
+    "text": "네, 현금은 여기에 놓아 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "payment-cash-ask-normal-c534213e.mp3",
+    "slow": "payment-cash-ask-slow-500445b5.mp3"
+  },
+  "hotel-reserved": {
+    "text": "방을 예약했어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hotel-reserved-normal-cc53f3b8.mp3",
+    "slow": "hotel-reserved-slow-ef10f11a.mp3"
+  },
+  "partner-hotel-passport": {
+    "text": "여권 좀 보여 주시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-hotel-passport-normal-315ca038.mp3",
+    "slow": "partner-hotel-passport-slow-0b44e367.mp3"
+  },
+  "hotel-passport": {
+    "text": "여기 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hotel-passport-normal-048b2658.mp3",
+    "slow": "hotel-passport-slow-f18cc09b.mp3"
+  },
+  "hotel-room": {
+    "text": "감사합니다. 방은 오 층에 있습니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "hotel-room-normal-804c7b9d.mp3",
+    "slow": "hotel-room-slow-8382789d.mp3"
+  },
+  "hotel-breakfast": {
+    "text": "조식은 몇 시예요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hotel-breakfast-normal-13767eb4.mp3",
+    "slow": "hotel-breakfast-slow-0d2f4d74.mp3"
+  },
+  "partner-hotel-breakfast": {
+    "text": "아침 일곱 시부터 열 시까지예요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-hotel-breakfast-normal-2d08eb84.mp3",
+    "slow": "partner-hotel-breakfast-slow-74851265.mp3"
+  },
+  "hotel-name-ask": {
+    "text": "예약자 성함을 알려 주시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "hotel-name-ask-normal-4cdce51f.mp3",
+    "slow": "hotel-name-ask-slow-eba7a3d3.mp3"
+  },
+  "hotel-passport-alt": {
+    "text": "제 이름은 여기에 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hotel-passport-alt-normal-0d8cdd49.mp3",
+    "slow": "hotel-passport-alt-slow-915c1fe3.mp3"
+  },
+  "hotel-room-alt": {
+    "text": "확인했습니다. 방은 삼 층입니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "hotel-room-alt-normal-3b2aac32.mp3",
+    "slow": "hotel-room-alt-slow-6f9946aa.mp3"
+  },
+  "hotel-breakfast-alt": {
+    "text": "조식은 일 층에서 일곱 시에 시작합니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "hotel-breakfast-alt-normal-c599f6e4.mp3",
+    "slow": "hotel-breakfast-alt-slow-8e53068d.mp3"
+  },
+  "hotel-wifi": {
+    "text": "와이파이 비밀번호가 뭐예요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hotel-wifi-normal-74c5bd0a.mp3",
+    "slow": "hotel-wifi-slow-3de34f66.mp3"
+  },
+  "partner-hotel-wifi": {
+    "text": "카드 봉투에 적혀 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-hotel-wifi-normal-9ee0856e.mp3",
+    "slow": "partner-hotel-wifi-slow-f9ffcd40.mp3"
+  },
+  "hotel-towel": {
+    "text": "수건을 하나 더 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hotel-towel-normal-9ea33daa.mp3",
+    "slow": "hotel-towel-slow-38fda5e0.mp3"
+  },
+  "partner-hotel-towel": {
+    "text": "네, 방으로 보내 드릴게요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-hotel-towel-normal-4cb07dfc.mp3",
+    "slow": "partner-hotel-towel-slow-dc3bfcf5.mp3"
+  },
+  "hotel-wifi-alt": {
+    "text": "안내문에 비밀번호가 있습니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "hotel-wifi-alt-normal-d432d7b1.mp3",
+    "slow": "hotel-wifi-alt-slow-34a46040.mp3"
+  },
+  "hotel-towel-alt": {
+    "text": "지금 바로 가져다드리겠습니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "hotel-towel-alt-normal-a8cadbac.mp3",
+    "slow": "hotel-towel-alt-slow-d75ec7e1.mp3"
+  },
+  "hotel-checkout-time": {
+    "text": "체크아웃은 몇 시까지예요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hotel-checkout-time-normal-2d3ccc13.mp3",
+    "slow": "hotel-checkout-time-slow-dc74d8fe.mp3"
+  },
+  "partner-hotel-checkout-time": {
+    "text": "열한 시까지입니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-hotel-checkout-time-normal-6cf81531.mp3",
+    "slow": "partner-hotel-checkout-time-slow-228338f7.mp3"
+  },
+  "hotel-checkout": {
+    "text": "지금 체크아웃할게요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hotel-checkout-normal-69ca9d9c.mp3",
+    "slow": "hotel-checkout-slow-0a123a8d.mp3"
+  },
+  "partner-hotel-checkout": {
+    "text": "네, 키를 주시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-hotel-checkout-normal-26eb9c2e.mp3",
+    "slow": "partner-hotel-checkout-slow-f737e5c2.mp3"
+  },
+  "hotel-luggage": {
+    "text": "짐을 맡겨도 돼요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hotel-luggage-normal-e43c3da2.mp3",
+    "slow": "hotel-luggage-slow-c1eeff0c.mp3"
+  },
+  "partner-hotel-luggage": {
+    "text": "네, 저녁 여섯 시까지 가능합니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-hotel-luggage-normal-e6ba5e59.mp3",
+    "slow": "partner-hotel-luggage-slow-0834372d.mp3"
+  },
+  "hotel-checkout-time-alt": {
+    "text": "정오 전에 체크아웃해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "hotel-checkout-time-alt-normal-a13e2fd9.mp3",
+    "slow": "hotel-checkout-time-alt-slow-b7f6570b.mp3"
+  },
+  "hotel-checkout-alt": {
+    "text": "카드키를 여기에 놓아 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "hotel-checkout-alt-normal-a6d509a5.mp3",
+    "slow": "hotel-checkout-alt-slow-3f6e4b98.mp3"
+  },
+  "hotel-luggage-alt": {
+    "text": "네, 이 번호표를 가지고 오세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "hotel-luggage-alt-normal-fd39a424.mp3",
+    "slow": "hotel-luggage-alt-slow-874c89c1.mp3"
+  },
+  "immigration-passport": {
+    "text": "여권을 보여 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "immigration-passport-normal-29ad8b08.mp3",
+    "slow": "immigration-passport-slow-2b561497.mp3"
+  },
+  "airport-here": {
+    "text": "네, 여기 있습니다.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "airport-here-normal-2190ba78.mp3",
+    "slow": "airport-here-slow-addbff4f.mp3"
+  },
+  "immigration-purpose": {
+    "text": "방문 목적이 뭐예요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "immigration-purpose-normal-3ea738da.mp3",
+    "slow": "immigration-purpose-slow-e1fe5fbe.mp3"
+  },
+  "airport-tourism": {
+    "text": "여행하러 왔어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "airport-tourism-normal-465ecb49.mp3",
+    "slow": "airport-tourism-slow-1672692d.mp3"
+  },
+  "immigration-days": {
+    "text": "며칠 동안 머무르세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "immigration-days-normal-17ac7b18.mp3",
+    "slow": "immigration-days-slow-3d8cd764.mp3"
+  },
+  "airport-four-days": {
+    "text": "사 일 동안 머물러요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "airport-four-days-normal-7a8757c7.mp3",
+    "slow": "airport-four-days-slow-a30443c5.mp3"
+  },
+  "immigration-passport-alt": {
+    "text": "여권과 입국 신고서를 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "immigration-passport-alt-normal-922c8db7.mp3",
+    "slow": "immigration-passport-alt-slow-71b0e01c.mp3"
+  },
+  "immigration-purpose-alt": {
+    "text": "한국에 왜 오셨어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "immigration-purpose-alt-normal-af422d82.mp3",
+    "slow": "immigration-purpose-alt-slow-b05a925a.mp3"
+  },
+  "immigration-days-alt": {
+    "text": "얼마나 한국에 계실 예정인가요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "immigration-days-alt-normal-d1881191.mp3",
+    "slow": "immigration-days-alt-slow-65f39c8d.mp3"
+  },
+  "airport-baggage": {
+    "text": "수하물 찾는 곳이 어디예요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "airport-baggage-normal-be4c2e98.mp3",
+    "slow": "airport-baggage-slow-f63014be.mp3"
+  },
+  "partner-airport-baggage": {
+    "text": "저쪽 에스컬레이터를 타고 내려가세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-airport-baggage-normal-d242dd7f.mp3",
+    "slow": "partner-airport-baggage-slow-b803762f.mp3"
+  },
+  "airport-customs-ask": {
+    "text": "신고할 물건이 있으세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "airport-customs-ask-normal-aad200ac.mp3",
+    "slow": "airport-customs-ask-slow-52378c94.mp3"
+  },
+  "airport-personal": {
+    "text": "모두 제 개인 물품이에요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "airport-personal-normal-953845a5.mp3",
+    "slow": "airport-personal-slow-2fe3360a.mp3"
+  },
+  "airport-customs": {
+    "text": "네, 이쪽으로 지나가세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "airport-customs-normal-aaec77aa.mp3",
+    "slow": "airport-customs-slow-76d52f12.mp3"
+  },
+  "airport-baggage-alt": {
+    "text": "이 길을 따라 직진하세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "airport-baggage-alt-normal-ce9148dc.mp3",
+    "slow": "airport-baggage-alt-slow-849f2525.mp3"
+  },
+  "airport-customs-alt": {
+    "text": "알겠습니다. 통과하셔도 됩니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "airport-customs-alt-normal-5fb4135a.mp3",
+    "slow": "airport-customs-alt-slow-2236a45f.mp3"
+  },
+  "airport-seoul": {
+    "text": "서울역에 가려면 어떻게 해야 해요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "airport-seoul-normal-07d5f74a.mp3",
+    "slow": "airport-seoul-slow-eca99cc5.mp3"
+  },
+  "airport-train": {
+    "text": "공항철도를 타세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "airport-train-normal-3b4e2fe9.mp3",
+    "slow": "airport-train-slow-f56347b2.mp3"
+  },
+  "airport-ticket": {
+    "text": "표는 어디서 사요?",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "airport-ticket-normal-a031df69.mp3",
+    "slow": "airport-ticket-slow-a4e2bb63.mp3"
+  },
+  "partner-airport-ticket": {
+    "text": "저기 있는 발매기에서 사세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-airport-ticket-normal-85a4f2d8.mp3",
+    "slow": "partner-airport-ticket-slow-f03a3e43.mp3"
+  },
+  "airport-thanks": {
+    "text": "네, 감사합니다.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "airport-thanks-normal-73d0c5e4.mp3",
+    "slow": "airport-thanks-slow-9b69a94f.mp3"
+  },
+  "airport-bye": {
+    "text": "네, 좋은 하루 보내세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "airport-bye-normal-2545ca6a.mp3",
+    "slow": "airport-bye-slow-19bc18ca.mp3"
+  },
+  "airport-bus": {
+    "text": "공항 리무진 버스를 타셔도 돼요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "airport-bus-normal-1d332d41.mp3",
+    "slow": "airport-bus-slow-6483d6c6.mp3"
+  },
+  "airport-ticket-alt": {
+    "text": "매표소에서 구매하실 수 있습니다.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "airport-ticket-alt-normal-e7790941.mp3",
+    "slow": "airport-ticket-alt-slow-bbd58b0d.mp3"
+  },
+  "emergency-help": {
+    "text": "저기요, 도와주세요!",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "emergency-help-normal-66787f47.mp3",
+    "slow": "emergency-help-slow-7226a6a1.mp3"
+  },
+  "emergency-what": {
+    "text": "무슨 일이에요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "emergency-what-normal-40382752.mp3",
+    "slow": "emergency-what-slow-d479bd1e.mp3"
+  },
+  "emergency-sick": {
+    "text": "몸이 안 좋아요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "emergency-sick-normal-2e64499b.mp3",
+    "slow": "emergency-sick-slow-84da58d5.mp3"
+  },
+  "emergency-sit": {
+    "text": "여기 앉으세요. 병원에 가야 할까요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "emergency-sit-normal-ac9a6ba6.mp3",
+    "slow": "emergency-sit-slow-826b29c3.mp3"
+  },
+  "emergency-hospital": {
+    "text": "네, 병원에 가고 싶어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "emergency-hospital-normal-899f8065.mp3",
+    "slow": "emergency-hospital-slow-479ee620.mp3"
+  },
+  "emergency-call": {
+    "text": "지금 구급차를 부를게요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "emergency-call-normal-a1a9695a.mp3",
+    "slow": "emergency-call-slow-8db68638.mp3"
+  },
+  "emergency-what-alt": {
+    "text": "괜찮으세요? 어디 아프세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "emergency-what-alt-normal-76777914.mp3",
+    "slow": "emergency-what-alt-slow-ff4375e2.mp3"
+  },
+  "emergency-sit-alt": {
+    "text": "병원에 모셔다 드릴까요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "emergency-sit-alt-normal-862b8f09.mp3",
+    "slow": "emergency-sit-alt-slow-5de87808.mp3"
+  },
+  "emergency-call-alt": {
+    "text": "제가 일일구에 전화할게요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "emergency-call-alt-normal-11c3b7fb.mp3",
+    "slow": "emergency-call-alt-slow-01c643c4.mp3"
+  },
+  "lost-passport": {
+    "text": "여권을 잃어버렸어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "lost-passport-normal-b27fe15a.mp3",
+    "slow": "lost-passport-slow-d428bb60.mp3"
+  },
+  "police-where": {
+    "text": "어디에서 잃어버리셨어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "police-where-normal-cc979e48.mp3",
+    "slow": "police-where-slow-694939b0.mp3"
+  },
+  "lost-unknown": {
+    "text": "잘 모르겠어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "lost-unknown-normal-9e1f04dd.mp3",
+    "slow": "lost-unknown-slow-8f4b5bec.mp3"
+  },
+  "police-check": {
+    "text": "마지막으로 어디에 가셨어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "police-check-normal-1da01d9b.mp3",
+    "slow": "police-check-slow-a3c1db30.mp3"
+  },
+  "lost-subway": {
+    "text": "지하철에 있었어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "lost-subway-normal-07bfa163.mp3",
+    "slow": "lost-subway-slow-395f826f.mp3"
+  },
+  "police-report": {
+    "text": "여기 경찰서에서 신고하시겠어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "police-report-normal-51e99556.mp3",
+    "slow": "police-report-slow-9a211bf1.mp3"
+  },
+  "police-when": {
+    "text": "언제 없어진 걸 아셨어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "police-when-normal-9aa3bf6c.mp3",
+    "slow": "police-when-slow-8dec0ff4.mp3"
+  },
+  "police-report-alt": {
+    "text": "분실 신고를 도와드릴게요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "police-report-alt-normal-5aa85ae1.mp3",
+    "slow": "police-report-alt-slow-360c3af4.mp3"
+  },
+  "lost-way": {
+    "text": "길을 잃었어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "lost-way-normal-de0d16c0.mp3",
+    "slow": "lost-way-slow-685a17d2.mp3"
+  },
+  "lost-way-help": {
+    "text": "어디에 가려고 하셨어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "lost-way-help-normal-c71c64a5.mp3",
+    "slow": "lost-way-help-slow-b66a1e3d.mp3"
+  },
+  "lost-hotel": {
+    "text": "호텔로 돌아가고 싶어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "lost-hotel-normal-dee24b76.mp3",
+    "slow": "lost-hotel-slow-7474f04e.mp3"
+  },
+  "lost-address": {
+    "text": "호텔 주소가 있으세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "lost-address-normal-f73c108f.mp3",
+    "slow": "lost-address-slow-d2fe0908.mp3"
+  },
+  "lost-map": {
+    "text": "이 지도를 봐 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "lost-map-normal-cb37ae5e.mp3",
+    "slow": "lost-map-slow-4f53a26c.mp3"
+  },
+  "partner-lost-map": {
+    "text": "네, 이 방향으로 가시면 돼요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "partner-lost-map-normal-88368181.mp3",
+    "slow": "partner-lost-map-slow-7c9c8e50.mp3"
+  },
+  "lost-way-alt": {
+    "text": "제가 도와드릴까요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "lost-way-alt-normal-ceb0c168.mp3",
+    "slow": "lost-way-alt-slow-e85d59df.mp3"
+  },
+  "lost-address-alt": {
+    "text": "호텔 이름을 아세요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "lost-address-alt-normal-ba33f05e.mp3",
+    "slow": "lost-address-alt-slow-8ce7a02e.mp3"
+  },
+  "lost-map-alt": {
+    "text": "여기서 가까워요. 같이 가요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "lost-map-alt-normal-b739994e.mp3",
+    "slow": "lost-map-alt-slow-aac236e6.mp3"
+  },
+  "call-police": {
+    "text": "경찰을 불러 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "call-police-normal-f035cd7c.mp3",
+    "slow": "call-police-slow-694b9f9b.mp3"
+  },
+  "danger-here": {
+    "text": "알겠어요. 여기서 기다리세요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "danger-here-normal-d3775198.mp3",
+    "slow": "danger-here-slow-7a2ff2a4.mp3"
+  },
+  "emergency-danger": {
+    "text": "위험해요. 전화해 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "emergency-danger-normal-d6474404.mp3",
+    "slow": "emergency-danger-slow-f3b4b84d.mp3"
+  },
+  "danger-calling": {
+    "text": "지금 경찰에게 전화하고 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "danger-calling-normal-51b683da.mp3",
+    "slow": "danger-calling-slow-e18dfce9.mp3"
+  },
+  "danger-here-alt": {
+    "text": "무슨 일이 있었어요?",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "danger-here-alt-normal-91c795d6.mp3",
+    "slow": "danger-here-alt-slow-f1ae9930.mp3"
+  },
+  "danger-calling-alt": {
+    "text": "경찰이 곧 올 거예요.",
+    "voice": "ko-KR-Chirp3-HD-Aoede",
+    "normal": "danger-calling-alt-normal-4df78adf.mp3",
+    "slow": "danger-calling-alt-slow-79f38b47.mp3"
+  },
+  "hangul-vowel-a": {
+    "text": "아",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-a-normal-1971986f.mp3",
+    "slow": "hangul-vowel-a-slow-59c085e5.mp3"
+  },
+  "hangul-vowel-ya": {
+    "text": "야",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-ya-normal-7b459565.mp3",
+    "slow": "hangul-vowel-ya-slow-8a9ba49e.mp3"
+  },
+  "hangul-vowel-eo": {
+    "text": "어",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-eo-normal-01e88ca2.mp3",
+    "slow": "hangul-vowel-eo-slow-47ff320e.mp3"
+  },
+  "hangul-vowel-yeo": {
+    "text": "여",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-yeo-normal-175923da.mp3",
+    "slow": "hangul-vowel-yeo-slow-f09ea1a3.mp3"
+  },
+  "hangul-vowel-o": {
+    "text": "오",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-o-normal-09b82b8f.mp3",
+    "slow": "hangul-vowel-o-slow-bf265162.mp3"
+  },
+  "hangul-vowel-yo": {
+    "text": "요",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-yo-normal-4d56a1db.mp3",
+    "slow": "hangul-vowel-yo-slow-9a1a2f8d.mp3"
+  },
+  "hangul-vowel-u": {
+    "text": "우",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-u-normal-454d7c23.mp3",
+    "slow": "hangul-vowel-u-slow-30bc3933.mp3"
+  },
+  "hangul-vowel-yu": {
+    "text": "유",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-yu-normal-42ee2c88.mp3",
+    "slow": "hangul-vowel-yu-slow-e9696e61.mp3"
+  },
+  "hangul-vowel-eu": {
+    "text": "으",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-eu-normal-85431eda.mp3",
+    "slow": "hangul-vowel-eu-slow-6fae76e0.mp3"
+  },
+  "hangul-vowel-i": {
+    "text": "이",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-i-normal-11a8ee95.mp3",
+    "slow": "hangul-vowel-i-slow-b6c31adf.mp3"
+  },
+  "hangul-vowel-ae": {
+    "text": "애",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-ae-normal-b18b89d1.mp3",
+    "slow": "hangul-vowel-ae-slow-6ba28c9f.mp3"
+  },
+  "hangul-vowel-yae": {
+    "text": "얘",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-yae-normal-60ed8474.mp3",
+    "slow": "hangul-vowel-yae-slow-3c214263.mp3"
+  },
+  "hangul-vowel-e": {
+    "text": "에",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-e-normal-54802ed4.mp3",
+    "slow": "hangul-vowel-e-slow-1848d498.mp3"
+  },
+  "hangul-vowel-ye": {
+    "text": "예",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-ye-normal-23a05536.mp3",
+    "slow": "hangul-vowel-ye-slow-f9408ed1.mp3"
+  },
+  "hangul-vowel-wa": {
+    "text": "와",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-wa-normal-ee77a21e.mp3",
+    "slow": "hangul-vowel-wa-slow-38f2cc3d.mp3"
+  },
+  "hangul-vowel-wae": {
+    "text": "왜",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-wae-normal-afc01579.mp3",
+    "slow": "hangul-vowel-wae-slow-cae31f50.mp3"
+  },
+  "hangul-vowel-oe": {
+    "text": "외",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-oe-normal-fe278fbe.mp3",
+    "slow": "hangul-vowel-oe-slow-36c8b6a3.mp3"
+  },
+  "hangul-vowel-wo": {
+    "text": "워",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-wo-normal-561b954f.mp3",
+    "slow": "hangul-vowel-wo-slow-f8225c80.mp3"
+  },
+  "hangul-vowel-we": {
+    "text": "웨",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-we-normal-c24bdd24.mp3",
+    "slow": "hangul-vowel-we-slow-74beaf18.mp3"
+  },
+  "hangul-vowel-wi": {
+    "text": "위",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-wi-normal-f1a1d86a.mp3",
+    "slow": "hangul-vowel-wi-slow-e3f76438.mp3"
+  },
+  "hangul-vowel-ui": {
+    "text": "의",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-ui-normal-0a0e22d4.mp3",
+    "slow": "hangul-vowel-ui-slow-8adb14db.mp3"
+  },
+  "hangul-consonant-ㄱ": {
+    "text": "가",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3131-normal-9487f18b.mp3",
+    "slow": "hangul-consonant-u3131-slow-a1e966c8.mp3"
+  },
+  "hangul-consonant-ㄴ": {
+    "text": "나",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3134-normal-5e01c075.mp3",
+    "slow": "hangul-consonant-u3134-slow-e85331ef.mp3"
+  },
+  "hangul-consonant-ㄷ": {
+    "text": "다",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3137-normal-fbb5876a.mp3",
+    "slow": "hangul-consonant-u3137-slow-e1e0d206.mp3"
+  },
+  "hangul-consonant-ㄹ": {
+    "text": "라",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3139-normal-2bfdadeb.mp3",
+    "slow": "hangul-consonant-u3139-slow-b0901397.mp3"
+  },
+  "hangul-consonant-ㅁ": {
+    "text": "마",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3141-normal-a5a0fe41.mp3",
+    "slow": "hangul-consonant-u3141-slow-70d81c14.mp3"
+  },
+  "hangul-consonant-ㅂ": {
+    "text": "바",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3142-normal-2aae39f9.mp3",
+    "slow": "hangul-consonant-u3142-slow-4daaf686.mp3"
+  },
+  "hangul-consonant-ㅅ": {
+    "text": "사",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3145-normal-a404b7b0.mp3",
+    "slow": "hangul-consonant-u3145-slow-39bdf2e7.mp3"
+  },
+  "hangul-consonant-ㅇ": {
+    "text": "아",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3147-normal-1971986f.mp3",
+    "slow": "hangul-consonant-u3147-slow-59c085e5.mp3"
+  },
+  "hangul-consonant-ㅈ": {
+    "text": "자",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3148-normal-512fb705.mp3",
+    "slow": "hangul-consonant-u3148-slow-0369fa18.mp3"
+  },
+  "hangul-consonant-ㅎ": {
+    "text": "하",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314e-normal-a39a9bff.mp3",
+    "slow": "hangul-consonant-u314e-slow-def8ce94.mp3"
+  },
+  "hangul-consonant-ㅋ": {
+    "text": "카",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314b-normal-ca14f8b4.mp3",
+    "slow": "hangul-consonant-u314b-slow-ec575227.mp3"
+  },
+  "hangul-consonant-ㅌ": {
+    "text": "타",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314c-normal-2d9a09c6.mp3",
+    "slow": "hangul-consonant-u314c-slow-5f87644e.mp3"
+  },
+  "hangul-consonant-ㅍ": {
+    "text": "파",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314d-normal-55ac508b.mp3",
+    "slow": "hangul-consonant-u314d-slow-ebdf0519.mp3"
+  },
+  "hangul-consonant-ㅊ": {
+    "text": "차",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314a-normal-876a992b.mp3",
+    "slow": "hangul-consonant-u314a-slow-088b1fa7.mp3"
+  },
+  "hangul-consonant-ㄲ": {
+    "text": "까",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3132-normal-8378aa6e.mp3",
+    "slow": "hangul-consonant-u3132-slow-752ccd92.mp3"
+  },
+  "hangul-consonant-ㄸ": {
+    "text": "따",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3138-normal-7311b831.mp3",
+    "slow": "hangul-consonant-u3138-slow-a2020fec.mp3"
+  },
+  "hangul-consonant-ㅃ": {
+    "text": "빠",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3143-normal-6ceb5c6a.mp3",
+    "slow": "hangul-consonant-u3143-slow-397dfc5f.mp3"
+  },
+  "hangul-consonant-ㅆ": {
+    "text": "싸",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3146-normal-546cfe6a.mp3",
+    "slow": "hangul-consonant-u3146-slow-97c20b53.mp3"
+  },
+  "hangul-consonant-ㅉ": {
+    "text": "짜",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3149-normal-0bba02f5.mp3",
+    "slow": "hangul-consonant-u3149-slow-1a11053f.mp3"
+  },
+  "hangul-syllable-go": {
+    "text": "고",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-go-normal-ccf1f2b4.mp3",
+    "slow": "hangul-syllable-go-slow-9628bff9.mp3"
+  },
+  "hangul-syllable-ne": {
+    "text": "네",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-ne-normal-ae70a4ab.mp3",
+    "slow": "hangul-syllable-ne-slow-c80d23cf.mp3"
+  },
+  "hangul-syllable-si": {
+    "text": "시",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-si-normal-420ead7d.mp3",
+    "slow": "hangul-syllable-si-slow-03061546.mp3"
+  },
+  "hangul-syllable-mu": {
+    "text": "무",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-mu-normal-4ff18b20.mp3",
+    "slow": "hangul-syllable-mu-slow-e6b8d81b.mp3"
+  },
+  "hangul-syllable-ju": {
+    "text": "주",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-ju-normal-09e7b0b1.mp3",
+    "slow": "hangul-syllable-ju-slow-217e57b3.mp3"
+  },
+  "hangul-syllable-hae": {
+    "text": "해",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-hae-normal-c0d14a94.mp3",
+    "slow": "hangul-syllable-hae-slow-e698505a.mp3"
+  },
+  "hangul-final-an": {
+    "text": "안",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-an-normal-a3dbf28a.mp3",
+    "slow": "hangul-final-an-slow-9d86b5a5.mp3"
+  },
+  "hangul-final-mal": {
+    "text": "말",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-mal-normal-8ba9c04a.mp3",
+    "slow": "hangul-final-mal-slow-1cb545c6.mp3"
+  },
+  "hangul-final-bang": {
+    "text": "방",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-bang-normal-c7367225.mp3",
+    "slow": "hangul-final-bang-slow-44c46c8c.mp3"
+  },
+  "hangul-final-gam": {
+    "text": "감",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-gam-normal-c5bbf896.mp3",
+    "slow": "hangul-final-gam-slow-b31bf223.mp3"
+  },
+  "hangul-final-guk": {
+    "text": "국",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-guk-normal-70f62121.mp3",
+    "slow": "hangul-final-guk-slow-c997276c.mp3"
+  },
+  "hangul-final-bap": {
+    "text": "밥",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-bap-normal-fe0f8f20.mp3",
+    "slow": "hangul-final-bap-slow-17af7a4e.mp3"
+  },
+  "hangul-final-ot": {
+    "text": "옷",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-ot-normal-3f975cf4.mp3",
+    "slow": "hangul-final-ot-slow-d89918e7.mp3"
+  },
+  "hangul-liaison-water": {
+    "text": "물을 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-liaison-water-normal-d469a5d8.mp3",
+    "slow": "hangul-liaison-water-slow-8ebd2ea1.mp3"
+  },
+  "hangul-liaison-korean": {
+    "text": "한국어를 배워요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-liaison-korean-normal-1ffcecd5.mp3",
+    "slow": "hangul-liaison-korean-slow-15e59950.mp3"
+  },
+  "hangul-liaison-meal": {
+    "text": "밥을 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-liaison-meal-normal-4c365b7c.mp3",
+    "slow": "hangul-liaison-meal-slow-909d3ca8.mp3"
+  },
+  "hangul-liaison-here": {
+    "text": "여기 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-liaison-here-normal-048b2658.mp3",
+    "slow": "hangul-liaison-here-slow-f18cc09b.mp3"
+  }
+}

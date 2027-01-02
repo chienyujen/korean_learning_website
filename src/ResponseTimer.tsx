@@ -98,10 +98,11 @@ export function useResponseTimer(options: Options) {
       pause();
       save();
     };
-    const unsubscribe = speechRef.current.onPlaybackChange((playing) => {
+    const unsubscribe = speechRef.current.onPlaybackChange((playing, failed) => {
       pause();
       state.current.audioPlaying = playing;
-      if (!playing && latest.current.requiresAudio) state.current.audioCompleted = true;
+      // A failed playback locks the answer again, so the timer waits for the next one.
+      if (!playing && latest.current.requiresAudio) state.current.audioCompleted = !failed;
       sync();
     });
 
@@ -181,7 +182,7 @@ export function ResponseTimer({
             : `15 秒回應目標 · 剩餘 ${remaining} 秒`}
       </p>
       {elapsedMs >= RESPONSE_LIMIT_MS && (
-        <p className="notice" role="status">已達 15 秒，您仍可繼續完成作答。這句話會安排在明天複習。</p>
+        <p className="notice needs-practice" role="status">已達 15 秒，您仍可繼續完成作答。這句話會安排在明天複習。</p>
       )}
     </div>
   );

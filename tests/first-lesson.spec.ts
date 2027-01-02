@@ -1,10 +1,11 @@
+import { startPathLesson } from './helpers';
 import { answerChoices } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('學習者開始第一堂課，先看問候句示範再作答', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
 
   await expect(page.getByText('안녕하세요.', { exact: true })).toBeVisible();
   await expect(page.getByText('annyeonghaseyo.', { exact: true })).toBeVisible();
@@ -18,7 +19,7 @@ test('學習者開始第一堂課，先看問候句示範再作答', async ({ pa
 
 test('答錯後顯示具體回饋，重練時查看羅馬拼音會計為提示', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '開始作答' }).click();
 
   await page.getByRole('button', { name: '천천히 말해 주세요.', exact: true }).click();
@@ -38,7 +39,7 @@ test('答錯後顯示具體回饋，重練時查看羅馬拼音會計為提示',
 
 test('學習者完成選擇題與詞語排序，並閱讀完整問候對話', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await answerChoices(page);
 
   await expect(page.getByRole('heading', { name: '排列「請再說一次」' })).toBeVisible();

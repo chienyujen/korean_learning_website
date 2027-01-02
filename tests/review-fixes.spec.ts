@@ -1,4 +1,4 @@
-import { savedProgress } from './helpers';
+import { openNodeMenu, startPathActivity, pathSection, savedProgress, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { course, getSentence, listeningLessons, type Exercise } from '../src/content';
@@ -137,11 +137,6 @@ async function go(page: Page, hash: string) {
   await page.reload();
 }
 
-async function home(page: Page) {
-  await page.getByRole('link', { name: /旅遊韓語/ }).click();
-  await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
-}
-
 async function setDay(page: Page, date: string) {
   await page.clock.setSystemTime(new Date(`${date}T10:00:00+08:00`));
   await go(page, '#/');
@@ -277,9 +272,9 @@ function simulationItems(dialogueId: string, index = 0) {
   return simulationScripts(dialogueId)[index].turns.map((turn) => ({ id: turn.id, kind: 'simulation' as const }));
 }
 
-async function startStandalone(page: Page, scenario = 'basic-greetings', title = '初次見面') {
-  await go(page, `#/scenario/${scenario}`);
-  await page.getByRole('button', { name: new RegExp(`^(開始|繼續|再做一次)對話模擬：${title}$`) }).click();
+async function startStandalone(page: Page, title = '基本問候與溝通求助') {
+  await go(page, '#/');
+  await startPathActivity(page, '對話模擬', title);
 }
 
 async function restoreBackup(page: Page, progress: Progress) {
@@ -365,7 +360,7 @@ for (const completed of [0, 1]) {
     await setup(page, progress);
     await startStandalone(page);
     await finish(page);
-    await home(page);
+    await goHome(page);
 
     const script = simulationScripts('greetings-dialogue-1')[completed];
     const partners = script.turns.flatMap((turn) => turn.partnerIds);
@@ -373,6 +368,7 @@ for (const completed of [0, 1]) {
     expect(deferred.length).toBe(3 + partners.length);
 
     await page.getByRole('button', { name: '靜音模式' }).click();
+    await openTab(page, '複習');
     await page.getByRole('button', { name: '補做延後練習' }).click();
     const heard: string[] = [];
     for (let i = 0; i < 20; i++) {
@@ -447,7 +443,8 @@ test('C1 每日練習包含同一回應對應不同句子的聽力', async ({ pa
   await answer(page);
   const last = (await saved(page)).attempts.at(-1)!;
   expect(last.relatedSentenceId).toBe('from-taiwan');
-  await home(page);
+  await goHome(page);
+  await openTab(page, '複習');
   const row = page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
     .filter({ has: page.getByText('我來自台灣', { exact: true }) });
   await expect(row).toContainText('已聽懂對應回應');
@@ -463,10 +460,12 @@ test('C1 複習會安排尚未聽懂的對應聽力', async ({ page }) => {
   addAttempt(progress, listeningLessons.flatMap((lesson) => lesson.exercises)
     .find((item) => item.id === 'thanks-dialogue-lesson-first-korea-2-listening')!, { date: '2026-12-26' });
   await setup(page, progress, '2026-12-27');
+  await openTab(page, '複習');
   await page.getByRole('button', { name: '開始到期複習' }).click();
   const seen = await finish(page);
   expect(seen).toContain('thanks-dialogue-lesson-first-korea-6-listening');
-  await home(page);
+  await goHome(page);
+  await openTab(page, '複習');
   const row = page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
     .filter({ has: page.getByText('我來自台灣', { exact: true }) });
   await expect(row).toContainText('已掌握');
@@ -488,9 +487,10 @@ test('C2 每日練習以其他課程學過的句子完成對話並解鎖模擬',
     expect(await currentId(page)).toMatch(/^payment-dialogue-lesson-/);
     await answer(page);
   }
-  await home(page);
-  await go(page, '#/scenario/shopping-payment');
-  await expect(page.getByRole('button', { name: '開始對話模擬：結帳與付款方式' })).toBeEnabled();
+  await goHome(page);
+  await go(page, '#/');
+  const menu = await openNodeMenu(page, '結帳與付款方式');
+  await expect(menu.getByRole('button', { name: '對話模擬', exact: true })).toBeEnabled();
 });
 
 for (const source of ['local', 'backup'] as const) {
@@ -503,10 +503,11 @@ for (const source of ['local', 'backup'] as const) {
     progress.favorites = ['hello'];
     await setup(page, source === 'local' ? progress : blank());
     if (source === 'backup') await restoreBackup(page, progress);
-    await go(page, '#/scenario/basic-greetings');
-    await expect(page.getByRole('button', { name: '開始對話模擬：初次見面' })).toBeEnabled();
-    const thanks = course.dialogues.find((dialogue) => dialogue.id === 'thanks-dialogue')!;
-    await expect(page.getByRole('button', { name: `開始對話模擬：${thanks.title}` })).toBeDisabled();
+    await go(page, '#/');
+    const simulation = async (title: string) => (await openNodeMenu(page, title)).getByRole('button', { name: '對話模擬', exact: true });
+    await expect(await simulation('基本問候與溝通求助')).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await expect(await simulation('道謝與自我介紹')).toBeDisabled();
     const after = await saved(page);
     expect(after.attempts).toEqual(progress.attempts);
     expect(after.favorites).toEqual(['hello']);
@@ -616,12 +617,12 @@ test('C5 對話模擬以中文說明這次要表達的意思', async ({ page }) 
   progress.completedLessonIds = ['cafe-order-dialogue-lesson', 'payment-dialogue-lesson'];
   progress.completedSimulations = { 'payment-dialogue': 1 };
   await setup(page, progress);
-  await startStandalone(page, 'restaurant-cafe', '咖啡店內用或外帶');
+  await startStandalone(page, '咖啡店內用或外帶');
   await answer(page);
   await expect(page.locator('main .lead')).toContainText('不用，請給我冰的');
   await expect(page.getByRole('main')).not.toContainText('아니요, 아이스로 주세요.');
 
-  await startStandalone(page, 'shopping-payment', '結帳與付款方式');
+  await startStandalone(page, '結帳與付款方式');
   await expect(page.getByRole('main')).toContainText('變化對話');
   await expect(page.locator('main .lead')).toContainText('我要用現金付款');
   await expect(page.getByRole('main')).not.toContainText('현금으로 할게요.');
@@ -640,7 +641,7 @@ test('C6 每日對話模擬後的重練不會重複計算完成次數', async ({
   await finish(page);
   expect((await saved(page)).completedSimulations?.['greetings-dialogue-1']).toBe(1);
 
-  await home(page);
+  await goHome(page);
   await startStandalone(page);
   await expect(page.getByRole('main')).toContainText('變化對話');
   await answer(page);
@@ -661,12 +662,15 @@ for (const kind of ['speaking', 'listening'] as const) {
       : 'first-greetings-partner-nice-to-meet-you-listening';
     progress.activeSessions['due-review'] = session('due-review', [id]);
     await setup(page, progress);
+    await expect(pathSection(page, '基本問候與求助')).toContainText('已掌握 1 / 9 句');
     const row = () => page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
       .filter({ has: page.getByText('請再說一次', { exact: true }) });
+    await openTab(page, '複習');
     await expect(row()).toContainText('已掌握');
     await go(page, '#/lesson/due-review');
     await answer(page, { wrong: true });
-    await home(page);
+    await goHome(page);
+    await openTab(page, '複習');
     await expect(row()).toContainText('需要再練習');
     await expect(row()).not.toContainText('已掌握');
     await expect(page.getByRole('region', { name: '待加強句子' })).toContainText('다시 한번 말해 주세요.');
