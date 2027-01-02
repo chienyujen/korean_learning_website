@@ -1,12 +1,19 @@
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AudioManifest } from '../src/audio-manifest.ts';
-import { audioCatalog, audioDir as outputDir, hasAudioFile, manifestPath, readManifest } from './audio-catalog.ts';
+import { audioCatalog, audioDir as outputDir, hasAudioFile, manifestPath, MIN_CLIP_BYTES, readManifest } from './audio-catalog.ts';
 import { connectTts, SLOW_RATE } from './google-tts.ts';
 
-// Chirp sometimes returns a near-silent fragment for a lone syllable. At 32 kbps this is about half a second.
-const MIN_CLIP_BYTES = 2000;
 const MAX_ATTEMPTS = 15;
+const TEMP_SUFFIX = '.mp3.tmp';
+
+/** An interrupted write must not leave a partial clip under its final name. */
+function writeClip(file: string, audio: Uint8Array) {
+  const path = join(outputDir, file);
+  const temp = `${path}.tmp`;
+  writeFileSync(temp, audio);
+  renameSync(temp, path);
+}
 
 async function synthesizeAudible(tts: Awaited<ReturnType<typeof connectTts>>, job: { text: string; voice: string; rate: number }) {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -39,7 +46,7 @@ async function main() {
       while (next < pending.length) {
         const job = pending[next++];
         try {
-          writeFileSync(join(outputDir, job.file), await synthesizeAudible(tts, job));
+          writeClip(job.file, await synthesizeAudible(tts, job));
         } catch (error) {
           next = pending.length;
           throw error;
@@ -54,7 +61,7 @@ async function main() {
 
   const keep = new Set(jobs.map((job) => job.file));
   for (const file of readdirSync(outputDir)) {
-    if (file.endsWith('.mp3') && !keep.has(file)) rmSync(join(outputDir, file));
+    if (file.endsWith(TEMP_SUFFIX) || (file.endsWith('.mp3') && !keep.has(file))) rmSync(join(outputDir, file));
   }
   if (JSON.stringify(previous) !== JSON.stringify(manifest)) {
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);

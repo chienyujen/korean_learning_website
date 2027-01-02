@@ -28,9 +28,9 @@ const screen = (chrome: Chrome, view: ReactNode) => ({ chrome, view });
 export default function App() {
   const { progress, progressRef, storageError, update, restore } = useProgress();
   const stopSpeech = useRef<() => void>(() => {});
-  const routes = useRoutes(({ previousLesson: previous, previousHangul }) => {
+  const routes = useRoutes(({ previousLesson: previous, previousHangul, keepSpeech }) => {
     if (previous) {
-      stopSpeech.current();
+      if (!keepSpeech) stopSpeech.current();
       const previousSession = progressRef.current.activeSessions[previous];
       if (previousSession && previousSession.position < previousSession.queue.length &&
           isAnswered(previousSession)) {
@@ -38,7 +38,7 @@ export default function App() {
       }
     }
     if (previousHangul) {
-      stopSpeech.current();
+      if (!keepSpeech) stopSpeech.current();
       if (leaveHangul(progressRef.current, previousHangul) !== progressRef.current) {
         update((current) => leaveHangul(current, previousHangul));
       }

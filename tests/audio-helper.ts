@@ -76,6 +76,9 @@ export const finishClip = (page: Page) =>
 export const repairClips = (page: Page) =>
   page.evaluate(() => { (window as unknown as { __clips: ClipState }).__clips.failing = []; });
 
+export const breakClips = (page: Page, ids: string[]) =>
+  page.evaluate((failing) => { (window as unknown as { __clips: ClipState }).__clips.failing = failing; }, ids);
+
 export async function withoutClips(page: Page) {
   await page.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; });
 }

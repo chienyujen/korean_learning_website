@@ -22,6 +22,14 @@ export function navigate(lessonId?: string) {
   window.location.hash = lessonId ? `#/lesson/${lessonId}` : '#/';
 }
 
+let speechKeptFor: string | undefined;
+
+/** Opens a lesson without stopping playback that was just started for it. */
+export function navigateKeepingSpeech(lessonId: string) {
+  speechKeptFor = lessonId;
+  navigate(lessonId);
+}
+
 function readRoutes() {
   return {
     lesson: readRoute(),
@@ -52,6 +60,7 @@ function readTabRoute(): Tab {
 export interface RouteChanges {
   previousLesson?: string;
   previousHangul?: string;
+  keepSpeech: boolean;
 }
 
 export function useRoutes(onLeave: (changes: RouteChanges) => void) {
@@ -65,7 +74,10 @@ export function useRoutes(onLeave: (changes: RouteChanges) => void) {
       const previousHash = new URL(event.oldURL).hash;
       const previousLesson = previousHash.match(/^#\/lesson\/([^/]+)$/)?.[1];
       const previousHangul = previousHash.match(/^#\/hangul\/([^/]+)$/)?.[1];
+      const keepSpeech = speechKeptFor !== undefined && speechKeptFor === next.lesson;
+      speechKeptFor = undefined;
       leave.current({
+        keepSpeech,
         previousLesson: previousLesson && previousLesson !== next.lesson ? previousLesson : undefined,
         previousHangul: previousHangul && next.hangul !== `hangul/${previousHangul}` ? previousHangul : undefined,
       });

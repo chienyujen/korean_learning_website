@@ -31,9 +31,12 @@ export function readManifest(): AudioManifest {
   return existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
 }
 
-export function hasAudioFile(file: string): boolean {
-  const path = join(audioDir, file);
-  return existsSync(path) && statSync(path).size > 0;
+// Chirp sometimes returns a near-silent fragment for a lone syllable. At 32 kbps this is about half a second.
+export const MIN_CLIP_BYTES = 2000;
+
+export function hasAudioFile(file: string, dir = audioDir): boolean {
+  const path = join(dir, file);
+  return existsSync(path) && statSync(path).size >= MIN_CLIP_BYTES;
 }
 
 export function audioCatalog(): AudioItem[] {
@@ -68,7 +71,7 @@ export function audioCatalog(): AudioItem[] {
   return items;
 }
 
-export function validateAudio(): void {
+export function validateAudio(dir = audioDir): void {
   const manifest = readManifest();
   const errors: string[] = [];
   for (const { id, entry } of audioCatalog()) {
@@ -84,7 +87,7 @@ export function validateAudio(): void {
     for (const speed of ['normal', 'slow'] as const) {
       if (!saved[speed]) errors.push(`缺少朗讀音檔：${id}（${speed}）`);
       else if (saved[speed] !== entry[speed]) errors.push(`朗讀音檔與目前內容不符：${id}（${speed}）`);
-      else if (!hasAudioFile(saved[speed])) errors.push(`找不到朗讀音檔：${saved[speed]}`);
+      else if (!hasAudioFile(saved[speed], dir)) errors.push(`找不到朗讀音檔或檔案過短：${saved[speed]}`);
     }
   }
   if (errors.length > 0) throw new Error(`${errors.join('\n')}\n請執行 npm run generate-audio 更新朗讀音檔。`);

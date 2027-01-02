@@ -2,6 +2,7 @@ import { PracticeLayout } from './PracticeLayout';
 import { course, getSentence } from './content';
 import { currentExercise, EXTRA_LESSON_ID, isDailyLesson, isSilentSubstitute, listeningSpeed, nextExercise, recordAnswer, rolloverSession, simulationDialogueId, simulationUnlocked, silentExerciseType, startSimulation, updateSession, type Attempt, type Progress, type Session, type SpeakingRating, type SpeechSpeed } from './progress';
 import { getSimulationTurn, simulationLessonId, simulationScripts, type SimulationTurn } from './simulation-content';
+import { navigateKeepingSpeech } from './routes';
 import { SpeechControls, useSpeech } from './speech';
 import { Recorder } from './Recorder';
 import { SpeakingQuestion } from './Speaking';
@@ -57,7 +58,7 @@ export function SimulationEntry({
                   return latest;
                 });
                 playTurn(latest, id, speech, update);
-                window.location.hash = `#/lesson/${id}`;
+                navigateKeepingSpeech(id);
               }}
             >
               {active ? '繼續對話模擬' : session ? '再做一次對話模擬' : '開始對話模擬'}
@@ -101,7 +102,7 @@ export function playTurn(
   const started = speech.speak(turn.partnerIds.map(getSentence), speed, false, () => {
     change({ partnerFinished: true });
   }, () => {
-    change({ partnerPlayed: false });
+    change({ partnerPlayed: false, partnerFinished: false });
   });
   if (started) change({ partnerPlayed: true });
 }
@@ -179,7 +180,8 @@ function SimulationTurnView({
     enabled: timed,
     active: timed && !session.answerRevealed,
     requiresAudio: partners.length > 0,
-    audioReady: Boolean(simulation.partnerFinished),
+    // Earlier versions could save a finished flag after a failed replay.
+    audioReady: Boolean(simulation.partnerFinished && simulation.partnerPlayed),
     initial: session.timing,
     resetKey: retryCount,
   });

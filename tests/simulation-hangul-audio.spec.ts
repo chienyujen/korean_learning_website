@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { course } from '../src/content';
 import type { Attempt } from '../src/progress';
-import { clips, finishClip, mockClips, repairClips } from './audio-helper';
-import { mockSpeech, button, openWithProgress } from './helpers';
+import { breakClips, clips, finishClip, mockClips, repairClips } from './audio-helper';
+import { mockSpeech, button, goHome, openWithProgress } from './helpers';
 
 const builtIn = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
 function recall(id: string): Attempt {
@@ -59,6 +60,30 @@ test('對話模擬依序播放多句變化句，全部播完才開始計時', as
   expect(await builtIn(page)).toEqual([]);
 });
 
+test('從課程完成畫面進入對話模擬時，對方的第一句會繼續播放', async ({ page }) => {
+  await mockSpeech(page, { separateClips: true, recordAs: '__spoken' });
+  await mockClips(page, { autoEnd: false });
+  const lesson = course.lessons.find((item) => item.dialogueIds.includes('immigration-dialogue'))!;
+  const queue = [lesson.exercises[0].id];
+  await openWithProgress(page, `lesson/${lesson.id}`, {
+    completedLessonIds: [lesson.id],
+    activeSessions: {
+      [lesson.id]: {
+        id: 'done', lessonId: lesson.id, date: '2026-12-27', queue, position: queue.length, stage: 'question',
+        usedHint: false, retry: false, lastAttemptId: null, carriedOver: false, includesSpeaking: true,
+      },
+    },
+  });
+  await expect(page.getByRole('heading', { name: '課程完成' })).toBeVisible();
+
+  await button(page, '開始對話模擬：入境審查').click();
+  await expect(page.getByRole('heading', { name: '輪到您回應' })).toBeVisible();
+  expect((await clips(page)).playing).toBe('immigration-passport-slow');
+
+  await goHome(page);
+  expect((await clips(page)).playing).toBeNull();
+});
+
 test('沒有內建語音時，對話模擬仍可播放朗讀音檔', async ({ page }) => {
   await mockSpeech(page, { separateClips: true, available: false });
   await mockClips(page);
@@ -98,6 +123,30 @@ test('對話模擬播放失敗後不計時，重試成功才從頭計時', async
   await expect(timer).toContainText('剩餘 15 秒');
   await button(page, '顯示答案').click();
   await expect(timer).toContainText('回應時間：0 秒');
+});
+
+test('對話模擬重播失敗後重新整理，計時等到再次播完才接著計算', async ({ page }) => {
+  await mockSpeech(page, { separateClips: true, available: false });
+  await mockClips(page);
+  await openSimulation(page, [recall('a'), recall('b')]);
+  const timer = page.getByRole('timer');
+
+  await button(page, '播放對方的韓語').click();
+  await expect(timer).toContainText('剩餘 15 秒');
+  await page.clock.fastForward(5_000);
+  await breakClips(page, ['airport-baggage-alt']);
+  await button(page, '正常朗讀').click();
+  await expect(button(page, '顯示答案')).toBeDisabled();
+
+  await page.reload();
+  await expect(button(page, '顯示答案')).toBeDisabled();
+  await expect(timer).toContainText('語音播放結束後開始計時');
+  await page.clock.fastForward(20_000);
+
+  await button(page, '播放對方的韓語').click();
+  await expect(timer).toContainText('剩餘 10 秒');
+  await button(page, '顯示答案').click();
+  await expect(timer).toContainText('回應時間：5 秒');
 });
 
 test('韓文課程播放對應項目與語速的朗讀音檔', async ({ page }) => {
