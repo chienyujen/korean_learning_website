@@ -388,7 +388,6 @@ test('靜音模式可完成對話模擬，恢復聲音後補做延後的口說',
   await expect(page.getByRole('region', { name: '靜音模式答對的回合' }).getByRole('listitem')).toHaveCount(2);
   await expect(page.getByRole('region', { name: '需要再練習的回合' })).toContainText('천천히 말해 주세요.');
   await expect(page.getByRole('region', { name: '順利的回合' }).getByRole('listitem')).toHaveCount(0);
-  await page.emulateMedia({ colorScheme: 'dark' });
   await expectNoHorizontalOverflow(page);
   expect(await spoken(page)).toEqual([]);
 

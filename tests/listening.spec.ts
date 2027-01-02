@@ -294,7 +294,6 @@ test('聽力與靜音練習在手機畫面沒有水平捲動', async ({ page }) 
   await page.getByRole('button', { name: '靜音模式' }).click();
   await expect.poll(async () => (await audio(page)).playing).toBe(false);
   await check();
-  await page.emulateMedia({ colorScheme: 'dark' });
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
   await check();
   await page.getByRole('button', { name: '下一題' }).click();

@@ -363,7 +363,6 @@ test('還原舊版進度、對話模擬及出發前總複習', async ({ page }) 
 
 test('小型手機畫面可操作備份與還原且沒有水平捲動', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('./#/backup');
   const { content } = await downloadBackup(page);
   await page.getByLabel('選擇備份檔案').setInputFiles({

@@ -242,7 +242,6 @@ test('收藏句練習支援靜音模式，接續時只練習目前的收藏句',
   await page.getByRole('link', { name: '返回收藏句' }).click();
   await expect(page.getByText('目前沒有收藏句。', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: /^(開始|繼續)收藏句練習$/ })).toHaveCount(0);
-  await page.emulateMedia({ colorScheme: 'dark' });
   await checkLayout();
 
   await page.getByRole('button', { name: '返回首頁' }).click();

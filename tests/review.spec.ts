@@ -356,8 +356,6 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
 
   await expect(sentenceCard(page, '請說慢一點')).toContainText('成功口說 2 天');
   await expectNoHorizontalOverflow(page);
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await expectNoHorizontalOverflow(page);
 
   await page.getByRole('button', { name: '靜音模式' }).click();
   await expect(review(page)).toContainText('今天有 1 項到期複習。');

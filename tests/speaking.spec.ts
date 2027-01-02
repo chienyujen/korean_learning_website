@@ -457,7 +457,6 @@ test('手機尺寸的口說回想與錄音畫面沒有水平捲動', async ({ pa
   await page.getByRole('button', { name: '顯示答案' }).click();
   await expect(page.getByRole('button', { name: '播放我的錄音' })).toBeVisible();
   await check();
-  await page.emulateMedia({ colorScheme: 'dark' });
   await page.getByRole('button', { name: '猶豫後說出' }).click();
   await check();
 });

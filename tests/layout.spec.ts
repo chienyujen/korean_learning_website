@@ -12,19 +12,39 @@ async function checkLayout(page: Page) {
   }
 }
 
-test('手機畫面支援淺色與深色模式，且沒有水平捲動', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light' });
+test('裝置偏好深色時仍維持淺色外觀', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('./');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 248, 240)');
+  await expect(page.locator('body')).toHaveCSS('color', 'rgb(51, 59, 59)');
+  const start = page.getByRole('button', { name: '開始今日練習' });
+  await expect(start).toHaveCSS('background-color', 'rgb(137, 181, 208)');
+  await expect(start).toHaveCSS('color', 'rgb(51, 59, 59)');
+});
+
+for (const [answer, heading, color] of [
+  ['안녕하세요.', '答對了', 'rgb(243, 237, 181)'],
+  ['다시 한번 말해 주세요.', '再看一次正確答案', 'rgb(240, 196, 200)'],
+]) {
+  test(`回饋「${heading}」同時用文字和顏色呈現`, async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: '開始第一堂課' }).click();
+    await page.getByRole('button', { name: '開始作答' }).click();
+    await page.getByRole('button', { name: answer, exact: true }).click();
+    const feedback = page.getByRole('region', { name: '作答回饋' });
+    await expect(feedback.getByRole('heading', { name: heading })).toBeVisible();
+    await expect(feedback).toHaveCSS('background-color', color);
+  });
+}
+
+test('手機畫面沒有水平捲動', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hant-TW');
-  const light = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await checkLayout(page);
 
   const start = page.getByRole('button', { name: '開始第一堂課' });
   const startBox = await start.boundingBox();
   expect(startBox!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
-
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(light);
 
   await page.setViewportSize({ width: 320, height: 568 });
   await checkLayout(page);
