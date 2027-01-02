@@ -137,7 +137,7 @@ export function HangulReviewQuestion({
               <p className="translation">{item.meaning}</p>
             </div>
             <p>{item.explanation}</p>
-            <SpeechControls text={item.speech} />
+            <SpeechControls source={item.speech} />
             {session.usedHint && <p className="notice">這次作答使用了提示，這個項目需要再練習。</p>}
             {answer !== item.answer && !session.retry && <p>這個項目會在本次練習稍後再次出現。</p>}
             {session.retry && <p className="muted">這次重練用於加強記憶。</p>}

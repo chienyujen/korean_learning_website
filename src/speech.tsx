@@ -14,7 +14,7 @@ interface SpeechContextValue {
   canSpeak: (source: SpeechSource, speed?: SpeechSpeed) => boolean;
   error: string | null;
   speed: SpeechSpeed;
-  speak: (source: SpeechSource, speed?: SpeechSpeed, rememberSpeed?: boolean, onEnd?: () => void) => boolean;
+  speak: (source: SpeechSource, speed?: SpeechSpeed, rememberSpeed?: boolean, onEnd?: () => void, onFail?: () => void) => boolean;
   stop: () => void;
   onBeforeSpeak: (listener: () => void) => () => void;
   isPlaying: () => boolean;
@@ -31,12 +31,14 @@ interface Playback {
   index: number;
   speed: SpeechSpeed;
   onEnd?: () => void;
+  onFail?: () => void;
   clip?: HTMLAudioElement;
   utterance?: SpeechSynthesisUtterance;
 }
 
 const SpeechContext = createContext<SpeechContextValue | null>(null);
 const manifest: AudioManifest = audioManifest;
+const RETRY_AFTER_MS = 60_000;
 const FAILURE = '朗讀失敗，請再試一次，或繼續進行不需語音的練習。';
 
 function toItems(source: SpeechSource): Item[] {
@@ -56,6 +58,17 @@ function findClip(item: Item, speed: SpeechSpeed, failed: Set<string>): string |
   if (!entry || entry.text !== item.text) return undefined;
   const file = entry[speed];
   return file && !failed.has(file) ? file : undefined;
+}
+
+function hasClips(items: Item[], speed: SpeechSpeed, failed: Set<string>): boolean {
+  return items.every((item) => findClip(item, speed, failed));
+}
+
+function releaseClip(playback: Playback) {
+  if (!playback.clip) return;
+  playback.clip.onended = null;
+  playback.clip.onerror = null;
+  playback.clip = undefined;
 }
 
 function findKoreanVoice(): SpeechSynthesisVoice | undefined {
@@ -107,11 +120,10 @@ export function useSpeechController(
   function halt(playback: Playback | null) {
     const synth = window.speechSynthesis;
     const speaking = Boolean(playback?.utterance);
-    if (playback?.clip) {
-      playback.clip.onended = null;
-      playback.clip.onerror = null;
-      playback.clip.pause();
-      playback.clip = undefined;
+    const clip = playback?.clip;
+    if (playback && clip) {
+      releaseClip(playback);
+      clip.pause();
     }
     if (playback) playback.utterance = undefined;
     if (synth && (speaking || synth.speaking || synth.pending)) synth.cancel();
@@ -120,10 +132,6 @@ export function useSpeechController(
   useEffect(() => {
     const synth = window.speechSynthesis;
     const refresh = () => setAvailable(Boolean(findKoreanVoice()));
-    const retryClips = () => {
-      failedRef.current = new Set();
-      setFailed(failedRef.current);
-    };
     window.addEventListener('online', retryClips);
     if (synth) {
       refresh();
@@ -140,6 +148,17 @@ export function useSpeechController(
     };
   }, []);
 
+  function retryClips() {
+    failedRef.current = new Set();
+    setFailed(failedRef.current);
+  }
+
+  useEffect(() => {
+    if (failed.size === 0) return;
+    const timer = setTimeout(retryClips, RETRY_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [failed]);
+
   function stop() {
     const active = playbackRef.current;
     playbackRef.current = null;
@@ -155,13 +174,14 @@ export function useSpeechController(
   }
 
   function canSpeak(source: SpeechSource, requestedSpeed = speed): boolean {
-    return available || toItems(source).every((item) => findClip(item, requestedSpeed, failed));
+    return available || hasClips(toItems(source), requestedSpeed, failed);
   }
 
   function end(playback: Playback, completed: boolean) {
     if (playbackRef.current !== playback) return;
     playbackRef.current = null;
     if (completed) playback.onEnd?.();
+    else playback.onFail?.();
     setPlayback(false);
   }
 
@@ -213,14 +233,9 @@ export function useSpeechController(
     const player = (playerRef.current ??= new Audio());
     const index = playback.index;
     const current = () => playbackRef.current === playback && playback.clip === player && playback.index === index;
-    const release = () => {
-      player.onended = null;
-      player.onerror = null;
-      playback.clip = undefined;
-    };
     const fail = (reason?: unknown) => {
       if (!current()) return;
-      release();
+      releaseClip(playback);
       player.pause();
       if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
         if (findKoreanVoice()) playBuiltIn(playback);
@@ -237,7 +252,7 @@ export function useSpeechController(
     playback.clip = player;
     player.onended = () => {
       if (!current()) return;
-      release();
+      releaseClip(playback);
       advance(playback);
     };
     player.onerror = () => fail();
@@ -252,7 +267,7 @@ export function useSpeechController(
     return true;
   }
 
-  function speak(source: SpeechSource, requestedSpeed?: SpeechSpeed, rememberSpeed = true, onEnd?: () => void): boolean {
+  function speak(source: SpeechSource, requestedSpeed?: SpeechSpeed, rememberSpeed = true, onEnd?: () => void, onFail?: () => void): boolean {
     if (silentRef.current) return false;
     for (const listener of beforeSpeak) listener();
     const voice = findKoreanVoice();
@@ -261,12 +276,15 @@ export function useSpeechController(
     const items = toItems(source);
     const selected = requestedSpeed ?? speed;
     if (items.length === 0) return false;
-    if (!voice && !items.every((item) => findClip(item, selected, failedRef.current))) return false;
+    if (!voice && !hasClips(items, selected, failedRef.current)) {
+      stop();
+      return false;
+    }
     const previous = playbackRef.current;
     playbackRef.current = null;
     halt(previous);
     if (rememberSpeed && requestedSpeed && requestedSpeed !== speed) onSpeedChange(requestedSpeed);
-    const playback: Playback = { items, index: 0, speed: selected, onEnd };
+    const playback: Playback = { items, index: 0, speed: selected, onEnd, onFail };
     playbackRef.current = playback;
     setPlayback(true);
     return playItem(playback);
@@ -288,14 +306,15 @@ export function useSpeech(): SpeechContextValue {
   return context;
 }
 
-export function SpeechControls({ text, source = text ?? '', compact = false }: {
-  text?: string;
-  source?: SpeechSource;
+export function SpeechControls({ source, compact = false }: {
+  source: SpeechSource;
   compact?: boolean;
 }) {
   const speech = useSpeech();
   if (speech.silent) return null;
   const available = speech.canSpeak(source);
+  const slow = speech.canSpeak(source, 'slow');
+  const normal = speech.canSpeak(source, 'normal');
   if (compact) {
     return (
       <div className="speech">
@@ -308,17 +327,17 @@ export function SpeechControls({ text, source = text ?? '', compact = false }: {
   return (
     <div className="speech">
       <div className="speech-controls">
-        <button className="secondary" disabled={!available} aria-pressed={speech.speed === 'slow'} onClick={() => speech.speak(source, 'slow')}>
+        <button className="secondary" disabled={!slow} aria-pressed={speech.speed === 'slow'} onClick={() => speech.speak(source, 'slow')}>
           慢速朗讀
         </button>
-        <button className="secondary" disabled={!available} aria-pressed={speech.speed === 'normal'} onClick={() => speech.speak(source, 'normal')}>
+        <button className="secondary" disabled={!normal} aria-pressed={speech.speed === 'normal'} onClick={() => speech.speak(source, 'normal')}>
           正常朗讀
         </button>
         <button className="secondary" disabled={!available} onClick={() => speech.speak(source)}>
           重播
         </button>
       </div>
-      {!available && (
+      {!slow && !normal && (
         <p className="notice">
           目前無法使用韓語語音。請在 iPhone 的「設定」中檢查輔助使用的語音內容，確認已下載韓語語音，並重新開啟網站。您仍可繼續閱讀與練習。
         </p>

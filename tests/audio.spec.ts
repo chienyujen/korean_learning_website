@@ -107,7 +107,7 @@ test('朗讀音檔載入失敗的句子改用內建語音，並繼續播放後�
   expect(await builtIn(page)).toEqual(['안녕하세요. 만나서 반가워요.']);
 });
 
-test('缺少朗讀音檔時改用內建語音', async ({ page }) => {
+test('無法使用朗讀音檔時改用內建語音', async ({ page }) => {
   await mockSpeech(page, { separateClips: true, recordAs: '__spoken' });
   await withoutClips(page);
   await page.goto('./');
@@ -121,7 +121,8 @@ test('朗讀音檔和內建語音都無法使用時可改做替代練習', async
   await openListening(page);
   await button(page, '播放聽力').click();
   await expect(page.getByText(/目前無法使用韓語語音/)).toBeVisible();
-  await expect(button(page, '重播聽力')).toBeDisabled();
+  await expect(button(page, '播放聽力')).toBeDisabled();
+  await expect(button(page, '您好。很高興見到您。')).toBeDisabled();
   await button(page, '改做不需語音的練習').click();
   await expect(page.getByText('靜音模式 · 閱讀選擇', { exact: true })).toBeVisible();
 });

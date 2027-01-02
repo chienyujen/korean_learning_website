@@ -24,9 +24,10 @@ export function ListeningQuestion({
   const [played, setPlayed] = useState(false);
   const [playedSpeed, setPlayedSpeed] = useState<SpeechSpeed>(speed);
   const available = speech.canSpeak(sentence, played ? playedSpeed : speed);
+  const otherAvailable = speech.canSpeak(sentence, playedSpeed === 'slow' ? 'normal' : 'slow');
 
   function play(requested: SpeechSpeed = played ? playedSpeed : speed) {
-    if (speech.speak(sentence, requested, false)) {
+    if (speech.speak(sentence, requested, false, undefined, () => setPlayed(false))) {
       setPlayedSpeed(requested);
       setPlayed(true);
     }
@@ -46,7 +47,7 @@ export function ListeningQuestion({
           {played && (
             <button
               className="secondary"
-              disabled={!available}
+              disabled={!otherAvailable}
               onClick={() => play(playedSpeed === 'slow' ? 'normal' : 'slow')}
             >
               {playedSpeed === 'slow' ? '正常速度重播' : '慢速重播'}

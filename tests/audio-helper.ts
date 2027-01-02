@@ -13,7 +13,6 @@ interface ClipOptions {
   autoEnd?: boolean;
   /** Sentence ids whose clips fail to load. */
   failing?: string[];
-  missing?: boolean;
 }
 
 export async function mockClips(page: Page, options: ClipOptions = {}) {
@@ -36,7 +35,7 @@ export async function mockClips(page: Page, options: ClipOptions = {}) {
     Object.defineProperty(window, '__clips', { value: state });
     const proto = HTMLMediaElement.prototype;
     const { play, pause } = proto;
-    proto.canPlayType = () => (config.missing ? '' : 'maybe');
+    proto.canPlayType = () => 'maybe';
     proto.play = function () {
       if (!isClip(this)) return play.call(this);
       const path = new URL(this.src).pathname;
@@ -61,14 +60,14 @@ export async function mockClips(page: Page, options: ClipOptions = {}) {
   }, options);
 }
 
-const describe = (path: string) => path.replace(/^\/korean_learning_website\/audio\//, '').replace(/-[0-9a-f]{8}\.mp3$/, '');
+const clipName = (path: string) => path.replace(/^\/korean_learning_website\/audio\//, '').replace(/-[0-9a-f]{8}\.mp3$/, '');
 
 export async function clips(page: Page) {
   const state = await page.evaluate(() => {
     const { played, playing } = (window as unknown as { __clips: ClipState }).__clips;
     return { played, playing };
   });
-  return { played: state.played.map(describe), playing: state.playing && describe(state.playing) };
+  return { played: state.played.map(clipName), playing: state.playing && clipName(state.playing) };
 }
 
 export const finishClip = (page: Page) =>
@@ -114,4 +113,8 @@ export async function bridgeClipsToSpeech(page: Page) {
       window.speechSynthesis.cancel();
     };
   }, table);
+}
+
+export function observeClipsThroughSpeech(page: Page, available = true) {
+  return available ? bridgeClipsToSpeech(page) : withoutClips(page);
 }

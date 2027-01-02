@@ -28,7 +28,7 @@ export function SpeakingQuestion({
             <RevealedRomanization text={sentence.romanization} initiallyVisible={hints.includes('romanization')} />
             <p className="translation">{sentence.chinese}</p>
           </div>
-          <SpeechControls source={sentence} />
+          <SpeechControls source={session.simulation ? sentence.korean : sentence} />
           <p className="muted">對照答案與標準朗讀，評估您剛才的口說表現。</p>
           {session.usedHint && <p className="notice">已使用提示，這次作答會記錄為需要再練習。</p>}
         </>

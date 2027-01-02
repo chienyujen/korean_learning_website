@@ -372,7 +372,7 @@ export function HangulPractice({
           <HangulFeedback item={item} answer={session.selected}>
             <HangulCard key={`${session.id}-${session.position}-${hangul.attempts.length}`} item={item} showRomanization={false} />
             <p>{item.explanation}</p>
-            <SpeechControls text={item.speech} />
+            <SpeechControls source={item.speech} />
             {session.usedHint && <p className="notice">這次作答使用了提示，這個項目需要再練習。</p>}
             {session.retry && <p className="muted">這次重練用於加強記憶。</p>}
           </HangulFeedback>

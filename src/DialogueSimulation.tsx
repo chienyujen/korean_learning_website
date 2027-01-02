@@ -365,7 +365,7 @@ function SimulationTurnView({
               <p className="translation">{learner.chinese}</p>
             </div>
             <p>{learner.feedback}</p>
-            <SpeechControls text={learner.korean} />
+            <SpeechControls source={learner.korean} />
             {attempt.silent && (
               <p className="notice">這次靜音作答不計入口說或聽力成功紀錄。恢復聲音後可以補做延後的練習。</p>
             )}

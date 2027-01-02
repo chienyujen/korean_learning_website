@@ -1,4 +1,4 @@
-import { bridgeClipsToSpeech, withoutClips } from './audio-helper';
+import { observeClipsThroughSpeech } from './audio-helper';
 import { expectNoHorizontalOverflow } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
@@ -7,7 +7,7 @@ type Spoken = { text: string; lang: string; rate: number };
 type AudioState = { spoken: Spoken[]; playing: boolean; available: boolean };
 
 async function mockAudio(page: Page, available = true) {
-  await (available ? bridgeClipsToSpeech(page) : withoutClips(page));
+  await observeClipsThroughSpeech(page, available);
   await page.addInitScript((initialAvailable) => {
     const state: AudioState = { spoken: [], playing: false, available: initialAvailable };
     Object.defineProperty(window, '__audio', { value: state });
