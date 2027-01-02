@@ -71,10 +71,6 @@ export function SimulationEntry({
 type Speech = ReturnType<typeof useSpeech>;
 
 
-export function partnerText(ids: string[]): string {
-  return ids.map((id) => getSentence(id).korean).join(' ');
-}
-
 export function playTurn(
   progress: Progress,
   lessonId: string,
@@ -101,8 +97,10 @@ export function playTurn(
   }
 
   const speed = requestedSpeed ?? listeningSpeed(progress, turn.partnerIds[0]);
-  const started = speech.speak(partnerText(turn.partnerIds), speed, false, () => {
+  const started = speech.speak(turn.partnerIds.map(getSentence), speed, false, () => {
     change({ partnerFinished: true });
+  }, () => {
+    change({ partnerPlayed: false });
   });
   if (started) change({ partnerPlayed: true });
 }
@@ -152,6 +150,7 @@ function SimulationTurnView({
   const exercise = currentExercise(session)!;
   const learner = turn.learnerId ? getSentence(turn.learnerId) : undefined;
   const partners = turn.partnerIds.map(getSentence);
+  const available = partners.length > 0 && speech.canSpeak(partners, listeningSpeed(progress, turn.partnerIds[0]));
   const silent = isSilentSubstitute(progress, session);
   const attempt = progress.attempts.find((item) => item.id === session.lastAttemptId);
   const learnerTurns = script?.turns.filter((item) => item.learnerId) ?? [];
@@ -204,7 +203,7 @@ function SimulationTurnView({
       const base = rolloverSession(current, lessonId, true);
       return updateSession(base, lessonId, { answerRevealed: true, ...(timing ? { timing } : {}) });
     });
-    speech.speak(learner.korean);
+    speech.speak(learner);
   }
 
   function rate(rating: SpeakingRating) {
@@ -265,15 +264,15 @@ function SimulationTurnView({
             {!speech.silent && (
               <div className="listening-controls">
                 {!simulation.partnerPlayed ? (
-                  <button className="primary" disabled={!speech.available} onClick={() => play()}>
+                  <button className="primary" disabled={!available} onClick={() => play()}>
                     播放對方的韓語
                   </button>
                 ) : (
                   <>
-                    <button className="secondary" disabled={!speech.available} onClick={() => play('slow')}>
+                    <button className="secondary" disabled={!speech.canSpeak(partners, 'slow')} onClick={() => play('slow')}>
                       慢速朗讀
                     </button>
-                    <button className="secondary" disabled={!speech.available} onClick={() => play('normal')}>
+                    <button className="secondary" disabled={!speech.canSpeak(partners, 'normal')} onClick={() => play('normal')}>
                       正常朗讀
                     </button>
                   </>
@@ -292,13 +291,13 @@ function SimulationTurnView({
                 })}>查看對方的話</button>
               </div>
             )}
-            {!speech.silent && !speech.available && (
+            {!speech.silent && !available && (
               <p className="notice">
                 目前無法使用韓語語音。請在 iPhone 的「設定」中檢查輔助使用的語音內容，確認已下載韓語語音，並重新開啟網站。您仍可繼續閱讀與練習。
               </p>
             )}
             {speech.error && <p className="notice" role="status">{speech.error}</p>}
-            {!speech.silent && !silent && (!speech.available || speech.error) && (
+            {!speech.silent && !silent && (!available || speech.error) && (
               <div className="listening-controls fallback-action">
                 <button className="secondary" onClick={() => {
                   speech.stop();
@@ -365,7 +364,7 @@ function SimulationTurnView({
               <p className="translation">{learner.chinese}</p>
             </div>
             <p>{learner.feedback}</p>
-            <SpeechControls source={learner.korean} />
+            <SpeechControls source={learner} />
             {attempt.silent && (
               <p className="notice">這次靜音作答不計入口說或聽力成功紀錄。恢復聲音後可以補做延後的練習。</p>
             )}

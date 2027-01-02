@@ -21,4 +21,8 @@ npm test
 
 ## 產生朗讀音檔
 
-新增或修改課程句子後，設定相同的環境變數並執行 `npm run generate-audio`。指令只會產生缺少或已變更的音檔。請一併提交 `public/audio/` 和 `src/audio-manifest.json`。
+新增或修改課程句子、韓文項目後，設定相同的環境變數並執行 `npm run generate-audio`。指令只會產生缺少或已變更的音檔。請一併提交 `public/audio/` 和 `src/audio-manifest.json`。
+
+若某個項目的合成發音不正確，可在 `scripts/pronunciation-overrides.ts` 以項目識別碼指定替代讀音，再重新產生音檔。替代讀音只用於合成，不影響畫面上的文字。
+
+建置時會檢查每個項目都有與目前內容相符的正常和慢速音檔，缺少或過期時建置會失敗。

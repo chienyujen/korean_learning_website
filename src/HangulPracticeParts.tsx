@@ -13,7 +13,7 @@ export function HangulDemo({ item }: { item: HangulItem }) {
         <p className="translation">{item.meaning}</p>
       </div>
       <p>{item.explanation}</p>
-      <SpeechControls source={item.speech} />
+      <SpeechControls source={item} />
     </section>
   );
 }

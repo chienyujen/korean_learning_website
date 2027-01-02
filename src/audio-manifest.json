@@ -1162,5 +1162,347 @@
     "voice": "ko-KR-Chirp3-HD-Aoede",
     "normal": "danger-calling-alt-normal-4df78adf.mp3",
     "slow": "danger-calling-alt-slow-79f38b47.mp3"
+  },
+  "hangul-vowel-a": {
+    "text": "아",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-a-normal-1971986f.mp3",
+    "slow": "hangul-vowel-a-slow-59c085e5.mp3"
+  },
+  "hangul-vowel-ya": {
+    "text": "야",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-ya-normal-7b459565.mp3",
+    "slow": "hangul-vowel-ya-slow-8a9ba49e.mp3"
+  },
+  "hangul-vowel-eo": {
+    "text": "어",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-eo-normal-01e88ca2.mp3",
+    "slow": "hangul-vowel-eo-slow-47ff320e.mp3"
+  },
+  "hangul-vowel-yeo": {
+    "text": "여",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-yeo-normal-175923da.mp3",
+    "slow": "hangul-vowel-yeo-slow-f09ea1a3.mp3"
+  },
+  "hangul-vowel-o": {
+    "text": "오",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-o-normal-09b82b8f.mp3",
+    "slow": "hangul-vowel-o-slow-bf265162.mp3"
+  },
+  "hangul-vowel-yo": {
+    "text": "요",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-yo-normal-4d56a1db.mp3",
+    "slow": "hangul-vowel-yo-slow-9a1a2f8d.mp3"
+  },
+  "hangul-vowel-u": {
+    "text": "우",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-u-normal-454d7c23.mp3",
+    "slow": "hangul-vowel-u-slow-30bc3933.mp3"
+  },
+  "hangul-vowel-yu": {
+    "text": "유",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-yu-normal-42ee2c88.mp3",
+    "slow": "hangul-vowel-yu-slow-e9696e61.mp3"
+  },
+  "hangul-vowel-eu": {
+    "text": "으",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-eu-normal-85431eda.mp3",
+    "slow": "hangul-vowel-eu-slow-6fae76e0.mp3"
+  },
+  "hangul-vowel-i": {
+    "text": "이",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-i-normal-11a8ee95.mp3",
+    "slow": "hangul-vowel-i-slow-b6c31adf.mp3"
+  },
+  "hangul-vowel-ae": {
+    "text": "애",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-ae-normal-b18b89d1.mp3",
+    "slow": "hangul-vowel-ae-slow-6ba28c9f.mp3"
+  },
+  "hangul-vowel-yae": {
+    "text": "얘",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-yae-normal-60ed8474.mp3",
+    "slow": "hangul-vowel-yae-slow-3c214263.mp3"
+  },
+  "hangul-vowel-e": {
+    "text": "에",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-e-normal-54802ed4.mp3",
+    "slow": "hangul-vowel-e-slow-1848d498.mp3"
+  },
+  "hangul-vowel-ye": {
+    "text": "예",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-ye-normal-23a05536.mp3",
+    "slow": "hangul-vowel-ye-slow-f9408ed1.mp3"
+  },
+  "hangul-vowel-wa": {
+    "text": "와",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-wa-normal-ee77a21e.mp3",
+    "slow": "hangul-vowel-wa-slow-38f2cc3d.mp3"
+  },
+  "hangul-vowel-wae": {
+    "text": "왜",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-wae-normal-afc01579.mp3",
+    "slow": "hangul-vowel-wae-slow-cae31f50.mp3"
+  },
+  "hangul-vowel-oe": {
+    "text": "외",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-oe-normal-fe278fbe.mp3",
+    "slow": "hangul-vowel-oe-slow-36c8b6a3.mp3"
+  },
+  "hangul-vowel-wo": {
+    "text": "워",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-wo-normal-561b954f.mp3",
+    "slow": "hangul-vowel-wo-slow-f8225c80.mp3"
+  },
+  "hangul-vowel-we": {
+    "text": "웨",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-we-normal-c24bdd24.mp3",
+    "slow": "hangul-vowel-we-slow-74beaf18.mp3"
+  },
+  "hangul-vowel-wi": {
+    "text": "위",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-wi-normal-f1a1d86a.mp3",
+    "slow": "hangul-vowel-wi-slow-e3f76438.mp3"
+  },
+  "hangul-vowel-ui": {
+    "text": "의",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-vowel-ui-normal-0a0e22d4.mp3",
+    "slow": "hangul-vowel-ui-slow-8adb14db.mp3"
+  },
+  "hangul-consonant-ㄱ": {
+    "text": "가",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3131-normal-9487f18b.mp3",
+    "slow": "hangul-consonant-u3131-slow-a1e966c8.mp3"
+  },
+  "hangul-consonant-ㄴ": {
+    "text": "나",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3134-normal-5e01c075.mp3",
+    "slow": "hangul-consonant-u3134-slow-e85331ef.mp3"
+  },
+  "hangul-consonant-ㄷ": {
+    "text": "다",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3137-normal-fbb5876a.mp3",
+    "slow": "hangul-consonant-u3137-slow-e1e0d206.mp3"
+  },
+  "hangul-consonant-ㄹ": {
+    "text": "라",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3139-normal-2bfdadeb.mp3",
+    "slow": "hangul-consonant-u3139-slow-b0901397.mp3"
+  },
+  "hangul-consonant-ㅁ": {
+    "text": "마",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3141-normal-a5a0fe41.mp3",
+    "slow": "hangul-consonant-u3141-slow-70d81c14.mp3"
+  },
+  "hangul-consonant-ㅂ": {
+    "text": "바",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3142-normal-2aae39f9.mp3",
+    "slow": "hangul-consonant-u3142-slow-4daaf686.mp3"
+  },
+  "hangul-consonant-ㅅ": {
+    "text": "사",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3145-normal-a404b7b0.mp3",
+    "slow": "hangul-consonant-u3145-slow-39bdf2e7.mp3"
+  },
+  "hangul-consonant-ㅇ": {
+    "text": "아",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3147-normal-1971986f.mp3",
+    "slow": "hangul-consonant-u3147-slow-59c085e5.mp3"
+  },
+  "hangul-consonant-ㅈ": {
+    "text": "자",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3148-normal-512fb705.mp3",
+    "slow": "hangul-consonant-u3148-slow-0369fa18.mp3"
+  },
+  "hangul-consonant-ㅎ": {
+    "text": "하",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314e-normal-a39a9bff.mp3",
+    "slow": "hangul-consonant-u314e-slow-def8ce94.mp3"
+  },
+  "hangul-consonant-ㅋ": {
+    "text": "카",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314b-normal-ca14f8b4.mp3",
+    "slow": "hangul-consonant-u314b-slow-ec575227.mp3"
+  },
+  "hangul-consonant-ㅌ": {
+    "text": "타",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314c-normal-2d9a09c6.mp3",
+    "slow": "hangul-consonant-u314c-slow-5f87644e.mp3"
+  },
+  "hangul-consonant-ㅍ": {
+    "text": "파",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314d-normal-55ac508b.mp3",
+    "slow": "hangul-consonant-u314d-slow-ebdf0519.mp3"
+  },
+  "hangul-consonant-ㅊ": {
+    "text": "차",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u314a-normal-876a992b.mp3",
+    "slow": "hangul-consonant-u314a-slow-088b1fa7.mp3"
+  },
+  "hangul-consonant-ㄲ": {
+    "text": "까",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3132-normal-8378aa6e.mp3",
+    "slow": "hangul-consonant-u3132-slow-752ccd92.mp3"
+  },
+  "hangul-consonant-ㄸ": {
+    "text": "따",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3138-normal-7311b831.mp3",
+    "slow": "hangul-consonant-u3138-slow-a2020fec.mp3"
+  },
+  "hangul-consonant-ㅃ": {
+    "text": "빠",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3143-normal-6ceb5c6a.mp3",
+    "slow": "hangul-consonant-u3143-slow-397dfc5f.mp3"
+  },
+  "hangul-consonant-ㅆ": {
+    "text": "싸",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3146-normal-546cfe6a.mp3",
+    "slow": "hangul-consonant-u3146-slow-97c20b53.mp3"
+  },
+  "hangul-consonant-ㅉ": {
+    "text": "짜",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-consonant-u3149-normal-0bba02f5.mp3",
+    "slow": "hangul-consonant-u3149-slow-1a11053f.mp3"
+  },
+  "hangul-syllable-go": {
+    "text": "고",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-go-normal-ccf1f2b4.mp3",
+    "slow": "hangul-syllable-go-slow-9628bff9.mp3"
+  },
+  "hangul-syllable-ne": {
+    "text": "네",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-ne-normal-ae70a4ab.mp3",
+    "slow": "hangul-syllable-ne-slow-c80d23cf.mp3"
+  },
+  "hangul-syllable-si": {
+    "text": "시",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-si-normal-420ead7d.mp3",
+    "slow": "hangul-syllable-si-slow-03061546.mp3"
+  },
+  "hangul-syllable-mu": {
+    "text": "무",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-mu-normal-4ff18b20.mp3",
+    "slow": "hangul-syllable-mu-slow-e6b8d81b.mp3"
+  },
+  "hangul-syllable-ju": {
+    "text": "주",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-ju-normal-09e7b0b1.mp3",
+    "slow": "hangul-syllable-ju-slow-217e57b3.mp3"
+  },
+  "hangul-syllable-hae": {
+    "text": "해",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-syllable-hae-normal-c0d14a94.mp3",
+    "slow": "hangul-syllable-hae-slow-e698505a.mp3"
+  },
+  "hangul-final-an": {
+    "text": "안",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-an-normal-a3dbf28a.mp3",
+    "slow": "hangul-final-an-slow-9d86b5a5.mp3"
+  },
+  "hangul-final-mal": {
+    "text": "말",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-mal-normal-8ba9c04a.mp3",
+    "slow": "hangul-final-mal-slow-1cb545c6.mp3"
+  },
+  "hangul-final-bang": {
+    "text": "방",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-bang-normal-c7367225.mp3",
+    "slow": "hangul-final-bang-slow-44c46c8c.mp3"
+  },
+  "hangul-final-gam": {
+    "text": "감",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-gam-normal-c5bbf896.mp3",
+    "slow": "hangul-final-gam-slow-b31bf223.mp3"
+  },
+  "hangul-final-guk": {
+    "text": "국",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-guk-normal-70f62121.mp3",
+    "slow": "hangul-final-guk-slow-c997276c.mp3"
+  },
+  "hangul-final-bap": {
+    "text": "밥",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-bap-normal-fe0f8f20.mp3",
+    "slow": "hangul-final-bap-slow-17af7a4e.mp3"
+  },
+  "hangul-final-ot": {
+    "text": "옷",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-final-ot-normal-3f975cf4.mp3",
+    "slow": "hangul-final-ot-slow-d89918e7.mp3"
+  },
+  "hangul-liaison-water": {
+    "text": "물을 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-liaison-water-normal-d469a5d8.mp3",
+    "slow": "hangul-liaison-water-slow-8ebd2ea1.mp3"
+  },
+  "hangul-liaison-korean": {
+    "text": "한국어를 배워요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-liaison-korean-normal-1ffcecd5.mp3",
+    "slow": "hangul-liaison-korean-slow-15e59950.mp3"
+  },
+  "hangul-liaison-meal": {
+    "text": "밥을 주세요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-liaison-meal-normal-4c365b7c.mp3",
+    "slow": "hangul-liaison-meal-slow-909d3ca8.mp3"
+  },
+  "hangul-liaison-here": {
+    "text": "여기 있어요.",
+    "voice": "ko-KR-Chirp3-HD-Sulafat",
+    "normal": "hangul-liaison-here-normal-048b2658.mp3",
+    "slow": "hangul-liaison-here-slow-f18cc09b.mp3"
   }
 }

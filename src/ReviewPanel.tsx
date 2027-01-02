@@ -108,7 +108,7 @@ export function HangulReviewQuestion({
       const base = active.retry ? current : rolloverSession(current, lessonId, true);
       return recordUnifiedHangulAnswer(base, itemId, selected, lessonId);
     });
-    speech.speak(item.speech);
+    speech.speak(item);
   }
 
   return (
@@ -137,7 +137,7 @@ export function HangulReviewQuestion({
               <p className="translation">{item.meaning}</p>
             </div>
             <p>{item.explanation}</p>
-            <SpeechControls source={item.speech} />
+            <SpeechControls source={item} />
             {session.usedHint && <p className="notice needs-practice">這次作答使用了提示，這個項目需要再練習。</p>}
             {answer !== item.answer && !session.retry && <p>這個項目會在本次練習稍後再次出現。</p>}
             {session.retry && <p className="muted">這次重練用於加強記憶。</p>}

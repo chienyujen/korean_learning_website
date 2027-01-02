@@ -183,7 +183,7 @@ function useBeginHangul({ progress, update }: HangulProps) {
     update(() => nextProgress);
     speech.stop();
     const session = getHangul(nextProgress).sessions[lessonId];
-    if (session.stage === 'demo') speech.speak(getHangulItem(session.queue[session.position]).speech);
+    if (session.stage === 'demo') speech.speak(getHangulItem(session.queue[session.position]));
     goTo(`hangul/${lessonId}`);
   };
 }
@@ -330,7 +330,7 @@ export function HangulPractice({
 
   function submit(answer: string) {
     update((current) => recordHangulAnswer(current, lessonId, answer));
-    speech.speak(item.speech);
+    speech.speak(item);
   }
 
   function advance() {
@@ -339,7 +339,7 @@ export function HangulPractice({
     speech.stop();
     const current = getHangul(next).sessions[lessonId];
     if (isActive(current) && current.stage === 'demo') {
-      speech.speak(getHangulItem(current.queue[current.position]).speech);
+      speech.speak(getHangulItem(current.queue[current.position]));
     }
     window.scrollTo(0, 0);
   }
@@ -372,7 +372,7 @@ export function HangulPractice({
           <HangulFeedback item={item} answer={session.selected}>
             <HangulCard key={`${session.id}-${session.position}-${hangul.attempts.length}`} item={item} showRomanization={false} />
             <p>{item.explanation}</p>
-            <SpeechControls source={item.speech} />
+            <SpeechControls source={item} />
             {session.usedHint && <p className="notice needs-practice">這次作答使用了提示，這個項目需要再練習。</p>}
             {session.retry && <p className="muted">這次重練用於加強記憶。</p>}
           </HangulFeedback>

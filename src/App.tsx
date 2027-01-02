@@ -74,7 +74,7 @@ export default function App() {
     if (exercise && current.stage === 'demo') speech.speak(getSentence(exercise.sentenceId));
     else if (current.stage === 'demo') {
       const hangulId = hangulReviewId(current);
-      if (hangulId) speech.speak(getHangulItem(hangulId).speech);
+      if (hangulId) speech.speak(getHangulItem(hangulId));
     }
     if (current.simulation && !current.simulationSummary) playSimulationTurn(progressRef.current, id, speech, update);
     navigate(id);

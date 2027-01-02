@@ -2,15 +2,16 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { AUDIO_DIR, type AudioManifest } from './audio-manifest';
 import audioManifest from './audio-manifest.json';
 import type { Sentence } from './content';
+import type { HangulItem } from './hangul-content';
 import type { SpeechSpeed } from './progress';
 
-/** Plain text uses the built-in voice; sentences prefer their pre-generated audio. */
-export type SpeechSource = string | Sentence | Sentence[];
+type SpokenItem = Sentence | HangulItem;
+/** Items prefer their pre-generated audio and fall back to the built-in voice. */
+export type SpeechSource = SpokenItem | SpokenItem[];
 
 interface SpeechContextValue {
   silent: boolean;
   silence: () => void;
-  available: boolean;
   canSpeak: (source: SpeechSource, speed?: SpeechSpeed) => boolean;
   error: string | null;
   speed: SpeechSpeed;
@@ -23,7 +24,7 @@ interface SpeechContextValue {
 
 interface Item {
   text: string;
-  id?: string;
+  id: string;
 }
 
 interface Playback {
@@ -42,8 +43,10 @@ const RETRY_AFTER_MS = 60_000;
 const FAILURE = '朗讀失敗，請再試一次，或繼續進行不需語音的練習。';
 
 function toItems(source: SpeechSource): Item[] {
-  if (typeof source === 'string') return [{ text: source }];
-  return (Array.isArray(source) ? source : [source]).map((sentence) => ({ text: sentence.korean, id: sentence.id }));
+  return (Array.isArray(source) ? source : [source]).map((item) => ({
+    text: 'speech' in item ? item.speech : item.korean,
+    id: item.id,
+  }));
 }
 
 let clipsSupported: boolean | undefined;
@@ -53,7 +56,7 @@ function supportsClips(): boolean {
 }
 
 function findClip(item: Item, speed: SpeechSpeed, failed: Set<string>): string | undefined {
-  if (!item.id || !supportsClips()) return undefined;
+  if (!supportsClips()) return undefined;
   const entry = manifest[item.id];
   if (!entry || entry.text !== item.text) return undefined;
   const file = entry[speed];
@@ -291,7 +294,7 @@ export function useSpeechController(
   }
 
   return {
-    available, canSpeak, error, speed, speak, stop, onBeforeSpeak, silent, silence,
+    canSpeak, error, speed, speak, stop, onBeforeSpeak, silent, silence,
     isPlaying: () => playbackRef.current !== null, onPlaybackChange,
   };
 }

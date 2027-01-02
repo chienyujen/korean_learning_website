@@ -1,36 +1,34 @@
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { AUDIO_DIR, type AudioManifest } from '../src/audio-manifest.ts';
-import { course } from '../src/content.ts';
-import { chirpVoice, connectTts, SLOW_RATE } from './google-tts.ts';
+import type { AudioManifest } from '../src/audio-manifest.ts';
+import { audioCatalog, audioDir as outputDir, hasAudioFile, manifestPath, readManifest } from './audio-catalog.ts';
+import { connectTts, SLOW_RATE } from './google-tts.ts';
 
-const voices = { learner: chirpVoice('Sulafat'), partner: chirpVoice('Aoede') };
-const outputDir = fileURLToPath(new URL(`../public/${AUDIO_DIR}`, import.meta.url));
-const manifestPath = fileURLToPath(new URL('../src/audio-manifest.json', import.meta.url));
+// Chirp sometimes returns a near-silent fragment for a lone syllable. At 32 kbps this is about half a second.
+const MIN_CLIP_BYTES = 2000;
+const MAX_ATTEMPTS = 15;
 
-function fileName(id: string, text: string, voice: string, speed: string, rate: number): string {
-  const hash = createHash('sha256').update(JSON.stringify([text, voice, rate])).digest('hex').slice(0, 8);
-  return `${id}-${speed}-${hash}.mp3`;
+async function synthesizeAudible(tts: Awaited<ReturnType<typeof connectTts>>, job: { text: string; voice: string; rate: number }) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const audio = await tts.synthesize(job.text, job.voice, job.rate);
+    if (audio.length >= MIN_CLIP_BYTES) return audio;
+  }
+  throw new Error(`多次產生的音檔都過短，請指定替代讀音：${job.text}`);
 }
 
 async function main() {
-  const previous: AudioManifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
+  const previous = readManifest();
   const manifest: AudioManifest = {};
   const jobs: { file: string; text: string; voice: string; rate: number }[] = [];
 
-  for (const sentence of course.sentences) {
-    const text = sentence.korean;
-    const voice = sentence.speaker === 'learner' ? voices.learner : voices.partner;
-    const normal = fileName(sentence.id, text, voice, 'normal', 1);
-    const slow = fileName(sentence.id, text, voice, 'slow', SLOW_RATE);
-    manifest[sentence.id] = { text, voice, normal, slow };
+  for (const { id, entry, spoken: text } of audioCatalog()) {
+    const { voice, normal, slow } = entry;
+    manifest[id] = entry;
     jobs.push({ file: normal, text, voice, rate: 1 }, { file: slow, text, voice, rate: SLOW_RATE });
   }
 
   mkdirSync(outputDir, { recursive: true });
-  const pending = jobs.filter((job) => !existsSync(join(outputDir, job.file)));
+  const pending = jobs.filter((job) => !hasAudioFile(job.file));
   console.log(`需要產生 ${pending.length} 個音檔，共 ${pending.reduce((sum, job) => sum + job.text.length, 0)} 字元。`);
 
   if (pending.length > 0) {
@@ -41,7 +39,7 @@ async function main() {
       while (next < pending.length) {
         const job = pending[next++];
         try {
-          writeFileSync(join(outputDir, job.file), await tts.synthesize(job.text, job.voice, job.rate));
+          writeFileSync(join(outputDir, job.file), await synthesizeAudible(tts, job));
         } catch (error) {
           next = pending.length;
           throw error;
