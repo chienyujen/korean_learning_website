@@ -278,7 +278,7 @@ export function HangulHome(props: HangulProps) {
               <p>{lesson.description}</p>
               <p className="muted">
                 已練習 {count} / {lesson.itemIds.length} 項
-                {completed && <span className="success-text"> · 已完成</span>}
+                {completed && <> <span className="success-text">已完成</span></>}
               </p>
               <button className="secondary full-width" onClick={() => begin(lesson.id)}>
                 {active ? '繼續' : completed ? '再練' : '開始'}{lesson.id === 'vowels' ? ' ' : ''}{lesson.title}
@@ -312,7 +312,7 @@ export function HangulPractice({
           <section className="card">
             <p>本次完成 {session.queue.length} 題，進度已保存。</p>
             {needs.length > 0 ? (
-              <p>建議再練習：{letters(needs)}</p>
+              <p className="notice needs-practice">建議再練習：{letters(needs)}</p>
             ) : (
               <p>本次練習的項目都答對了。</p>
             )}
@@ -373,7 +373,7 @@ export function HangulPractice({
             <HangulCard key={`${session.id}-${session.position}-${hangul.attempts.length}`} item={item} showRomanization={false} />
             <p>{item.explanation}</p>
             <SpeechControls source={item.speech} />
-            {session.usedHint && <p className="notice">這次作答使用了提示，這個項目需要再練習。</p>}
+            {session.usedHint && <p className="notice needs-practice">這次作答使用了提示，這個項目需要再練習。</p>}
             {session.retry && <p className="muted">這次重練用於加強記憶。</p>}
           </HangulFeedback>
         )}

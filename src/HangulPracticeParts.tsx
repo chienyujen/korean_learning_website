@@ -50,7 +50,7 @@ export function HangulQuestion({
       </div>
       <div className="hint-area">
         {usedHint ? (
-          <p className="notice">提示：{item.hint} 這次作答會記錄為需要再練習。</p>
+          <p className="notice needs-practice">提示：{item.hint} 這次作答會記錄為需要再練習。</p>
         ) : (
           <button className="secondary" onClick={onHint}>查看提示</button>
         )}

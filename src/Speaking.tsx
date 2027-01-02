@@ -30,7 +30,7 @@ export function SpeakingQuestion({
           </div>
           <SpeechControls source={session.simulation ? sentence.korean : sentence} />
           <p className="muted">對照答案與標準朗讀，評估您剛才的口說表現。</p>
-          {session.usedHint && <p className="notice">已使用提示，這次作答會記錄為需要再練習。</p>}
+          {session.usedHint && <p className="notice needs-practice">已使用提示，這次作答會記錄為需要再練習。</p>}
         </>
       ) : (
         <>

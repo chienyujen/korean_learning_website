@@ -58,7 +58,7 @@ export function ReviewHome({ progress, onStart }: { progress: Progress; onStart:
                 <li key={sentence.id}>
                   <div className="review-line">
                     <strong>{sentence.chinese.replace(/。$/, '')}</strong>
-                    <span className={item.mastered ? 'success-text' : 'muted'}>
+                    <span className={item.mastered ? 'success-text' : item.needsPractice ? 'practice-text' : 'muted'}>
                       {item.mastered ? '已掌握' : item.needsPractice ? '需要再練習' : '學習中'}
                     </span>
                   </div>
@@ -138,7 +138,7 @@ export function HangulReviewQuestion({
             </div>
             <p>{item.explanation}</p>
             <SpeechControls source={item.speech} />
-            {session.usedHint && <p className="notice">這次作答使用了提示，這個項目需要再練習。</p>}
+            {session.usedHint && <p className="notice needs-practice">這次作答使用了提示，這個項目需要再練習。</p>}
             {answer !== item.answer && !session.retry && <p>這個項目會在本次練習稍後再次出現。</p>}
             {session.retry && <p className="muted">這次重練用於加強記憶。</p>}
             <p className="muted">下一次複習：{getHangul(progress).items[itemId]?.reviewDate}</p>

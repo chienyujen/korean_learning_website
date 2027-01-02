@@ -224,7 +224,7 @@ export function Recorder({ stage }: { stage: string }) {
       ) : (
         <>
           <p className="muted small">錄音是選用功能，只保留在目前這一題，離開後即清除。</p>
-          {status === 'recording' && <p className="success-text" role="status">正在錄音…</p>}
+          {status === 'recording' && <p className="recording-text" role="status">正在錄音…</p>}
           {status === 'requesting' && <p className="muted" role="status">等待麥克風權限…</p>}
           <div className="recorder-controls">
             {status === 'recording' ? (

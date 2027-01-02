@@ -265,7 +265,7 @@ export function DailySummary({
               })}
             </ul>
           )}
-          <p>待加強項目：{weakCount} 項</p>
+          <p className={weakCount > 0 ? 'notice needs-practice' : undefined}>待加強項目：{weakCount} 項</p>
           {weakCount > 0 && (
             <p className="muted">
               {[

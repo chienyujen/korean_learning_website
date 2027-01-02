@@ -85,7 +85,7 @@ export function LessonView({
               </p>
             )}
             {needs.length > 0 ? (
-              <p>建議再練習：{needs.map((id) => getSentence(id).chinese.replace(/。$/, '')).join('、')}</p>
+              <p className="notice needs-practice">建議再練習：{needs.map((id) => getSentence(id).chinese.replace(/。$/, '')).join('、')}</p>
             ) : (
               <p>本次練習沒有需要加強的句子。</p>
             )}
@@ -253,7 +253,7 @@ export function LessonView({
         )}
 
         {session.stage === 'question' && !silentSubstitute && session.silentExposed && isAudioExercise(exercise) && (
-          <p className="notice">剛才已看過靜音練習的內容，這次作答會記錄為需要再練習。</p>
+          <p className="notice needs-practice">剛才已看過靜音練習的內容，這次作答會記錄為需要再練習。</p>
         )}
 
         {session.stage === 'question' && !silentSubstitute && exercise.type === 'speaking' && (
@@ -362,12 +362,12 @@ export function LessonView({
             {attempt.silent && (
               <p className="notice">這次靜音作答不計入口說或聽力成功紀錄。恢復聲音後可以補做延後的練習。</p>
             )}
-            {attempt.usedHint && <p className="notice">這次作答使用了提示，這句話需要再練習。</p>}
+            {attempt.usedHint && <p className="notice needs-practice">這次作答使用了提示，這句話需要再練習。</p>}
             {attempt.speakingRating && !attempt.usedHint && !attempt.retry && attempt.needsPractice && (
-              <p className="notice">這句話需要再練習。</p>
+              <p className="notice needs-practice">這句話需要再練習。</p>
             )}
             {attempt.timedOut && (
-              <p className="notice">這次回應超過 15 秒，已保留原有進度，並安排較早複習。</p>
+              <p className="notice needs-practice">這次回應超過 15 秒，已保留原有進度，並安排較早複習。</p>
             )}
             {!attempt.correct && attempt.speakingRating !== 'hesitant' && !attempt.retry && (
               <p>這句話會在本次練習稍後再次出現。</p>
