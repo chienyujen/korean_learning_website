@@ -1,6 +1,6 @@
 import { course, type Lesson, type Scenario } from './content';
 import { hangulLessons } from './hangul-content';
-import { getHangul, isActive } from './hangul-progress';
+import { getHangul, isActive, pendingVowelIntro } from './hangul-progress';
 import type { Progress } from './progress';
 import { scenarioMastery, sentenceReviews } from './review';
 
@@ -23,7 +23,7 @@ export type PathNode = {
   description: string;
   state: PathNodeState;
   activities: PathActivity[];
-} & ({ kind: 'hangul' } | { kind: 'travel'; lesson: Lesson });
+} & ({ kind: 'hangul'; startId: string } | { kind: 'travel'; lesson: Lesson });
 
 export interface PathSection {
   scenario: Scenario;
@@ -37,6 +37,7 @@ export function coursePath(progress: Progress): PathSection[] {
   const reviews = sentenceReviews(progress);
   let currentFound = false;
   const hangulProgress = getHangul(progress);
+  const intro = pendingVowelIntro(progress);
   const stateOf = (completed: boolean): PathNodeState => {
     if (completed) return 'completed';
     if (currentFound) return 'upcoming';
@@ -50,12 +51,17 @@ export function coursePath(progress: Progress): PathSection[] {
 
   return course.scenarios.map((scenario, index) => {
     const hangul = hangulLessons[index];
-    const nodes: PathNode[] = hangul
-      ? [{
-        kind: 'hangul', id: hangul.id, title: hangul.title, description: hangul.description,
-        ...progressOf(isActive(hangulProgress.sessions[hangul.id]), hangulProgress.completedLessonIds.includes(hangul.id)),
-      }]
-      : [];
+    const nodes: PathNode[] = [];
+    if (hangul) {
+      const completed = hangulProgress.completedLessonIds.includes(hangul.id);
+      // Keep the full vowel lesson once it has been started or completed.
+      const useIntro = hangul.id === 'vowels' && !completed && !isActive(hangulProgress.sessions.vowels);
+      const start = (useIntro && intro) || hangul;
+      nodes.push({
+        kind: 'hangul', id: hangul.id, startId: start.id, title: hangul.title, description: start.description,
+        ...progressOf(isActive(hangulProgress.sessions[start.id]), completed),
+      });
+    }
     for (const lesson of course.lessons) {
       if (lesson.scenarioId === scenario.id) {
         const session = progress.activeSessions[lesson.id];

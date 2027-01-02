@@ -70,7 +70,7 @@ export function CoursePath({ progress, update, onBegin }: {
           onClose={close}
           onStart={() => {
             setOpenId(null);
-            if (open.kind === 'hangul') beginHangul(open.id);
+            if (open.kind === 'hangul') beginHangul(open.startId);
             else onBegin(open.lesson);
           }}
         />

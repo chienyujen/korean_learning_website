@@ -1,5 +1,5 @@
 import { course } from '../src/content';
-import { hangulLessons } from '../src/hangul-content';
+import { hangulLessons, vowelItems } from '../src/hangul-content';
 import { answerVisibleQuestion } from './practice-helper';
 import { expect, test } from '@playwright/test';
 import { button, coursePath, goHome, mockSpeech, openNodeMenu, openWithProgress, startPathLesson, pathNode, pathSection } from './helpers';
@@ -163,4 +163,82 @@ test('在每日練習中完成的旅遊課程和韓文拼讀課顯示為已完�
   await expect(pathNode(page, '送氣音')).toHaveAccessibleName(/已完成/);
   const menu = await openNodeMenu(page, '送氣音');
   await expect(menu.getByRole('button', { name: '課程 · 再練一次' })).toBeVisible();
+});
+
+test('跳過母音測驗後，母音節點沿用簡短母音複習，完成後仍是目前節點', async ({ page }) => {
+  await mockSpeech(page);
+  await page.goto('./');
+  await button(page, '跳過測驗').click();
+  await button(page, '回到首頁').click();
+
+  const menu = await openNodeMenu(page, '21 個母音');
+  await expect(menu).toContainText('先用 4 個母音做簡短複習');
+  await menu.getByRole('button', { name: '課程', exact: true }).click();
+  await expect(page.getByText('簡短母音複習', { exact: true })).toBeVisible();
+  await expect(page.getByText('第 1 / 4 題')).toBeVisible();
+  await goHome(page);
+  await startPathLesson(page, '21 個母音', '課程 · 繼續');
+
+  for (const [index, answer] of ['a', 'eo', 'o', 'eu'].entries()) {
+    await button(page, '開始作答').click();
+    await button(page, answer).click();
+    await button(page, index === 3 ? '完成課程' : '下一題').click();
+  }
+  await button(page, '回到首頁').click();
+  await expect(pathNode(page, '21 個母音')).toHaveAttribute('aria-current', 'step');
+  await startPathLesson(page, '21 個母音', '課程');
+  await expect(page.getByText('第 1 / 21 題')).toBeVisible();
+});
+
+const assessedVowels = (count: number) => vowelItems.slice(0, count).map((item) => ({
+  itemId: item.id, answer: item.romanization, result: 'correct' as const,
+}));
+
+test('母音測驗有不確定的母音時，母音節點先開始優先學習的母音', async ({ page }) => {
+  await mockSpeech(page);
+  await openWithProgress(page, 'assessment', { assessment: { status: 'in-progress', answers: assessedVowels(20) } });
+  await button(page, '不確定').click();
+  await button(page, '回到首頁').click();
+
+  const menu = await openNodeMenu(page, '21 個母音');
+  await expect(menu).toContainText('優先學習：ㅢ');
+  await menu.getByRole('button', { name: '課程', exact: true }).click();
+  await expect(page.getByText('優先學習的母音', { exact: true })).toBeVisible();
+  await expect(page.getByText('第 1 / 1 題')).toBeVisible();
+  await button(page, '開始作答').click();
+  await button(page, 'ui').click();
+  await button(page, '完成課程').click();
+  await button(page, '回到首頁').click();
+  await expect(pathNode(page, '21 個母音')).toHaveAttribute('aria-current', 'step');
+});
+
+test('母音測驗全對時，母音節點維持目前節點並開始完整課程', async ({ page }) => {
+  await mockSpeech(page);
+  await openWithProgress(page, 'assessment', { assessment: { status: 'in-progress', answers: assessedVowels(20) } });
+  await button(page, 'ui').click();
+  await button(page, '回到首頁').click();
+  await expect(pathNode(page, '21 個母音')).toHaveAttribute('aria-current', 'step');
+  await startPathLesson(page, '21 個母音', '課程');
+  await expect(page.getByText('第 1 / 21 題')).toBeVisible();
+});
+
+test('已開始完整母音課程時，跳過測驗後母音節點繼續該課程', async ({ page }) => {
+  await mockSpeech(page);
+  await page.goto('./');
+  await startPathLesson(page, '21 個母音', '課程');
+  await goHome(page);
+  await button(page, '跳過測驗').click();
+  await button(page, '回到首頁').click();
+  await startPathLesson(page, '21 個母音', '課程 · 繼續');
+  await expect(page.getByText('第 1 / 21 題')).toBeVisible();
+});
+
+test('已完成完整母音課程時，跳過測驗後母音節點重練該課程', async ({ page }) => {
+  await mockSpeech(page);
+  await openWithProgress(page, '', {
+    assessment: { status: 'skipped', completedAt: '2026-12-27T01:00:00.000Z' },
+    hangul: { items: {}, sessions: {}, completedLessonIds: ['vowels'], attempts: [] },
+  });
+  await startPathLesson(page, '21 個母音', '課程 · 再練一次');
+  await expect(page.getByText('第 1 / 21 題')).toBeVisible();
 });

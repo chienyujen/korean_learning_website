@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 - 旅遊課程套用新的練習畫面
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] 韓文課程、韓文複習、母音測驗和對話模擬套用共用練習版面。
 - [x] 每日練習中的韓文題和對話模擬回合也套用相同版面。
@@ -24,3 +24,5 @@
 - 對話模擬播放對方的話之後，以該句目前的語速按鈕作為主要播放按鈕，另一種語速排在下方。顯示答案後，主要播放按鈕改為學習者句子的「重播」。
 - 每日練習中的對話模擬在類別標籤下方保留對話名稱（`PracticeLayout` 的 `subtitle`），`tests/practice-helper.ts` 改從這裡讀取。
 - 新增 `tests/hangul-simulation-layout.spec.ts`。既有的 21 個母音課程測試較長，逾時時間放寬為 60 秒。
+- 審查修正：`src/Hangul.tsx` 匯出 `assessmentUsesPracticeLayout` 和 `hangulUsesPracticeLayout` 供 `App.tsx` 判斷版面；`subtitle` 改名為 `categoryDetail`；兩個練習版面測試檔共用 `tests/layout-helper.ts`。
+- 修正後建置成功。181 項 Playwright 測試中 180 項通過，1 項在完整執行時逾時，重跑後通過。

@@ -9,7 +9,9 @@ import {
   hangulTitle,
   isActive,
   nextHangul,
+  pendingVowelIntro,
   priorityVowelIds,
+  type HangulSession,
   recordHangulAnswer,
   rolloverHangul,
   skipAssessment,
@@ -56,6 +58,11 @@ export function AssessmentInvitation({ progress, update }: { progress: Progress;
 
 function letters(ids: string[]): string {
   return ids.map((id) => getHangulItem(id).korean).join('、');
+}
+
+/** Whether AssessmentView renders inside PracticeLayout. */
+export function assessmentUsesPracticeLayout(progress: Progress): boolean {
+  return progress.assessment?.status === 'in-progress';
 }
 
 export function AssessmentView({
@@ -195,24 +202,14 @@ export function HangulHome(props: HangulProps) {
   const { progress, update } = props;
   const begin = useBeginHangul(props);
   const hangul = getHangul(progress);
-  const priority = priorityVowelIds(progress);
   const due = dueHangulIds(progress);
   const assessment = progress.assessment;
   const pending = !assessment || assessment.status === 'in-progress';
 
   let recommended: { id: string; label: string; description: string } | null = null;
-  if (assessment?.status === 'skipped' && !hangul.completedLessonIds.includes('quick-vowels')) {
-    recommended = {
-      id: 'quick-vowels',
-      label: '開始簡短母音複習',
-      description: '先用 4 個母音做簡短複習，再學習其他韓文內容。',
-    };
-  } else if (priority.length > 0 && !hangul.completedLessonIds.includes('priority')) {
-    recommended = {
-      id: 'priority',
-      label: '開始優先學習的母音',
-      description: `優先學習：${letters(priority)}`,
-    };
+  const intro = pendingVowelIntro(progress);
+  if (intro) {
+    recommended = { ...intro, label: `開始${hangulTitle(intro.id)}` };
   } else {
     const next = hangulLessons.find((lesson) => {
       if (hangul.completedLessonIds.includes(lesson.id)) return false;
@@ -292,6 +289,11 @@ export function HangulHome(props: HangulProps) {
       </div>
     </main>
   );
+}
+
+/** Whether HangulPractice renders this session inside PracticeLayout. */
+export function hangulUsesPracticeLayout(session: HangulSession | undefined): boolean {
+  return isActive(session);
 }
 
 export function HangulPractice({

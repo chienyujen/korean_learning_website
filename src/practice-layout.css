@@ -52,11 +52,11 @@
   min-width: 0;
 }
 
-.practice-layout .progress-row:has(.practice-subtitle) {
+.practice-layout .progress-row:has(.practice-category-detail) {
   align-items: flex-start;
 }
 
-.practice-subtitle {
+.practice-category-detail {
   display: block;
   margin-top: 4px;
 }

@@ -18,7 +18,7 @@ export function PracticeShellProvider({ value, children }: { value: PracticeShel
 
 export function PracticeLayout({
   title,
-  subtitle,
+  categoryDetail,
   completed,
   total,
   progressLabel = '課程進度',
@@ -28,7 +28,7 @@ export function PracticeLayout({
 }: {
   title: ReactNode;
   /** Shown under the daily category when that category replaces the title. */
-  subtitle?: string;
+  categoryDetail?: string;
   completed: number;
   total: number;
   progressLabel?: string;
@@ -55,7 +55,7 @@ export function PracticeLayout({
         <div className="progress-row">
           <span className="practice-title">
             {shell.category ?? title}
-            {shell.category && subtitle && <span className="practice-subtitle">{subtitle}</span>}
+            {shell.category && categoryDetail && <span className="practice-category-detail">{categoryDetail}</span>}
           </span>
           <span className="practice-count">{progressText}</span>
         </div>

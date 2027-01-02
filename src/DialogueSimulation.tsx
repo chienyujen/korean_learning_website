@@ -243,7 +243,7 @@ function SimulationTurnView({
   return (
     <PracticeLayout
       title={`對話模擬 · ${dialogue?.title}`}
-      subtitle={dialogue?.title}
+      categoryDetail={dialogue?.title}
       completed={session.position}
       total={session.queue.length}
       progressLabel="對話模擬進度"

@@ -2,8 +2,8 @@ import { useRef, type ReactNode } from 'react';
 import { course, getSentence, type Lesson } from './content';
 import { DialogueSimulation, playTurn as playSimulationTurn, SimulationSummary, simulationUsesPracticeLayout } from './DialogueSimulation';
 import { SpeechProvider, useSpeechController } from './speech';
-import { AssessmentView, HangulHome, HangulPractice } from './Hangul';
-import { getHangul, isActive, leaveHangul } from './hangul-progress';
+import { AssessmentView, assessmentUsesPracticeLayout, HangulHome, HangulPractice, hangulUsesPracticeLayout } from './Hangul';
+import { getHangul, leaveHangul } from './hangul-progress';
 import { getHangulItem } from './hangul-content';
 import { FavoritesView } from './Favorites';
 import { HangulReviewQuestion, hangulReviewId } from './ReviewPanel';
@@ -168,11 +168,11 @@ export default function App() {
           onStart={() => begin(getLesson(FAVORITES_LESSON_ID)!)}
         />
       </ReviewTab>
-    ) : hangulRoute === 'assessment' ? screen(progress.assessment?.status === 'in-progress' ? 'layout' : 'practice', 
+    ) : hangulRoute === 'assessment' ? screen(assessmentUsesPracticeLayout(progress) ? 'layout' : 'practice', 
       <AssessmentView progress={progress} update={update} onTravel={() => begin(course.lessons[0])} />
     ) : hangulRoute === 'hangul' ? screen('tabs', 
       <HangulHome progress={progress} update={update} />
-    ) : hangulRoute?.startsWith('hangul/') ? screen(!hangulSession ? 'tabs' : isActive(hangulSession) ? 'layout' : 'practice', 
+    ) : hangulRoute?.startsWith('hangul/') ? screen(!hangulSession ? 'tabs' : hangulUsesPracticeLayout(hangulSession) ? 'layout' : 'practice', 
       <HangulPractice
         key={hangulRoute}
         progress={progress}

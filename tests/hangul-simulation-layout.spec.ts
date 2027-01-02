@@ -4,6 +4,7 @@ import type { HangulSession } from '../src/hangul-progress';
 import type { Progress, Session } from '../src/progress';
 import { simulationScripts } from '../src/simulation-content';
 import { button, expectNoHorizontalOverflow, mockSpeech, openWithProgress } from './helpers';
+import { box, expectPinned, expectTopBar, fontSize, openSession as openSharedSession } from './layout-helper';
 
 const a = 'hangul-vowel-a';
 const eo = 'hangul-vowel-eo';
@@ -11,36 +12,6 @@ const learned = {
   attempts: 1, needsPractice: false, introduced: true, lastPracticedAt: '2026-12-26T01:00:00.000Z',
   reviewDate: '2026-12-27', successes: 1,
 };
-
-async function box(locator: Locator) {
-  const result = await locator.boundingBox();
-  expect(result).not.toBeNull();
-  return result!;
-}
-
-async function expectTopBar(page: Page, label: string) {
-  const exit = button(page, '返回首頁');
-  const bar = page.getByRole('progressbar', { name: label, exact: true });
-  const silent = button(page, '靜音模式');
-  await expect(bar).toBeVisible();
-  await expect(exit).toHaveCount(1);
-  await expect(silent).toHaveCount(1);
-  const [left, middle, right] = [await box(exit), await box(bar), await box(silent)];
-  const center = middle.y + middle.height / 2;
-  expect(left.x + left.width).toBeLessThanOrEqual(middle.x);
-  expect(middle.x + middle.width).toBeLessThanOrEqual(right.x);
-  expect(center).toBeGreaterThan(left.y);
-  expect(center).toBeLessThan(left.y + left.height);
-  expect(center).toBeGreaterThan(right.y);
-  expect(center).toBeLessThan(right.y + right.height);
-  return { left, middle, right };
-}
-
-async function expectPinned(page: Page, locator: Locator) {
-  await expect(locator).toBeInViewport({ ratio: 1 });
-  const { y, height } = await box(locator);
-  expect(page.viewportSize()!.height - (y + height)).toBeLessThan(48);
-}
 
 async function expectHome(page: Page) {
   await expect(page).toHaveURL(/#\/$/);
@@ -118,14 +89,8 @@ const vowel = `review-hangul:${a}`;
 const hello = 'first-greetings-hello-choice';
 const again = 'first-greetings-say-again-choice';
 
-async function openSession(page: Page, lessonId: string, queue: string[], extra: Partial<Session> = {}, saved: Partial<Progress> = {}) {
-  await mockSpeech(page);
-  const session: Session = {
-    id: `session-${lessonId}`, lessonId, date: '2026-12-27', queue, position: 0, stage: 'question',
-    usedHint: false, retry: false, lastAttemptId: null, carriedOver: false, includesSpeaking: true, ...extra,
-  };
-  await openWithProgress(page, `lesson/${lessonId}`, {
-    activeSessions: { [lessonId]: session },
+function openSession(page: Page, lessonId: string, queue: string[], extra: Partial<Session> = {}, saved: Partial<Progress> = {}) {
+  return openSharedSession(page, lessonId, queue, extra, {
     hangul: { items: { [a]: learned }, sessions: {}, completedLessonIds: [], attempts: [] },
     ...saved,
   });
@@ -220,8 +185,6 @@ test('每日練習中的對話模擬回合使用共用練習版面，並保留�
   await expectProminentReplay(page);
   await expectPinned(page, button(page, '顯示答案'));
 });
-
-const fontSize = (locator: Locator) => locator.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
 
 test('韓文字母在示範和題目中都以大字呈現', async ({ page }) => {
   await openHangul(page, 'vowels', [a], { stage: 'demo' });
