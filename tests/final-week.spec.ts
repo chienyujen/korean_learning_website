@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { answerVisibleQuestion, type StepOptions } from './practice-helper';
 import { savedProgress, openTab, goHome } from './helpers';
 import { expectNoHorizontalOverflow } from './helpers';
@@ -226,7 +227,7 @@ test('只學過韓文或一個句子時，只複習已學內容', async ({ page 
   expect(steps.map((item) => [item.category, item.label])).toEqual([['複習 · 韓文拼讀', 'ㅏ']]);
 
   await goHome(page);
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await step(page);
   await goHome(page);
   await setTime(page, '2027-03-29');
@@ -314,7 +315,9 @@ test('3 月 25 日未完成的練習保留答案，隔天改為總複習', async
 
   await goHome(page);
   await expect(page.getByText('連續學習 2 天')).toBeVisible();
-  await expect(page.getByRole('region', { name: '旅遊情境掌握程度' })).toContainText('已學習 1 句');
+  await openTab(page, '複習');
+  await expect(page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
+    .filter({ has: page.getByText('您好', { exact: true }) })).toBeVisible();
   const progress = await saved(page);
   expect(progress.attempts.filter((item) => item.date === '2027-03-25').map((item) => item.itemId))
     .toEqual(['hello']);

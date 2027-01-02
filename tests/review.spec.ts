@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { expectNoHorizontalOverflow, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
 import { openBasicScenario } from './helpers';
@@ -66,7 +67,7 @@ const sentenceCard = (page: Page, chinese = '您好') =>
 
 test('同一句完成兩次回想後開始計時，超時仍可完成並暫停於隱藏頁面', async ({ page }) => {
   await setup(page);
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   await expect(page.getByRole('timer')).toHaveCount(0);
   await speak(page);
   await page.getByRole('button', { name: '完成課程' }).click();
@@ -141,7 +142,7 @@ async function listenHello(page: Page, answer = '您好。很高興見到您。'
 test('不同日期成功口說並通過對應聽力後掌握句子，失敗會取消掌握', async ({ page }) => {
   test.setTimeout(60000);
   await setup(page);
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   await speak(page);
   await expect(feedback(page)).toContainText('下一次複習：2026-12-28');
   await page.getByRole('button', { name: '再練一次', exact: true }).click();
@@ -152,7 +153,7 @@ test('不同日期成功口說並通過對應聽力後掌握句子，失敗會�
 
   // Repeating the whole lesson on the same day still counts as one successful day.
   await openTab(page, '學習');
-  await page.getByRole('button', { name: '再練一次整堂課' }).click();
+  await startPathLesson(page, undefined, '課程 · 再練一次');
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
   await openReview(page);
 
@@ -267,7 +268,7 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   await setup(page, ['hello', 'say-again', 'say-slowly']);
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   for (let i = 0; i < 3; i++) {
     await speak(page);
     await next(page);
@@ -375,7 +376,7 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
 
 test('語音提示播放結束後才開始計時，提交答案時停止', async ({ page }) => {
   await setup(page);
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   await speak(page);
   await next(page);
   await openReview(page);

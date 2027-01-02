@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { withoutClips } from './audio-helper';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -68,7 +69,7 @@ test('學習者可以慢速、正常速度朗讀及重播韓語', async ({ page 
   await mockSpeech(page, 'korean');
   await page.goto('./');
   expect(await spoken(page)).toEqual([]);
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
 
   await expect.poll(() => spoken(page)).toEqual([
     { text: '안녕하세요.', lang: 'ko-KR', rate: 1, voice: 'ko-KR' },
@@ -93,7 +94,7 @@ for (const mode of ['none', 'unsupported'] as const) {
   test(`沒有韓語語音時仍可繼續練習（${mode}）`, async ({ page }) => {
     await mockSpeech(page, mode);
     await page.goto('./');
-    await page.getByRole('button', { name: '開始第一堂課' }).click();
+    await startPathLesson(page);
     await expect(page.getByText(/目前無法使用韓語語音/)).toBeVisible();
     await expect(page.getByRole('button', { name: '慢速朗讀' })).toBeDisabled();
     await page.getByRole('button', { name: '開始作答' }).click();
@@ -108,7 +109,7 @@ for (const mode of ['none', 'unsupported'] as const) {
 test('韓語語音稍後載入時可以開始朗讀', async ({ page }) => {
   await mockSpeech(page, 'delayed');
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await expect(page.getByText(/目前無法使用韓語語音/)).toBeVisible();
   await page.evaluate(() => (window as unknown as { __loadKoreanVoice: () => void }).__loadKoreanVoice());
   await expect(page.getByText(/目前無法使用韓語語音/)).toHaveCount(0);

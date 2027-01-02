@@ -1,4 +1,4 @@
-import { expectNoHorizontalOverflow } from './helpers';
+import { startPathLesson, openNodeMenu, pathNode, expectNoHorizontalOverflow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { answerChoices } from './helpers';
 
@@ -28,7 +28,7 @@ for (const [answer, heading, color] of [
 ]) {
   test(`回饋「${heading}」同時用文字和顏色呈現`, async ({ page }) => {
     await page.goto('./');
-    await page.getByRole('button', { name: '開始第一堂課' }).click();
+    await startPathLesson(page);
     await page.getByRole('button', { name: '開始作答' }).click();
     await page.getByRole('button', { name: answer, exact: true }).click();
     const feedback = page.getByRole('region', { name: '作答回饋' });
@@ -42,14 +42,15 @@ test('手機畫面沒有水平捲動', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hant-TW');
   await checkLayout(page);
 
-  const start = page.getByRole('button', { name: '開始第一堂課' });
-  const startBox = await start.boundingBox();
-  expect(startBox!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
-
   await page.setViewportSize({ width: 320, height: 568 });
   await checkLayout(page);
-  await start.click();
+  const menu = await openNodeMenu(page, '基本問候與溝通求助');
   await checkLayout(page);
+  await menu.getByRole('button', { name: '課程', exact: true }).click();
+  await expect(pathNode(page, '基本問候與溝通求助')).toHaveCount(0);
+  await checkLayout(page);
+  const startBox = await page.getByRole('button', { name: '開始作答' }).boundingBox();
+  expect(startBox!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
   const fontSize = await page.getByText('안녕하세요.', { exact: true }).evaluate((element) =>
     parseFloat(getComputedStyle(element).fontSize),
   );

@@ -1,4 +1,4 @@
-import { savedProgress, openTab, goHome } from './helpers';
+import { pathSection, savedProgress, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { course, getSentence, listeningLessons, type Exercise } from '../src/content';
@@ -660,6 +660,7 @@ for (const kind of ['speaking', 'listening'] as const) {
       : 'first-greetings-partner-nice-to-meet-you-listening';
     progress.activeSessions['due-review'] = session('due-review', [id]);
     await setup(page, progress);
+    await expect(pathSection(page, '基本問候與求助')).toContainText('已掌握 1 / 9 句');
     const row = () => page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
       .filter({ has: page.getByText('請再說一次', { exact: true }) });
     await openTab(page, '複習');

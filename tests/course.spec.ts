@@ -1,3 +1,4 @@
+import { coursePath, openScenarioPage, startPathLesson } from './helpers';
 import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
@@ -15,10 +16,10 @@ const scenarios = [
 test('新學習者可以自由選擇七種旅遊情境，情境依常用程度排列', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('./');
-  const list = page.getByRole('region', { name: '旅遊情境', exact: true });
+  const list = coursePath(page);
   await expect(list.getByRole('link')).toHaveCount(7);
   for (let index = 0; index < scenarios.length; index++) {
-    await expect(list.getByRole('link').nth(index)).toContainText(scenarios[index]);
+    await expect(list.getByRole('heading', { level: 3 }).nth(index)).toHaveText(scenarios[index]);
   }
   for (const scenario of [...scenarios].reverse()) {
     await list.getByRole('link', { name: new RegExp(scenario) }).click();
@@ -520,9 +521,7 @@ const lastAudio = (page: Page) => page.evaluate(() =>
 
 async function openScenario(page: Page, scenario: string) {
   await page.goto('./#/');
-  await page.getByRole('region', { name: '旅遊情境', exact: true })
-    .getByRole('link', { name: new RegExp(scenario) }).click();
-  await expect(page.getByRole('heading', { level: 1, name: scenario })).toBeVisible();
+  await openScenarioPage(page, scenario);
 }
 
 async function completeLesson(page: Page, fixture: Fixture) {
@@ -720,7 +719,7 @@ test('新增課程後保留先前的學習進度、收藏句與未完成課程',
   await openTab(page, '複習');
   await expect(page.getByRole('list', { name: '收藏句列表' })).toContainText('안녕하세요.');
   await page.goto('./#/');
-  await page.getByRole('button', { name: '繼續練習', exact: true }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   await expect(page.getByRole('heading', { name: '說出「請說慢一點」' })).toBeVisible();
   await page.getByRole('button', { name: '顯示答案' }).click();
   await page.getByRole('button', { name: '順利說出', exact: true }).click();

@@ -1,10 +1,11 @@
+import { startPathLesson } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('中斷後從下一題繼續，並保留已使用的提示', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-27T10:00:00+08:00') });
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
 
@@ -31,7 +32,7 @@ test('中斷後從下一題繼續，並保留已使用的提示', async ({ page 
 test('隔天保留前一天的作答，繼續剩餘練習', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-27T23:50:00+08:00') });
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
   await page.getByRole('button', { name: '下一題' }).click();

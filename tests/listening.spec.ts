@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { observeClipsThroughSpeech } from './audio-helper';
 import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { openBasicScenario } from './helpers';
@@ -77,7 +78,7 @@ async function seedSpeaking(page: Page) {
     }));
   });
   await page.reload();
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
 }
 
 test('靜音模式停止聲音，保存延後的口說與聽力，恢復聲音後可補做', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { observeClipsThroughSpeech } from './audio-helper';
 import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { openBasicScenario } from './helpers';
@@ -92,7 +93,7 @@ test('完成初次學習後才解鎖該段對話模擬', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '輪到您回應' })).toHaveCount(0);
   await page.goto('./#/');
 
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   await rate(page, '천천히 말해 주세요.');
   await page.getByRole('button', { name: '完成課程' }).click();
   await expect(page.getByRole('heading', { name: '課程完成' })).toBeVisible();

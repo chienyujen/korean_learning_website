@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalOverflow, mockSpeech } from './helpers';
 import { vowelItems } from '../src/hangul-content';
@@ -36,7 +37,7 @@ const region = (page: Page, name: string) => page.getByRole('region', { name, ex
 test('首頁只留下每日練習和課程，尚無內容的複習分頁顯示說明', async ({ page }) => {
   await page.goto('./');
   await expect(region(page, '今日任務')).toBeVisible();
-  await expect(region(page, '旅遊情境')).toBeVisible();
+  await expect(region(page, '課程路徑')).toBeVisible();
   for (const name of ['待加強句子', '收藏句', '學習進度備份', '韓文課程']) {
     await expect(region(page, name)).toHaveCount(0);
   }
@@ -51,7 +52,7 @@ test('複習分頁集中到期複習、句子進度、待加強句子、收藏�
   await page.clock.install({ time: new Date('2026-12-27T10:00:00+08:00') });
   await mockSpeech(page);
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '加入收藏：您好', exact: true }).click();
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('button', { name: '다시 한번 말해 주세요.', exact: true }).click();
@@ -110,7 +111,7 @@ test('我的分頁包含備份與設定，靜音模式和預設語速在各畫�
     await expectActive(page, name);
     await expect(top).toHaveAttribute('aria-pressed', 'true');
   }
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await expect(top).toHaveAttribute('aria-pressed', 'true');
   await top.click();
   await expect(page.getByRole('button', { name: '慢速朗讀' })).toHaveAttribute('aria-pressed', 'true');
@@ -149,7 +150,7 @@ test('舊的收藏句與備份網址開啟對應分頁', async ({ page }) => {
 test('練習進行中隱藏底部分頁', async ({ page }) => {
   await mockSpeech(page);
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await expect(page.getByRole('button', { name: '開始作答' })).toBeVisible();
   await expect(tabs(page)).toHaveCount(0);
   await page.goBack();

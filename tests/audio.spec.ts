@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { clips, finishClip, mockClips, withoutClips } from './audio-helper';
 import { mockSpeech, openBasicScenario, savedProgress, button } from './helpers';
@@ -31,7 +32,7 @@ test('示範句播放對應語速的朗讀音檔', async ({ page }) => {
   await mockSpeech(page, { separateClips: true, recordAs: '__spoken' });
   await mockClips(page);
   await page.goto('./');
-  await button(page, '開始第一堂課').click();
+  await startPathLesson(page);
   await button(page, '慢速朗讀').click();
   await button(page, '重播').click();
   await button(page, '正常朗讀').click();
@@ -42,7 +43,7 @@ test('示範句播放對應語速的朗讀音檔', async ({ page }) => {
 test('朗讀音檔可以從網站載入', async ({ page }) => {
   await mockClips(page);
   await page.goto('./');
-  await button(page, '開始第一堂課').click();
+  await startPathLesson(page);
   const path = await page.evaluate(() => (window as unknown as { __clips: { played: string[] } }).__clips.played[0]);
   const loaded = await page.request.get(path);
   expect(loaded.ok()).toBe(true);
@@ -78,7 +79,7 @@ test('整段旅遊對話依序播放，離開時停止', async ({ page }) => {
 test('靜音模式會停止朗讀音檔', async ({ page }) => {
   await mockClips(page, { autoEnd: false });
   await page.goto('./');
-  await button(page, '開始第一堂課').click();
+  await startPathLesson(page);
   expect((await clips(page)).playing).toBe('hello-normal');
   await button(page, '靜音模式').click();
   expect((await clips(page)).playing).toBeNull();
@@ -88,7 +89,7 @@ test('沒有內建語音時仍可播放朗讀音檔', async ({ page }) => {
   await mockSpeech(page, { separateClips: true, available: false });
   await mockClips(page);
   await page.goto('./');
-  await button(page, '開始第一堂課').click();
+  await startPathLesson(page);
   await expect(button(page, '慢速朗讀')).toBeEnabled();
   await expect(page.getByText(/目前無法使用韓語語音/)).toHaveCount(0);
   expect((await clips(page)).played).toEqual(['hello-normal']);
@@ -109,7 +110,7 @@ test('無法使用朗讀音檔時改用內建語音', async ({ page }) => {
   await mockSpeech(page, { separateClips: true, recordAs: '__spoken' });
   await withoutClips(page);
   await page.goto('./');
-  await button(page, '開始第一堂課').click();
+  await startPathLesson(page);
   await expect.poll(() => builtIn(page)).toEqual(['안녕하세요.']);
 });
 

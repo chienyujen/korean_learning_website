@@ -1,0 +1,264 @@
+.home-main {
+  padding-top: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.home-main .daily-stats {
+  margin-bottom: 14px;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.home-main .daily-stats p {
+  padding: 3px 10px;
+  border: var(--outline-thin);
+  border-radius: 99px;
+  background: var(--surface);
+}
+
+.home-main .assessment-invitation,
+.home-main .daily-home {
+  padding: 14px 16px 16px;
+  margin-bottom: 18px;
+}
+
+.home-main .assessment-invitation .eyebrow {
+  display: none;
+}
+
+.home-main .assessment-invitation h2,
+.home-main .daily-home h2 {
+  font-size: 1.1rem;
+  margin-bottom: 4px;
+}
+
+.home-main .assessment-invitation p {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.home-main .assessment-invitation button {
+  min-height: 44px;
+  padding: 6px 8px;
+  background: var(--surface);
+  font-size: 0.92rem;
+}
+
+.home-main .daily-home h3 {
+  margin: 8px 0 4px;
+  font-size: 1rem;
+}
+
+.home-main .daily-home > p {
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.home-main .daily-home > .daily-total {
+  margin-bottom: 6px;
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.home-main .daily-tasks {
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.home-main .daily-tasks li {
+  padding: 4px 0;
+}
+
+.home-main .daily-home progress {
+  margin-bottom: 4px;
+}
+
+.home-main .daily-start {
+  min-height: 54px;
+  margin-top: 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.home-main .daily-extra {
+  margin-top: 6px;
+}
+
+.app-with-tabs .home-main :is(a, button) {
+  scroll-margin-bottom: calc(var(--tabs-height) + 16px);
+}
+
+.course-path > h2 {
+  margin: 26px 0 2px;
+}
+
+.path-section {
+  margin-top: 22px;
+}
+
+.path-header {
+  padding: 12px 16px 2px;
+  border: var(--outline);
+  border-radius: 20px;
+  background: var(--accent-soft);
+  box-shadow: var(--shadow);
+}
+
+.path-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+}
+
+.path-header h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.path-mastery {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.path-nodes {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 24px 0 8px;
+  list-style: none;
+}
+
+.path-nodes li {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.path-nodes li:nth-child(4n + 2) { padding-left: 72px; }
+.path-nodes li:nth-child(4n + 4) { padding-right: 72px; }
+
+.path-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.path-dot {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 64px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 6px 0 var(--border);
+  font-family: var(--korean-font);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.path-node:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.path-label {
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--background);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.path-completed .path-dot {
+  background: var(--success);
+}
+
+.path-current .path-dot {
+  width: 80px;
+  height: 76px;
+  background: var(--accent);
+  outline: 4px solid var(--accent-soft);
+  outline-offset: 4px;
+}
+
+.path-current-tag {
+  margin-bottom: 4px;
+  padding: 1px 12px;
+  border: var(--outline-thin);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--accent-strong);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.node-menu {
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: var(--outline);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.node-menu::backdrop {
+  background: rgb(51 59 59 / 0.45);
+}
+
+.node-menu-body {
+  padding: 16px 18px 22px;
+}
+
+.node-menu-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.node-menu-top .eyebrow {
+  margin-bottom: 0;
+}
+
+.node-menu h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+.node-menu-close {
+  flex: none;
+  padding: 0;
+  font-weight: 800;
+}
+
+.node-menu .full-width {
+  min-height: 52px;
+  font-weight: 800;
+}

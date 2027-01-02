@@ -1,10 +1,11 @@
 import { course, listeningLessons, type Lesson, type Scenario } from './content';
 import { SimulationEntry } from './DialogueSimulation';
 import { AssessmentInvitation } from './Hangul';
-import { DEFERRED_LESSON_ID, EXTRA_LESSON_ID, isDailyLesson, getLesson, isAnswered, type Progress } from './progress';
-import { DailyHome } from './DailyPanel';
-import { isFinalWeek, isFinished, planDaily, todaySession, type ExtraMode } from './daily';
+import { DEFERRED_LESSON_ID, isDailyLesson, getLesson, isAnswered, type Progress } from './progress';
+import { DailyHome, DailyStats } from './DailyPanel';
+import { type ExtraMode } from './daily';
 import { type UpdateProgress } from './practice-ui';
+import { CoursePath } from './CoursePath';
 
 export function Home({ progress, update, onBegin, onDaily }: {
   progress: Progress;
@@ -12,62 +13,16 @@ export function Home({ progress, update, onBegin, onDaily }: {
   onBegin: (lesson: Lesson) => void;
   onDaily: (extra?: ExtraMode) => void;
 }) {
-  const daily = todaySession(progress);
-  const extra = todaySession(progress, EXTRA_LESSON_ID);
   return (
-    <>
-      <main>
-        <section className="hero">
-          <p className="eyebrow">為韓國旅程做準備</p>
-          <h1>旅遊韓語練習</h1>
-          <p className="lead">一次練習一個小目標，慢慢把常用句子記起來。</p>
-          <div className="hero-art" aria-hidden="true">
-            <span lang="ko">안녕하세요</span>
-          </div>
-        </section>
-        {(!progress.assessment || progress.assessment.status === 'in-progress') && (
-          <AssessmentInvitation progress={progress} update={update} />
-        )}
-        <DailyHome progress={progress} onStart={onDaily} />
-        <section aria-label="旅遊情境" className="scenario-section">
-          <h2>旅遊情境</h2>
-          <p className="muted">依常用程度排列，您可以從任何一個情境開始學習。</p>
-          <div className="scenario-list">
-            {course.scenarios.map((item) => {
-              const lessons = course.lessons.filter((lesson) => lesson.scenarioId === item.id);
-              const completed = lessons.filter((lesson) => progress.completedLessonIds.includes(lesson.id)).length;
-              return (
-                <a className="card scenario-link" key={item.id} href={`#/scenario/${item.id}`}>
-                  <span className="scenario-title">{item.title}</span>
-                  <span>{item.description}</span>
-                  <span className="muted small">已完成 {completed} / {lessons.length} 堂課</span>
-                </a>
-              );
-            })}
-          </div>
-        </section>
-      </main>
-      <footer className="actions home-actions">
-        {!isFinished(daily) ? (
-          <button className="primary" onClick={() => onDaily()}
-            disabled={!daily && isFinalWeek() && planDaily(progress).length === 0}>
-            {daily ? '繼續今日練習' : '開始今日練習'}
-          </button>
-        ) : extra && !isFinished(extra) ? (
-          <button className="primary" onClick={() => onDaily('review')}>繼續加練</button>
-        ) : null}
-        {course.lessons.slice(0, 1).map((lesson) => {
-          const session = progress.activeSessions[lesson.id];
-          const active = session && session.position < session.queue.length;
-          const completed = progress.completedLessonIds.includes(lesson.id);
-          return (
-            <button className="secondary" key={lesson.id} onClick={() => onBegin(lesson)}>
-              {active ? '繼續練習' : completed ? '再練一次整堂課' : '開始第一堂課'}
-            </button>
-          );
-        })}
-      </footer>
-    </>
+    <main className="home-main">
+      <h1 className="visually-hidden">旅遊韓語練習</h1>
+      <DailyStats progress={progress} />
+      {(!progress.assessment || progress.assessment.status === 'in-progress') && (
+        <AssessmentInvitation progress={progress} update={update} />
+      )}
+      <DailyHome progress={progress} onStart={onDaily} />
+      <CoursePath progress={progress} update={update} onBegin={onBegin} />
+    </main>
   );
 }
 

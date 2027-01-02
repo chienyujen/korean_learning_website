@@ -160,7 +160,7 @@ export function AssessmentView({
 
 type HangulProps = ProgressProps;
 
-function useBeginHangul({ progress, update }: HangulProps) {
+export function useBeginHangul({ progress, update }: HangulProps) {
   const speech = useSpeech();
   return (lessonId: string) => {
     let queue: string[];

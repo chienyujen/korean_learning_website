@@ -1,3 +1,4 @@
+import { pathSection, startPathLesson } from './helpers';
 import { answerVisibleQuestion, type StepOptions } from './practice-helper';
 import { expectNoHorizontalOverflow, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
@@ -81,7 +82,7 @@ test('自由選課後跳過已學內容，隔天依優先順序安排複習', as
   await goHome(page);
 
   // Learn one sentence through a freely selected lesson, answering incorrectly.
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await answer(page, { wrong: true });
   await goHome(page);
 
@@ -126,7 +127,7 @@ test('少量複習由新內容補足，完成後可加練且每天只加練一�
   test.setTimeout(120000);
   await setup(page);
   await expect(today(page).getByRole('button', { name: /加練/ })).toHaveCount(0);
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await answer(page);
   await goHome(page);
 
@@ -211,7 +212,7 @@ test('當天中斷可繼續，缺席數天後保留答案並產生正常練習',
   await checkLayout();
   await expect(today(page)).toContainText('預計 15 分鐘');
   await expect(page.getByText('連續學習 1 天')).toBeVisible();
-  await expect(page.getByRole('region', { name: '旅遊情境掌握程度' })).toContainText('基本問候與求助');
+  await expect(pathSection(page, '基本問候與求助')).toContainText('已掌握 0 / 9 句');
 });
 
 test.describe('裝置本地日期', () => {
@@ -219,7 +220,7 @@ test.describe('裝置本地日期', () => {
 
   test('連續學習天數與每日安排依本地午夜計算', async ({ page }) => {
     await setup(page);
-    await page.getByRole('button', { name: '開始第一堂課' }).click();
+    await startPathLesson(page);
     await answer(page);
     await answer(page);
     await goHome(page);

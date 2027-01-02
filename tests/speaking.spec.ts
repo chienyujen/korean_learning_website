@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { bridgeClipsToSpeech } from './audio-helper';
 import { expectNoHorizontalOverflow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
@@ -5,7 +6,7 @@ import { answerChoices, openBasicScenario } from './helpers';
 
 async function reachSpeaking(page: Page) {
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await answerChoices(page);
   for (const words of [['다시', '한번', '말해', '주세요'], ['천천히', '말해', '주세요']]) {
     const bank = page.getByRole('group', { name: '可選詞語' });
@@ -136,7 +137,7 @@ test('說不出來的句子稍後重練，重練成功不計入獨立成功', as
   await expect(page.getByRole('main')).not.toContainText('안녕하세요');
 
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   await expect(page.getByRole('heading', { name: '說出「您好」' })).toBeVisible();
   await page.reload();
   await expect(page.getByText('口說回想 · 再練一次', { exact: true })).toBeVisible();
@@ -317,7 +318,7 @@ test('學習者可錄音並回放，離開題目時清除錄音並釋放麥克�
   await expect(page.getByRole('button', { name: '停止錄音' })).toBeVisible();
   await page.getByRole('button', { name: '返回首頁' }).click();
   await expect.poll(async () => (await mic(page)).activeTracks).toBe(0);
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   await expect(page.getByRole('button', { name: '播放我的錄音' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '順利說出' })).toBeVisible();
 });
@@ -347,7 +348,7 @@ test('等待麥克風權限時離開題目，之後取得的麥克風會立即�
   await page.getByRole('button', { name: '返回首頁' }).click();
   await page.evaluate(() => (window as unknown as { __mic: MicState }).__mic.grant());
   await expect.poll(async () => (await mic(page)).activeTracks).toBe(0);
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   await expect(page.getByRole('button', { name: '開始錄音' })).toBeVisible();
   await expect(page.getByRole('button', { name: '播放我的錄音' })).toHaveCount(0);
 });

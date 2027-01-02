@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { mockSpeech } from './helpers';
 import { openBasicScenario } from './helpers';
@@ -253,7 +254,7 @@ test('母音課程涵蓋全部 21 個母音', async ({ page }) => {
 test('韓文練習保存提示與中斷進度，並保留既有旅遊課程進度', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-27T10:00:00+08:00') });
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
   await page.getByRole('button', { name: '下一題' }).click();

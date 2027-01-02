@@ -18,10 +18,33 @@ export async function answerChoices(page: Page) {
   }
 }
 
+export const coursePath = (page: Page) => page.getByRole('region', { name: '課程路徑', exact: true });
+export const pathSection = (page: Page, scenario: string) =>
+  coursePath(page).getByRole('region', { name: scenario, exact: true });
+export const pathNode = (page: Page, title: string) =>
+  coursePath(page).getByRole('button', { name: new RegExp(`^${title}，`) });
+
+export async function openNodeMenu(page: Page, title: string) {
+  await pathNode(page, title).click();
+  const menu = page.getByRole('dialog', { name: title, exact: true });
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+/** Opens a lesson from the course path, checking the expected menu action when given. */
+export async function startPathLesson(page: Page, title = '基本問候與溝通求助', action?: '課程' | '課程 · 繼續' | '課程 · 再練一次') {
+  const menu = await openNodeMenu(page, title);
+  await menu.getByRole('button', action ? { name: action, exact: true } : { name: /^課程/ }).click();
+  await expect(coursePath(page)).toHaveCount(0);
+}
+
+export async function openScenarioPage(page: Page, scenario: string) {
+  await pathSection(page, scenario).getByRole('link', { name: new RegExp(scenario) }).click();
+  await expect(page.getByRole('heading', { level: 1, name: scenario })).toBeVisible();
+}
+
 export async function openBasicScenario(page: Page) {
-  await page.getByRole('region', { name: '旅遊情境', exact: true })
-    .getByRole('link', { name: /基本問候與求助/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: '基本問候與求助' })).toBeVisible();
+  await openScenarioPage(page, '基本問候與求助');
 }
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });

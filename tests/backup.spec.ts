@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -46,7 +47,7 @@ test('匯出完整進度，清除資料後在另一部裝置還原並繼續練�
   await page.getByRole('button', { name: '下一題' }).click();
   await page.getByRole('button', { name: '返回首頁' }).click();
 
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '加入收藏：您好' }).click();
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
@@ -117,7 +118,7 @@ test('匯出完整進度，清除資料後在另一部裝置還原並繼續練�
     await other.getByRole('link', { name: '韓文', exact: true }).click();
     await expect(other.getByRole('button', { name: /^繼續.*母音/ }).first()).toBeVisible();
     await other.getByRole('button', { name: '返回首頁' }).click();
-    await other.getByRole('button', { name: '繼續練習' }).click();
+    await startPathLesson(other, undefined, '課程 · 繼續');
     await expect(other.getByText('第 2 / 8 題')).toBeVisible();
     await expect(other.getByText('已使用提示，這次作答會記錄為需要再練習。')).toBeVisible();
   } finally {
@@ -180,7 +181,7 @@ test('確認前及取消匯入時保留現有進度，確認後取代進度', as
 });
 test('無效檔案與不支援的版本會顯示錯誤並保留現有進度', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '加入收藏：您好' }).click();
   await page.goto('./#/backup');
   const current = await downloadBackup(page);
@@ -228,7 +229,7 @@ test('無效檔案與不支援的版本會顯示錯誤並保留現有進度', as
 });
 test('儲存空間已滿時可從練習畫面匯出目前進度', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.evaluate(() => {
     Storage.prototype.setItem = function () {
@@ -255,7 +256,7 @@ test('瀏覽器無法使用儲存空間時通知學習者並提供匯出', async
   });
   await page.goto('./');
   await expect(page.getByRole('alert')).toContainText('無法讀取瀏覽器中的學習進度');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '加入收藏：您好' }).click();
   await expect(page.getByRole('alert')).toContainText('無法儲存學習進度');
   await page.getByRole('button', { name: '返回首頁' }).click();

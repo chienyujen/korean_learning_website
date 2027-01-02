@@ -1,3 +1,4 @@
+import { startPathLesson } from './helpers';
 import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { mockSpeech } from './helpers';
 import { openBasicScenario } from './helpers';
@@ -31,7 +32,7 @@ test('展開句子清單並加入收藏句後，練習按鈕就在收藏句區�
 
 test('課程示範與收藏列表可加入及取消收藏句，重新載入後仍保留', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '加入收藏：您好', exact: true }).click();
   await expect(page.getByRole('button', { name: '取消收藏：您好', exact: true })).toBeVisible();
   await page.reload();
@@ -52,7 +53,7 @@ test('課程示範與收藏列表可加入及取消收藏句，重新載入後�
   await page.reload();
   await expect(list.getByRole('listitem')).toHaveCount(2);
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('button', { name: '繼續練習' }).click();
+  await startPathLesson(page, undefined, '課程 · 繼續');
   await page.getByRole('button', { name: '取消收藏：您好', exact: true }).click();
   await page.reload();
   await expect(page.getByRole('button', { name: '加入收藏：您好', exact: true })).toBeVisible();
@@ -60,7 +61,7 @@ test('課程示範與收藏列表可加入及取消收藏句，重新載入後�
 
 test('練習回饋可加入及取消收藏句，保留既有課程進度', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
   const feedback = page.getByRole('region', { name: '作答回饋' });
@@ -141,7 +142,7 @@ test('完整課程對話可加入及取消收藏句', async ({ page }) => {
 test('只練習收藏句，結果更新共用進度與複習安排', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-27T10:00:00+08:00') });
   await page.goto('./');
-  await page.getByRole('button', { name: '開始第一堂課' }).click();
+  await startPathLesson(page);
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
   await page.getByRole('button', { name: '返回首頁' }).click();
