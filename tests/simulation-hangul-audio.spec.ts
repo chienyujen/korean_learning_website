@@ -1,18 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { Attempt, Progress } from '../src/progress';
-import { clips, finishClip, mockClips } from './audio-helper';
-import { mockSpeech, savedProgress } from './helpers';
+import type { Attempt } from '../src/progress';
+import { clips, finishClip, mockClips, repairClips } from './audio-helper';
+import { mockSpeech, button, openWithProgress } from './helpers';
 
 const builtIn = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-
-async function open(page: Page, route: string, overrides: Partial<Progress> = {}) {
-  await page.clock.install({ time: new Date('2026-12-27T02:00:00Z') });
-  await page.goto(`./#/${route}`);
-  await page.evaluate((value) => localStorage.setItem('korean-learning-progress', JSON.stringify(value)), savedProgress(overrides));
-  await page.reload();
-}
-
 function recall(id: string): Attempt {
   return {
     id, sessionId: 'old-session', lessonId: 'airport-baggage-dialogue-lesson',
@@ -26,7 +17,7 @@ function recall(id: string): Attempt {
 function openSimulation(page: Page, attempts: Attempt[] = []) {
   const lessonId = 'simulation-airport-baggage-dialogue';
   const scriptId = `${lessonId}-variation-1`;
-  return open(page, `lesson/${lessonId}`, {
+  return openWithProgress(page, `lesson/${lessonId}`, {
     attempts,
     completedLessonIds: ['airport-baggage-dialogue-lesson'],
     completedSimulations: { 'airport-baggage-dialogue': 1 },
@@ -89,10 +80,30 @@ test('對話模擬的朗讀音檔和內建語音都無法使用時可改做替�
   await expect(page.getByRole('region', { name: '對方的回應' }).locator('.korean')).toHaveCount(2);
 });
 
+test('對話模擬播放失敗後不計時，重試成功才從頭計時', async ({ page }) => {
+  await mockSpeech(page, { separateClips: true, available: false });
+  await mockClips(page, { failing: ['airport-customs-ask'] });
+  await openSimulation(page, [recall('a'), recall('b')]);
+  const timer = page.getByRole('timer');
+
+  await button(page, '播放對方的韓語').click();
+  await expect(page.getByText(/目前無法使用韓語語音/)).toBeVisible();
+  await expect(button(page, '顯示答案')).toBeDisabled();
+  await expect(timer).toContainText('語音播放結束後開始計時');
+
+  await repairClips(page);
+  await page.clock.fastForward(61_000);
+  await expect(timer).toContainText('語音播放結束後開始計時');
+  await button(page, '播放對方的韓語').click();
+  await expect(timer).toContainText('剩餘 15 秒');
+  await button(page, '顯示答案').click();
+  await expect(timer).toContainText('回應時間：0 秒');
+});
+
 test('韓文課程播放對應項目與語速的朗讀音檔', async ({ page }) => {
   await mockSpeech(page, { separateClips: true, recordAs: '__spoken' });
   await mockClips(page);
-  await open(page, 'hangul', { assessment: { status: 'skipped', completedAt: '2026-12-27T01:00:00.000Z' } });
+  await openWithProgress(page, 'hangul', { assessment: { status: 'skipped', completedAt: '2026-12-27T01:00:00.000Z' } });
   await button(page, '開始簡短母音複習').click();
   await button(page, '慢速朗讀').click();
   await button(page, '開始作答').click();
@@ -109,7 +120,7 @@ test('韓文課程播放對應項目與語速的朗讀音檔', async ({ page }) 
 
 test('韓文複習播放朗讀音檔', async ({ page }) => {
   await mockClips(page);
-  await open(page, 'hangul', {
+  await openWithProgress(page, 'hangul', {
     hangul: {
       items: {
         'hangul-vowel-a': {
@@ -128,7 +139,7 @@ test('韓文複習播放朗讀音檔', async ({ page }) => {
 test('韓文項目的朗讀音檔載入失敗時，內建語音讀出實際讀音', async ({ page }) => {
   await mockSpeech(page, { separateClips: true, recordAs: '__spoken' });
   await mockClips(page, { failing: ['hangul-vowel-a'] });
-  await open(page, 'hangul');
+  await openWithProgress(page, 'hangul');
   await button(page, '開始 21 個母音').click();
   await expect.poll(() => builtIn(page)).toEqual(['아']);
 });

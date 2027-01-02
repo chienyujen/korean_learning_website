@@ -13,7 +13,7 @@ import {
   type Progress,
   type Session,
 } from './progress';
-import { dueReviews, sentenceReviews } from './review';
+import { dueReviews, hasReviewContent, sentenceReviews } from './review';
 import { playTurn } from './DialogueSimulation';
 import { RevealedRomanization } from './Romanization';
 import { decodeHangulItem } from './practice-ids';
@@ -35,7 +35,7 @@ export function ReviewHome({ progress, onStart }: { progress: Progress; onStart:
     ...Object.values(hangul.items).map((item) => item.reviewDate),
   ].filter((date) => date > localDate()).sort()[0];
 
-  if (Object.keys(reviews).length === 0 && hangulCount === 0 && due.length === 0) return null;
+  if (!hasReviewContent(progress)) return null;
 
   return (
     <section className="card review-home" aria-label="間隔複習">

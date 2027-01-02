@@ -24,6 +24,26 @@ export async function openBasicScenario(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: '基本問候與求助' })).toBeVisible();
 }
 
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+export async function openTab(page: Page, name: '學習' | '複習' | '韓文' | '我的') {
+  await page.getByRole('link', { name, exact: true }).click();
+}
+
+export async function goHome(page: Page) {
+  await button(page, '返回首頁').click();
+  await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
+}
+
+/** Stores progress and opens a route on 2026-12-27 in Taipei. */
+export async function openWithProgress(page: Page, route: string, overrides: Partial<Progress> = {}) {
+  await page.clock.install({ time: new Date('2026-12-27T10:00:00+08:00') });
+  await page.goto('./');
+  await page.evaluate((value) => localStorage.setItem('korean-learning-progress', JSON.stringify(value)), savedProgress(overrides));
+  await page.goto(`./#/${route}`);
+  await page.reload();
+}
+
 export async function expectNoHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 }

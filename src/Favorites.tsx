@@ -63,6 +63,11 @@ export function FavoritesView({ progress, update, onStart }: { progress: Progres
       ) : (
         <>
           <p className="lead">共 {favorites.length} 句</p>
+          <div className="favorite-start">
+            <button className="primary" onClick={onStart}>
+              {active ? '繼續收藏句練習' : '開始收藏句練習'}
+            </button>
+          </div>
           <ul className="favorite-list" aria-label="收藏句列表">
             {favorites.map((sentence) => (
               <FavoriteCard key={sentence.id} sentence={sentence} progress={progress} update={update} reviewDate={reviews[sentence.id]?.reviewDate} />
@@ -80,13 +85,6 @@ export function FavoritesView({ progress, update, onStart }: { progress: Progres
           </ul>
         </details>
       )}
-    {favorites.length > 0 && (
-      <div className="favorite-start">
-        <button className="primary" onClick={onStart}>
-          {active ? '繼續收藏句練習' : '開始收藏句練習'}
-        </button>
-      </div>
-    )}
     </section>
     </>
   );

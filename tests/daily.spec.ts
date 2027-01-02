@@ -1,5 +1,5 @@
 import { answerVisibleQuestion, type StepOptions } from './practice-helper';
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { openBasicScenario } from './helpers';
@@ -22,11 +22,6 @@ async function setDay(page: Page, day: number) {
 }
 
 const today = (page: Page) => page.getByRole('region', { name: '今日任務', exact: true });
-
-async function home(page: Page) {
-  await page.getByRole('button', { name: '返回首頁', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
-}
 
 const answer = (page: Page, options: StepOptions = {}) => answerVisibleQuestion(page, options);
 
@@ -71,7 +66,7 @@ test('完成後返回首頁可再次查看總結', async ({ page }) => {
   await setup(page);
   await page.getByRole('button', { name: '開始今日練習' }).click();
   await finish(page);
-  await home(page);
+  await goHome(page);
   await expect(today(page)).toContainText('今天的每日練習已完成');
   await page.getByRole('link', { name: '查看今日總結' }).click();
   await expect(page.getByRole('heading', { name: '每日練習完成' })).toBeVisible();
@@ -83,24 +78,24 @@ test('自由選課後跳過已學內容，隔天依優先順序安排複習', as
   test.setTimeout(90000);
   await setup(page);
   await page.getByRole('button', { name: '跳過測驗' }).click();
-  await home(page);
+  await goHome(page);
 
   // Learn one sentence through a freely selected lesson, answering incorrectly.
   await page.getByRole('button', { name: '開始第一堂課' }).click();
   await answer(page, { wrong: true });
-  await home(page);
+  await goHome(page);
 
-  await page.getByRole('link', { name: '韓文', exact: true }).click();
+  await openTab(page, '韓文');
   await page.getByRole('button', { name: '開始簡短母音複習' }).click();
   for (let i = 0; i < 4; i++) await answer(page);
-  await home(page);
+  await goHome(page);
 
   await page.getByRole('button', { name: '靜音模式' }).click();
   await openBasicScenario(page);
   await page.getByRole('region', { name: '聽力練習', exact: true })
     .getByRole('button', { name: '開始聽力練習' }).click();
   await answer(page);
-  await home(page);
+  await goHome(page);
   await page.getByRole('button', { name: '靜音模式' }).click();
 
   await setDay(page, 1);
@@ -133,7 +128,7 @@ test('少量複習由新內容補足，完成後可加練且每天只加練一�
   await expect(today(page).getByRole('button', { name: /加練/ })).toHaveCount(0);
   await page.getByRole('button', { name: '開始第一堂課' }).click();
   await answer(page);
-  await home(page);
+  await goHome(page);
 
   await setDay(page, 1);
   await expect(today(page)).toContainText('複習約 1 分鐘');
@@ -153,13 +148,13 @@ test('少量複習由新內容補足，完成後可加練且每天只加練一�
   await page.getByRole('button', { name: '加練新內容' }).click();
   await expect(page.locator('.daily-category')).toContainText('新內容');
   const extraFirst = await answer(page);
-  await home(page);
+  await goHome(page);
   await today(page).getByRole('button', { name: '繼續加練' }).click();
   const extraRest = await finish(page);
   expect([extraFirst, ...extraRest].length).toBeLessThanOrEqual(15);
   expect([extraFirst, ...extraRest].length).toBeGreaterThan(0);
   await expect(page.getByRole('heading', { name: '加練完成' })).toBeVisible();
-  await home(page);
+  await goHome(page);
   await page.reload();
   await expect(today(page)).toContainText('今天的加練已完成');
   await expect(page.getByRole('button', { name: /^加練/ })).toHaveCount(0);
@@ -176,7 +171,7 @@ test('當天中斷可繼續，缺席數天後保留答案並產生正常練習',
   await expect(page.getByRole('heading', { name: '選出正確的問候語' })).toBeVisible();
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('button', { name: '查看羅馬拼音' }).click();
-  await home(page);
+  await goHome(page);
   await page.getByRole('button', { name: '繼續今日練習' }).click();
   await expect(page.getByText('已使用提示，這次作答會記錄為需要再練習。')).toBeVisible();
   await answer(page, { advance: false });
@@ -189,9 +184,9 @@ test('當天中斷可繼續，缺席數天後保留答案並產生正常練習',
   await expect(today(page)).toContainText('預計 15 分鐘');
   await expect(today(page)).toContainText('複習約 2 分鐘');
   await expect(today(page)).toContainText('新內容約 13 分鐘');
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await expect(page.getByRole('region', { name: '待加強句子' })).toContainText('您好');
-  await page.getByRole('link', { name: '學習', exact: true }).click();
+  await openTab(page, '學習');
   await expect(page.getByText('連續學習 0 天')).toBeVisible();
 
   await page.getByRole('button', { name: '開始今日練習' }).click();
@@ -212,7 +207,7 @@ test('當天中斷可繼續，缺席數天後保留答案並產生正常練習',
   await checkLayout();
   const extra = await finish(page);
   expect(extra.length).toBeLessThanOrEqual(15);
-  await home(page);
+  await goHome(page);
   await checkLayout();
   await expect(today(page)).toContainText('預計 15 分鐘');
   await expect(page.getByText('連續學習 1 天')).toBeVisible();
@@ -227,14 +222,14 @@ test.describe('裝置本地日期', () => {
     await page.getByRole('button', { name: '開始第一堂課' }).click();
     await answer(page);
     await answer(page);
-    await home(page);
+    await goHome(page);
     await page.clock.setSystemTime(new Date('2027-03-30T23:50:00-07:00'));
     await page.reload();
     await expect(page.getByText('距離 2027/4/2 出發還有 3 天')).toBeVisible();
 
     await page.getByRole('button', { name: '開始今日練習' }).click();
     await answer(page);
-    await home(page);
+    await goHome(page);
     await expect(page.getByText('連續學習 1 天')).toBeVisible();
 
     // 00:10 local time is already the same UTC day as the previous evening.
@@ -245,7 +240,7 @@ test.describe('裝置本地日期', () => {
     await page.getByRole('button', { name: '開始今日練習' }).click();
     await answer(page);
     await answer(page);
-    await home(page);
+    await goHome(page);
     await expect(page.getByText('連續學習 2 天')).toBeVisible();
 
     await page.clock.setSystemTime(new Date('2027-04-01T12:00:00-07:00'));
@@ -256,7 +251,7 @@ test.describe('裝置本地日期', () => {
     await page.clock.setSystemTime(new Date('2027-04-02T00:01:00-07:00'));
     await page.clock.runFor(1000);
     await expect(page.getByRole('heading', { name: '開始新一天的練習' })).toBeVisible();
-    await home(page);
+    await goHome(page);
     await expect(page.getByText('今天是 2027/4/2，出發日')).toBeVisible();
     await expect(page.getByText('連續學習 3 天')).toBeVisible();
 

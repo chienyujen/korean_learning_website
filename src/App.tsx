@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { course, getSentence, type Lesson } from './content';
 import { DialogueSimulation, playTurn as playSimulationTurn, SimulationSummary } from './DialogueSimulation';
 import { SpeechProvider, useSpeechController } from './speech';
@@ -9,17 +9,21 @@ import { FavoritesView } from './Favorites';
 import { HangulReviewQuestion, hangulReviewId } from './ReviewPanel';
 import { currentExercise, DAILY_LESSON_ID, EXTRA_LESSON_ID, isDailyLesson, FAVORITES_LESSON_ID, getLesson, isAnswered, isAudioExercise, nextExercise, rolloverSession, startSession, updateSession, type Progress } from './progress';
 import { BackupView, ExportButtons } from './BackupPanel';
-import { DailyCategory, DailySummary, useToday } from './DailyPanel';
+import { DailyCategory, dailyCategoryLabel, DailySummary, useToday } from './DailyPanel';
 import { isFinalWeek, isFinished, planDaily, restoreDeferredToDaily, startDaily, todaySession, type ExtraMode } from './daily';
 import { useDailyClock } from './useDailyClock';
 import { navigate, useRoutes } from './routes';
 import { Home, ScenarioView } from './CoursePages';
-import { LessonView } from './LessonView';
+import { LessonView, lessonUsesPracticeLayout } from './LessonView';
 import { PracticeShellProvider } from './PracticeLayout';
 import { getPracticeMode } from './practice-modes';
 import { useProgress } from './useProgress';
 import { BottomTabs, MeTab, ReviewTab } from './Tabs';
 import './tabs.css';
+
+/** 'tabs' shows the top bar and bottom tabs, 'practice' only the top bar, 'layout' neither. */
+type Chrome = 'tabs' | 'practice' | 'layout';
+const screen = (chrome: Chrome, view: ReactNode) => ({ chrome, view });
 
 export default function App() {
   const { progress, progressRef, storageError, update, restore } = useProgress();
@@ -134,18 +138,103 @@ export default function App() {
   }
 
   const hangulSession = hangulRoute?.startsWith('hangul/') && getHangul(progress).sessions[hangulRoute.slice('hangul/'.length)];
-  const practicing = Boolean(session) || dailyExpired || hangulRoute === 'assessment' || Boolean(hangulSession);
+  const categoryLabel = dailyRoute && session && !dailyExpired && session.position < session.queue.length && !session.simulationSummary
+    ? dailyCategoryLabel(session)
+    : null;
+  const dailyCategory = categoryLabel ? <DailyCategory label={categoryLabel} /> : undefined;
 
-  const dailyCategory = dailyRoute && session && !dailyExpired && session.position < session.queue.length && !session.simulationSummary && (
-    <DailyCategory session={session} />
-  );
-  const inPracticeLayout = Boolean(lesson && session && !dailyExpired && !session.simulationSummary &&
-    !session.simulation && !hangulReviewId(session) && currentExercise(session));
-  const shellCategory = session && session.daily?.items[session.queue[session.position]] ? dailyCategory || undefined : undefined;
+  // Each branch picks its view and the surrounding chrome together.
+  const { chrome, view } =
+    tab === 'me' ? screen('tabs', 
+      <MeTab
+        settings={progress.settings}
+        onToggleSilent={toggleSilent}
+        onSpeed={(speechSpeed) => update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }))}
+      >
+        <BackupView
+          getProgress={() => progressRef.current}
+          onRestore={(imported) => {
+            const error = restore(imported);
+            if (!error) speech.stop();
+            return error;
+          }}
+        />
+      </MeTab>
+    ) : tab === 'review' ? screen('tabs', 
+      <ReviewTab progress={progress} onBegin={begin} showFavorites={favoritesRoute}>
+        <FavoritesView
+          progress={progress}
+          update={update}
+          onStart={() => begin(getLesson(FAVORITES_LESSON_ID)!)}
+        />
+      </ReviewTab>
+    ) : hangulRoute === 'assessment' ? screen('practice', 
+      <AssessmentView progress={progress} update={update} onTravel={() => begin(course.lessons[0])} />
+    ) : hangulRoute === 'hangul' ? screen('tabs', 
+      <HangulHome progress={progress} update={update} />
+    ) : hangulRoute?.startsWith('hangul/') ? screen(hangulSession ? 'practice' : 'tabs', 
+      <HangulPractice
+        key={hangulRoute}
+        progress={progress}
+        update={update}
+        lessonId={hangulRoute.slice('hangul/'.length)}
+      />
+    ) : dailyExpired ? screen('practice', 
+      <>
+        <main>
+          <h1>開始新一天的練習</h1>
+          <p className="lead">先前完成的作答已保留。今天會安排新的每日練習。</p>
+        </main>
+        <footer className="actions">
+          <button className="primary" onClick={() => {
+            const current = todaySession(progressRef.current);
+            if (isFinished(current)) navigate(DAILY_LESSON_ID);
+            else if (isFinalWeek() && !current && planDaily(progressRef.current).length === 0) goHome();
+            else beginDaily();
+          }}>開始今日練習</button>
+        </footer>
+      </>
+    ) : dailyRoute && session && !dailyExpired && session.simulationSummary ? screen('practice', 
+      <SimulationSummary progress={progress} session={session} update={update} onHome={goHome} />
+    ) : dailyRoute && session && session.position >= session.queue.length ? screen('practice', 
+      <DailySummary progress={progress} session={session} onHome={goHome} onStart={beginDaily} />
+    ) : lesson && session?.simulation ? screen('practice', 
+      <DialogueSimulation
+        key={`${session.id}-${session.position}`}
+        progress={progress}
+        session={session}
+        update={update}
+        onHome={goHome}
+      />
+    ) : lesson && session && hangulReviewId(session) ? screen('practice', 
+      <HangulReviewQuestion
+        key={`${session.id}-${session.position}`}
+        progress={progress}
+        session={session}
+        itemId={hangulReviewId(session)!}
+        update={update}
+      />
+    ) : lesson && session ? screen(lessonUsesPracticeLayout(session) ? 'layout' : 'practice', 
+      <LessonView
+        key={`${session.id}-${session.position}${lesson.id === FAVORITES_LESSON_ID ? `-${session.queue[session.position] ?? ''}` : ''}`}
+        lesson={lesson}
+        session={session}
+        progress={progress}
+        update={update}
+        onHome={goHome}
+        onBegin={begin}
+      />
+    ) : scenario ? screen('tabs', 
+      <ScenarioView scenario={scenario} progress={progress} update={update} onBegin={begin} />
+    ) : screen('tabs',
+      <Home progress={progress} update={update} onBegin={begin} onDaily={beginDaily} />
+    );
+  const practicing = chrome !== 'tabs';
+  const inPracticeLayout = chrome === 'layout';
 
   return (
     <SpeechProvider value={speech}>
-    <PracticeShellProvider value={{ onExit: goHome, silent: Boolean(progress.settings.silentMode), onToggleSilent: toggleSilent, category: shellCategory }}>
+    <PracticeShellProvider value={{ onExit: goHome, silent: Boolean(progress.settings.silentMode), onToggleSilent: toggleSilent, category: dailyCategory }}>
     <div className={practicing ? 'app' : 'app app-with-tabs'}>
       {!inPracticeLayout && <header className="topbar">
         <a className="brand" href="#/" onClick={(event) => {
@@ -179,90 +268,7 @@ export default function App() {
         </div>
       )}
       {!inPracticeLayout && dailyCategory}
-      {tab === 'me' ? (
-        <MeTab
-          settings={progress.settings}
-          onToggleSilent={toggleSilent}
-          onSpeed={(speechSpeed) => update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }))}
-        >
-          <BackupView
-            getProgress={() => progressRef.current}
-            onRestore={(imported) => {
-              const error = restore(imported);
-              if (!error) speech.stop();
-              return error;
-            }}
-          />
-        </MeTab>
-      ) : tab === 'review' ? (
-        <ReviewTab progress={progress} onBegin={begin} showFavorites={favoritesRoute}>
-          <FavoritesView
-            progress={progress}
-            update={update}
-            onStart={() => begin(getLesson(FAVORITES_LESSON_ID)!)}
-          />
-        </ReviewTab>
-      ) : hangulRoute === 'assessment' ? (
-        <AssessmentView progress={progress} update={update} onTravel={() => begin(course.lessons[0])} />
-      ) : hangulRoute === 'hangul' ? (
-        <HangulHome progress={progress} update={update} />
-      ) : hangulRoute?.startsWith('hangul/') ? (
-        <HangulPractice
-          key={hangulRoute}
-          progress={progress}
-          update={update}
-          lessonId={hangulRoute.slice('hangul/'.length)}
-        />
-      ) : dailyExpired ? (
-        <>
-          <main>
-            <h1>開始新一天的練習</h1>
-            <p className="lead">先前完成的作答已保留。今天會安排新的每日練習。</p>
-          </main>
-          <footer className="actions">
-            <button className="primary" onClick={() => {
-              const current = todaySession(progressRef.current);
-              if (isFinished(current)) navigate(DAILY_LESSON_ID);
-              else if (isFinalWeek() && !current && planDaily(progressRef.current).length === 0) goHome();
-              else beginDaily();
-            }}>開始今日練習</button>
-          </footer>
-        </>
-      ) : dailyRoute && session && !dailyExpired && session.simulationSummary ? (
-        <SimulationSummary progress={progress} session={session} update={update} onHome={goHome} />
-      ) : dailyRoute && session && session.position >= session.queue.length ? (
-        <DailySummary progress={progress} session={session} onHome={goHome} onStart={beginDaily} />
-      ) : lesson && session?.simulation ? (
-        <DialogueSimulation
-          key={`${session.id}-${session.position}`}
-          progress={progress}
-          session={session}
-          update={update}
-          onHome={goHome}
-        />
-      ) : lesson && session && hangulReviewId(session) ? (
-        <HangulReviewQuestion
-          key={`${session.id}-${session.position}`}
-          progress={progress}
-          session={session}
-          itemId={hangulReviewId(session)!}
-          update={update}
-        />
-      ) : lesson && session ? (
-        <LessonView
-          key={`${session.id}-${session.position}${lesson.id === FAVORITES_LESSON_ID ? `-${session.queue[session.position] ?? ''}` : ''}`}
-          lesson={lesson}
-          session={session}
-          progress={progress}
-          update={update}
-          onHome={goHome}
-          onBegin={begin}
-        />
-      ) : scenario ? (
-        <ScenarioView scenario={scenario} progress={progress} update={update} onBegin={begin} />
-      ) : (
-        <Home progress={progress} update={update} onBegin={begin} onDaily={beginDaily} />
-      )}
+      {view}
       {!practicing && <BottomTabs active={tab} />}
     </div>
     </PracticeShellProvider>

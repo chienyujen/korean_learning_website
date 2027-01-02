@@ -35,17 +35,17 @@ function itemLabel(id: string): string {
   return id;
 }
 
-export function DailyCategory({ session }: { session: Session }) {
+export function dailyCategoryLabel(session: Session): string | null {
   const id = session.queue[session.position];
   const item = session.daily?.items[id];
   if (!item) return null;
-  if (item.kind === 'simulation') return <p className="eyebrow daily-category">總複習 · 對話模擬</p>;
+  if (item.kind === 'simulation') return '總複習 · 對話模擬';
   const type = decodeHangulItem(id) !== null ? '韓文拼讀' : '旅遊句子';
-  return (
-    <p className="eyebrow daily-category">
-      {item.kind === 'review' ? '複習' : '新內容'} · {type}
-    </p>
-  );
+  return `${item.kind === 'review' ? '複習' : '新內容'} · ${type}`;
+}
+
+export function DailyCategory({ label }: { label: string }) {
+  return <p className="eyebrow daily-category">{label}</p>;
 }
 
 function TaskList({ items }: { items: DailyItem[] }) {

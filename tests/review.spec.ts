@@ -1,4 +1,4 @@
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
@@ -45,7 +45,7 @@ async function setup(page: Page, sentences = ['hello']) {
   await page.reload();
 }
 
-async function setDay(page: Page, day: number) {
+async function setDayOnReview(page: Page, day: number) {
   await page.clock.setSystemTime(at(day));
   await page.goto('./#/review');
   await page.reload();
@@ -72,7 +72,7 @@ test('同一句完成兩次回想後開始計時，超時仍可完成並暫停�
   await page.getByRole('button', { name: '完成課程' }).click();
   await page.getByRole('button', { name: '回到首頁' }).click();
 
-  await setDay(page, 1);
+  await setDayOnReview(page, 1);
   await review(page).getByRole('button', { name: '開始到期複習' }).click();
   await expect(page.getByRole('heading', { name: '說出「您好」' })).toBeVisible();
   await expect(page.getByRole('timer')).toHaveCount(0);
@@ -80,7 +80,7 @@ test('同一句完成兩次回想後開始計時，超時仍可完成並暫停�
   await next(page);
   await page.getByRole('button', { name: '回到首頁' }).click();
 
-  await setDay(page, 4);
+  await setDayOnReview(page, 4);
   await review(page).getByRole('button', { name: '開始到期複習' }).click();
   const timer = page.getByRole('timer');
   await expect(timer).toContainText('15');
@@ -107,16 +107,15 @@ test('同一句完成兩次回想後開始計時，超時仍可完成並暫停�
   await expect(page.getByRole('region', { name: '作答回饋' })).toContainText('2027-01-01');
   await next(page);
   await page.getByRole('button', { name: '回到首頁' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await expect(sentenceCard(page)).toContainText('成功口說 2 天');
 });
 
 const feedback = (page: Page) => page.getByRole('region', { name: '作答回饋' });
 
-async function home(page: Page) {
-  await page.getByRole('button', { name: '返回首頁' }).click();
-  await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+async function openReview(page: Page) {
+  await goHome(page);
+  await openTab(page, '複習');
   await expect(page.getByRole('heading', { level: 1, name: '複習' })).toBeVisible();
 }
 
@@ -148,28 +147,28 @@ test('不同日期成功口說並通過對應聽力後掌握句子，失敗會�
   await page.getByRole('button', { name: '再練一次', exact: true }).click();
   await speak(page);
   await next(page);
-  await home(page);
+  await openReview(page);
   await expect(sentenceCard(page)).toContainText('成功口說 1 天');
 
   // Repeating the whole lesson on the same day still counts as one successful day.
-  await page.getByRole('link', { name: '學習', exact: true }).click();
+  await openTab(page, '學習');
   await page.getByRole('button', { name: '再練一次整堂課' }).click();
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
-  await home(page);
+  await openReview(page);
 
-  await setDay(page, 1);
+  await setDayOnReview(page, 1);
   await startReview(page);
   await expect(page.getByRole('heading', { name: '說出「您好」' })).toBeVisible();
   await page.clock.runFor(14000);
   await speak(page);
   await expect(feedback(page)).toContainText('下一次複習：2026-12-31');
   await next(page);
-  await home(page);
+  await openReview(page);
 
-  await setDay(page, 3);
+  await setDayOnReview(page, 3);
   await expect(review(page).getByRole('button', { name: '開始到期複習' })).toHaveCount(0);
 
-  await setDay(page, 4);
+  await setDayOnReview(page, 4);
   await startReview(page);
   await expect(page.getByRole('timer')).toBeVisible();
   await page.clock.runFor(5000);
@@ -178,34 +177,34 @@ test('不同日期成功口說並通過對應聽力後掌握句子，失敗會�
   await page.getByRole('button', { name: '順利說出' }).click();
   await expect(feedback(page)).toContainText('下一次複習：2027-01-07');
   await next(page);
-  await home(page);
+  await openReview(page);
   await expect(sentenceCard(page)).toContainText('成功口說 3 天');
   await expect(sentenceCard(page)).not.toContainText('已掌握');
 
-  await page.getByRole('link', { name: '學習', exact: true }).click();
+  await openTab(page, '學習');
   await openBasicScenario(page);
   await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
   await listenHello(page, '您好。很高興見到您。', true);
   await page.getByRole('button', { name: '再練一次', exact: true }).click();
   await listenHello(page);
-  await home(page);
+  await openReview(page);
   await expect(sentenceCard(page)).not.toContainText('已掌握');
 
-  await setDay(page, 5);
+  await setDayOnReview(page, 5);
   await startReview(page);
   await expect(page.getByRole('heading', { name: '聽懂對方的意思' })).toBeVisible();
   await listenHello(page);
   await next(page);
-  await home(page);
+  await openReview(page);
   await expect(sentenceCard(page)).toContainText('已掌握');
 
-  await setDay(page, 6);
+  await setDayOnReview(page, 6);
   await startReview(page);
   await listenHello(page);
   await next(page);
-  await home(page);
+  await openReview(page);
 
-  await setDay(page, 11);
+  await setDayOnReview(page, 11);
   await startReview(page);
   await expect(page.getByRole('heading', { name: '聽懂對方的意思' })).toBeVisible();
   await listenHello(page);
@@ -215,29 +214,29 @@ test('不同日期成功口說並通過對應聽力後掌握句子，失敗會�
   await expect(feedback(page)).toContainText('下一次複習：2027-01-21');
   await expect(feedback(page)).toContainText('已掌握這句話');
   await next(page);
-  await home(page);
+  await openReview(page);
 
   // Hesitation and hints preserve mastery and bring the review forward.
-  await setDay(page, 25);
+  await setDayOnReview(page, 25);
   await startReview(page);
   await skipListening(page);
   await speak(page, '猶豫後說出');
   await expect(feedback(page)).toContainText('下一次複習：2027-01-22');
   await next(page);
-  await home(page);
+  await openReview(page);
   await expect(sentenceCard(page)).toContainText('已掌握');
 
-  await setDay(page, 26);
+  await setDayOnReview(page, 26);
   await startReview(page);
   await skipListening(page);
   await page.getByRole('button', { name: '查看羅馬拼音' }).click();
   await speak(page);
   await expect(feedback(page)).toContainText('下一次複習：2027-01-23');
   await next(page);
-  await home(page);
+  await openReview(page);
   await expect(sentenceCard(page)).toContainText('已掌握');
 
-  await setDay(page, 27);
+  await setDayOnReview(page, 27);
   await startReview(page);
   await skipListening(page);
   await expect(page.getByRole('heading', { name: '說出「您好」' })).toBeVisible();
@@ -248,19 +247,19 @@ test('不同日期成功口說並通過對應聽力後掌握句子，失敗會�
   await expect(page.getByText('口說回想 · 再練一次', { exact: true })).toBeVisible();
   await speak(page);
   await next(page);
-  await home(page);
+  await openReview(page);
   await page.reload();
   await expect(sentenceCard(page)).not.toContainText('已掌握');
   await expect(sentenceCard(page)).toContainText('成功口說 4 天');
   await expect(sentenceCard(page)).toContainText('複習日期：2027-01-24');
 
-  await setDay(page, 28);
+  await setDayOnReview(page, 28);
   await startReview(page);
   await skipListening(page);
   await speak(page);
   await expect(feedback(page)).toContainText('下一次複習：2027-01-25');
   await next(page);
-  await home(page);
+  await openReview(page);
   await expect(sentenceCard(page)).toContainText('已掌握');
 });
 
@@ -273,18 +272,18 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
     await speak(page);
     await next(page);
   }
-  await home(page);
+  await openReview(page);
 
-  await page.getByRole('link', { name: '韓文', exact: true }).click();
+  await openTab(page, '韓文');
   await page.getByRole('button', { name: '開始簡短母音複習' }).click();
   for (const answer of ['a', 'eo', 'o', 'eu']) {
     await page.getByRole('button', { name: '開始作答' }).click();
     await page.getByRole('group', { name: '答案選項' }).getByRole('button', { name: answer, exact: true }).click();
     await next(page);
   }
-  await home(page);
+  await openReview(page);
 
-  await setDay(page, 1);
+  await setDayOnReview(page, 1);
   await expect(review(page)).toContainText('今天有 7 項到期複習。');
   await startReview(page);
   await expect(page.getByText('第 1 / 7 題')).toBeVisible();
@@ -300,9 +299,9 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
     await next(page);
   }
   await expect(page.getByRole('heading', { name: '複習完成' })).toBeVisible();
-  await home(page);
+  await openReview(page);
 
-  await setDay(page, 4);
+  await setDayOnReview(page, 4);
   await startReview(page);
   await expect(page.getByRole('heading', { name: '說出「您好」' })).toBeVisible();
   await speak(page);
@@ -314,16 +313,16 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
   await page.clock.runFor(16000);
   await speak(page);
   await next(page);
-  await home(page);
+  await openReview(page);
 
-  await setDay(page, 5);
+  await setDayOnReview(page, 5);
   await expect(review(page)).toContainText('今天有 5 項到期複習。');
   await startReview(page);
   await expect(page.getByRole('heading', { name: '說出「請說慢一點」' })).toBeVisible();
 
   // Leave and resume the same question, retaining elapsed time.
   await page.clock.runFor(6000);
-  await home(page);
+  await openReview(page);
   await startReview(page);
   await expect(page.getByRole('timer')).toContainText('剩餘 9 秒');
   await page.reload();
@@ -357,7 +356,7 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
   await options.getByRole('button', { name: 'eu', exact: true }).click();
   await next(page);
   await expect(page.getByRole('heading', { name: '複習完成' })).toBeVisible();
-  await home(page);
+  await openReview(page);
 
   await expect(sentenceCard(page, '請說慢一點')).toContainText('成功口說 2 天');
   await expectNoHorizontalOverflow(page);
@@ -368,7 +367,7 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
   await expect(page.getByRole('heading', { name: '說出「請說慢一點」' })).toBeVisible();
   await speak(page);
   await next(page);
-  await home(page);
+  await openReview(page);
   await expect(sentenceCard(page, '請說慢一點')).toContainText('成功口說 3 天');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('korean-learning-progress')!));
   expect(saved.favorites).toEqual(['hello']);
@@ -379,12 +378,12 @@ test('語音提示播放結束後才開始計時，提交答案時停止', async
   await page.getByRole('button', { name: '繼續練習' }).click();
   await speak(page);
   await next(page);
-  await home(page);
+  await openReview(page);
 
   for (const day of [0, 1]) {
-    if (day > 0) await setDay(page, day);
+    if (day > 0) await setDayOnReview(page, day);
     if (day === 0) {
-      await page.getByRole('link', { name: '學習', exact: true }).click();
+      await openTab(page, '學習');
       await openBasicScenario(page);
       await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
     }
@@ -397,10 +396,10 @@ test('語音提示播放結束後才開始計時，提交答案時停止', async
     await expect(page.getByRole('heading', { name: '聽懂對方的意思' })).toBeVisible();
     await expect(page.getByRole('timer')).toHaveCount(0);
     await listenHello(page);
-    await home(page);
+    await openReview(page);
   }
 
-  await setDay(page, 4);
+  await setDayOnReview(page, 4);
   await startReview(page);
   await expect(page.getByRole('heading', { name: '說出「您好」' })).toBeVisible();
   await speak(page);

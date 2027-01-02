@@ -1,4 +1,4 @@
-import { savedProgress } from './helpers';
+import { savedProgress, openTab, goHome } from './helpers';
 import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { course, getSentence, listeningLessons, type Exercise } from '../src/content';
@@ -135,11 +135,6 @@ async function go(page: Page, hash: string) {
   await page.evaluate((value) => { window.location.hash = value; }, hash);
   await expect.poll(() => new URL(page.url()).hash).toBe(hash);
   await page.reload();
-}
-
-async function home(page: Page) {
-  await page.getByRole('button', { name: '返回首頁', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
 }
 
 async function setDay(page: Page, date: string) {
@@ -365,7 +360,7 @@ for (const completed of [0, 1]) {
     await setup(page, progress);
     await startStandalone(page);
     await finish(page);
-    await home(page);
+    await goHome(page);
 
     const script = simulationScripts('greetings-dialogue-1')[completed];
     const partners = script.turns.flatMap((turn) => turn.partnerIds);
@@ -373,7 +368,7 @@ for (const completed of [0, 1]) {
     expect(deferred.length).toBe(3 + partners.length);
 
     await page.getByRole('button', { name: '靜音模式' }).click();
-    await page.getByRole('link', { name: '複習', exact: true }).click();
+    await openTab(page, '複習');
     await page.getByRole('button', { name: '補做延後練習' }).click();
     const heard: string[] = [];
     for (let i = 0; i < 20; i++) {
@@ -448,8 +443,8 @@ test('C1 每日練習包含同一回應對應不同句子的聽力', async ({ pa
   await answer(page);
   const last = (await saved(page)).attempts.at(-1)!;
   expect(last.relatedSentenceId).toBe('from-taiwan');
-  await home(page);
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await goHome(page);
+  await openTab(page, '複習');
   const row = page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
     .filter({ has: page.getByText('我來自台灣', { exact: true }) });
   await expect(row).toContainText('已聽懂對應回應');
@@ -465,12 +460,12 @@ test('C1 複習會安排尚未聽懂的對應聽力', async ({ page }) => {
   addAttempt(progress, listeningLessons.flatMap((lesson) => lesson.exercises)
     .find((item) => item.id === 'thanks-dialogue-lesson-first-korea-2-listening')!, { date: '2026-12-26' });
   await setup(page, progress, '2026-12-27');
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await page.getByRole('button', { name: '開始到期複習' }).click();
   const seen = await finish(page);
   expect(seen).toContain('thanks-dialogue-lesson-first-korea-6-listening');
-  await home(page);
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await goHome(page);
+  await openTab(page, '複習');
   const row = page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
     .filter({ has: page.getByText('我來自台灣', { exact: true }) });
   await expect(row).toContainText('已掌握');
@@ -492,7 +487,7 @@ test('C2 每日練習以其他課程學過的句子完成對話並解鎖模擬',
     expect(await currentId(page)).toMatch(/^payment-dialogue-lesson-/);
     await answer(page);
   }
-  await home(page);
+  await goHome(page);
   await go(page, '#/scenario/shopping-payment');
   await expect(page.getByRole('button', { name: '開始對話模擬：結帳與付款方式' })).toBeEnabled();
 });
@@ -644,7 +639,7 @@ test('C6 每日對話模擬後的重練不會重複計算完成次數', async ({
   await finish(page);
   expect((await saved(page)).completedSimulations?.['greetings-dialogue-1']).toBe(1);
 
-  await home(page);
+  await goHome(page);
   await startStandalone(page);
   await expect(page.getByRole('main')).toContainText('變化對話');
   await answer(page);
@@ -667,12 +662,12 @@ for (const kind of ['speaking', 'listening'] as const) {
     await setup(page, progress);
     const row = () => page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
       .filter({ has: page.getByText('請再說一次', { exact: true }) });
-    await page.getByRole('link', { name: '複習', exact: true }).click();
+    await openTab(page, '複習');
     await expect(row()).toContainText('已掌握');
     await go(page, '#/lesson/due-review');
     await answer(page, { wrong: true });
-    await home(page);
-    await page.getByRole('link', { name: '複習', exact: true }).click();
+    await goHome(page);
+    await openTab(page, '複習');
     await expect(row()).toContainText('需要再練習');
     await expect(row()).not.toContainText('已掌握');
     await expect(page.getByRole('region', { name: '待加強句子' })).toContainText('다시 한번 말해 주세요.');

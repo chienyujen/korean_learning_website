@@ -1,12 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Progress, Session } from '../src/progress';
 import { answerVisibleQuestion } from './practice-helper';
-import { expectNoHorizontalOverflow, mockSpeech, savedProgress } from './helpers';
+import { expectNoHorizontalOverflow, mockSpeech, button, openWithProgress } from './helpers';
 
 const hello = 'first-greetings-hello-choice';
 const again = 'first-greetings-say-again-choice';
-
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 async function box(locator: Locator) {
   const result = await locator.boundingBox();
@@ -15,17 +13,12 @@ async function box(locator: Locator) {
 }
 
 async function open(page: Page, lessonId: string, queue: string[], extra: Partial<Session> = {}, saved: Partial<Progress> = {}) {
-  await page.clock.install({ time: new Date('2026-12-27T10:00:00+08:00') });
   await mockSpeech(page);
   const session: Session = {
     id: `session-${lessonId}`, lessonId, date: '2026-12-27', queue, position: 0, stage: 'question',
     usedHint: false, retry: false, lastAttemptId: null, carriedOver: false, includesSpeaking: true, ...extra,
   };
-  const progress = savedProgress({ activeSessions: { [lessonId]: session }, ...saved });
-  await page.goto('./');
-  await page.evaluate((value) => localStorage.setItem('korean-learning-progress', JSON.stringify(value)), progress);
-  await page.goto(`./#/lesson/${lessonId}`);
-  await page.reload();
+  await openWithProgress(page, `lesson/${lessonId}`, { activeSessions: { [lessonId]: session }, ...saved });
 }
 
 async function expectTopBar(page: Page) {
@@ -69,6 +62,15 @@ test('示範句以大字呈現，重播是最明顯的播放按鈕', async ({ pa
   expect(replay).toBeGreaterThan(1.8 * await area(button(page, '正常朗讀')));
   await button(page, '慢速朗讀').click();
   await expect(button(page, '慢速朗讀')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('播放按鈕的閱讀順序和畫面順序一致', async ({ page }) => {
+  await open(page, 'first-greetings', [hello, again], { stage: 'demo' });
+  const controls = page.getByRole('button', { name: /^(重播|慢速朗讀|正常朗讀)$/ });
+  await expect(controls).toHaveText(['重播', '慢速朗讀', '正常朗讀']);
+  const [replay, slow, normal] = [await box(controls.nth(0)), await box(controls.nth(1)), await box(controls.nth(2))];
+  expect(replay.y).toBeLessThan(slow.y);
+  expect(slow.x).toBeLessThan(normal.x);
 });
 
 test('聽力練習的播放按鈕比另一種語速的重播更明顯', async ({ page }) => {

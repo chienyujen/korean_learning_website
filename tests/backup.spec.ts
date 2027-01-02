@@ -1,4 +1,4 @@
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
@@ -23,13 +23,23 @@ test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-27T10:00:00+08:00') });
 });
 
+test('備份區塊的標題層級反映從屬關係', async ({ page }) => {
+  await page.goto('./#/me');
+  const heading = (name: string, level: number) => page.getByRole('heading', { name, level, exact: true });
+  await expect(heading('備份與還原', 2)).toBeVisible();
+  await expect(heading('匯出學習進度', 3)).toBeVisible();
+  await expect(heading('匯入學習進度', 3)).toBeVisible();
+  await chooseFile(page, (await downloadBackup(page)).content);
+  await expect(heading('要還原這份備份嗎？', 4)).toBeVisible();
+});
+
 test('匯出完整進度，清除資料後在另一部裝置還原並繼續練習', async ({ page, browser }) => {
   await page.goto('./');
   await page.getByRole('button', { name: '開始母音測驗' }).click();
   await page.getByRole('button', { name: '不確定' }).click();
   await page.getByRole('button', { name: '返回首頁' }).click();
 
-  await page.getByRole('link', { name: '韓文', exact: true }).click();
+  await openTab(page, '韓文');
   await page.getByRole('button', { name: '開始 21 個母音', exact: true }).click();
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('group', { name: '答案選項' }).getByRole('button').first().click();
@@ -48,7 +58,7 @@ test('匯出完整進度，清除資料後在另一部裝置還原並繼續練�
   await page.getByRole('button', { name: '返回首頁' }).click();
   await page.getByRole('banner').getByRole('button', { name: '靜音模式' }).click();
 
-  await page.getByRole('link', { name: '我的', exact: true }).click();
+  await openTab(page, '我的');
   const { download, content, backup } = await downloadBackup(page);
   expect(download.suggestedFilename()).toBe('korean-learning-backup-2026-12-27.json');
   expect(backup.version).toBe(1);
@@ -133,7 +143,7 @@ test('支援檔案分享時可分享備份，取消分享後仍可下載', async
   });
   await page.goto('./');
   await page.getByRole('banner').getByRole('button', { name: '靜音模式' }).click();
-  await page.getByRole('link', { name: '我的', exact: true }).click();
+  await openTab(page, '我的');
   await page.getByRole('button', { name: '分享或儲存備份' }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__sharing.shared.length)).toBe(1);
   const shared = await page.evaluate(() => (window as any).__sharing.shared[0]);
@@ -213,7 +223,7 @@ test('無效檔案與不支援的版本會顯示錯誤並保留現有進度', as
   await page.reload();
   expect((await downloadBackup(page)).backup.progress).toEqual(current.backup.progress);
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await expect(page.getByRole('list', { name: '收藏句列表' })).toContainText('안녕하세요.');
 });
 test('儲存空間已滿時可從練習畫面匯出目前進度', async ({ page }) => {
@@ -249,7 +259,7 @@ test('瀏覽器無法使用儲存空間時通知學習者並提供匯出', async
   await page.getByRole('button', { name: '加入收藏：您好' }).click();
   await expect(page.getByRole('alert')).toContainText('無法儲存學習進度');
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '我的', exact: true }).click();
+  await openTab(page, '我的');
 
   const warning = page.getByRole('region', { name: '儲存問題' });
   const pending = page.waitForEvent('download');

@@ -9,7 +9,7 @@ import { Recorder } from './Recorder';
 import { FavoriteButton } from './Favorites';
 import { ResponseTimer, useSessionTimer } from './ResponseTimer';
 import { sentenceReviews, timerEnabled } from './review';
-import { currentExercise, isDailyLesson, FAVORITES_LESSON_ID, finishDemo, isAudioExercise, isSilentSubstitute, listeningSpeed, nextExercise, recordAnswer, rolloverSession, silentExerciseType, REVIEW_LESSON_ID, updateSession, type Progress, type SpeakingRating, type SpeechSpeed } from './progress';
+import { currentExercise, isDailyLesson, FAVORITES_LESSON_ID, finishDemo, isAudioExercise, isSilentSubstitute, listeningSpeed, nextExercise, recordAnswer, rolloverSession, silentExerciseType, REVIEW_LESSON_ID, updateSession, type Progress, type Session, type SpeakingRating, type SpeechSpeed } from './progress';
 import { type UpdateProgress } from './practice-ui';
 import { ratingLabels } from './practice-ui';
 import { WordOrdering, checkWordOrder } from './WordOrdering';
@@ -17,6 +17,11 @@ import { DeferredPractice } from './CoursePages';
 import { getPracticeMode } from './practice-modes';
 import { type PracticeProps } from './practice-ui';
 import { PracticeLayout } from './PracticeLayout';
+
+/** Whether LessonView renders this session inside PracticeLayout. */
+export function lessonUsesPracticeLayout(session: Session): boolean {
+  return Boolean(currentExercise(session));
+}
 
 export function LessonView({
   lesson,

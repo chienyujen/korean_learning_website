@@ -1,9 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { course, type Lesson } from './content';
 import { DeferredPractice } from './CoursePages';
-import { getHangul } from './hangul-progress';
 import { getLesson, REVIEW_LESSON_ID, type Progress, type SpeechSpeed } from './progress';
-import { dueReviews, sentenceReviews } from './review';
+import { hasReviewContent, sentenceReviews } from './review';
 import { ReviewHome } from './ReviewPanel';
 import { tabRoutes, type Tab } from './routes';
 
@@ -47,12 +46,10 @@ export function ReviewTab({ progress, onBegin, showFavorites, children }: {
   }, [showFavorites]);
   const reviews = sentenceReviews(progress);
   const weak = course.sentences.filter((sentence) => sentence.core && reviews[sentence.id]?.needsPractice);
-  const empty = Object.keys(reviews).length === 0 && Object.keys(getHangul(progress).items).length === 0 &&
-    dueReviews(progress).length === 0;
   return (
     <main>
       <h1>複習</h1>
-      {empty ? (
+      {!hasReviewContent(progress) ? (
         <section className="card">
           <h2>還沒有可以複習的內容</h2>
           <p>開始練習後，到期複習、句子進度和待加強句子會出現在這裡。</p>

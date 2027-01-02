@@ -1,5 +1,5 @@
 import { answerVisibleQuestion, type StepOptions } from './practice-helper';
-import { savedProgress } from './helpers';
+import { savedProgress, openTab, goHome } from './helpers';
 import { expectNoHorizontalOverflow } from './helpers';
 import { mockSpeech } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
@@ -95,11 +95,6 @@ const saved = (page: Page): Promise<Progress> =>
 const spoken = (page: Page): Promise<string[]> =>
   page.evaluate(() => (window as unknown as { __audio: AudioState }).__audio.spoken);
 
-async function home(page: Page) {
-  await page.getByRole('button', { name: '返回首頁', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
-}
-
 interface Step {
   category: string;
   label: string;
@@ -167,7 +162,7 @@ test('3 月 26 日開始總複習，包含已學對話的完整模擬', async ({
   expectOnlyReview(extra);
   expect(extra.filter((item) => item.dialogue).map((item) => item.label))
     .toEqual(['안녕하세요.', '천천히 말해 주세요.', '다시 한번 말해 주세요.', '對方的最後回應']);
-  await home(page);
+  await goHome(page);
   await expect(today(page)).toContainText('今天的加練已完成');
 });
 
@@ -230,10 +225,10 @@ test('只學過韓文或一個句子時，只複習已學內容', async ({ page 
   const steps = await finish(page);
   expect(steps.map((item) => [item.category, item.label])).toEqual([['複習 · 韓文拼讀', 'ㅏ']]);
 
-  await home(page);
+  await goHome(page);
   await page.getByRole('button', { name: '開始第一堂課' }).click();
   await step(page);
-  await home(page);
+  await goHome(page);
   await setTime(page, '2027-03-29');
   await page.getByRole('button', { name: '開始今日練習' }).click();
   const next = await finish(page);
@@ -272,21 +267,21 @@ test('靜音總複習延後口說與聽力，恢復聲音後補做', async ({ pa
     .toEqual(['다시 한번 말해 주세요.', '천천히 말해 주세요.', '對方的最後回應']);
   expect(await spoken(page)).toEqual([]);
 
-  await home(page);
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await goHome(page);
+  await openTab(page, '複習');
   await expect(page.getByRole('region', { name: '延後的練習' })).toContainText('關閉靜音模式後');
   const reviews = page.getByRole('region', { name: '間隔複習', exact: true });
   await expect(reviews.getByRole('listitem').filter({ has: page.getByText('您好', { exact: true }) }))
     .toContainText('成功口說 1 天');
   await page.getByRole('button', { name: '靜音模式' }).click();
-  await page.getByRole('link', { name: '學習', exact: true }).click();
+  await openTab(page, '學習');
   await page.getByRole('button', { name: '加練總複習' }).click();
   await expect(page.getByRole('heading', { name: '說出「您好」' })).toBeVisible();
   await expect(page.getByRole('button', { name: '顯示答案' })).toBeVisible();
   const extra = await finish(page);
   expectOnlyReview(extra);
-  await home(page);
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await goHome(page);
+  await openTab(page, '複習');
   await expect(page.getByRole('heading', { level: 1, name: '複習', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: '延後的練習' })).toHaveCount(0);
 });
@@ -310,14 +305,14 @@ test('3 月 25 日未完成的練習保留答案，隔天改為總複習', async
 
   const current = await step(page, { advance: false });
   expect(current.label).toBe('안녕하세요.');
-  await home(page);
+  await goHome(page);
   await page.reload();
   await page.getByRole('button', { name: '繼續今日練習' }).click();
   const rest = await finish(page);
   expectOnlyReview(rest);
   expect(rest.map((item) => item.label)).toEqual([previous.label]);
 
-  await home(page);
+  await goHome(page);
   await expect(page.getByText('連續學習 2 天')).toBeVisible();
   await expect(page.getByRole('region', { name: '旅遊情境掌握程度' })).toContainText('已學習 1 句');
   const progress = await saved(page);

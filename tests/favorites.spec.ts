@@ -1,11 +1,11 @@
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { mockSpeech } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('沒有收藏句時顯示空狀態，且無法開始收藏句練習', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await expect(page.getByRole('heading', { name: '收藏句', exact: true })).toBeVisible();
   await expect(page.getByText('目前沒有收藏句。', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: /^(開始|繼續)收藏句練習$/ })).toHaveCount(0);
@@ -13,6 +13,20 @@ test('沒有收藏句時顯示空狀態，且無法開始收藏句練習', async
   await expect(page.getByRole('heading', { name: '收藏句', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回首頁' }).click();
   await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
+});
+
+test('展開句子清單並加入收藏句後，練習按鈕就在收藏句區塊開頭', async ({ page }) => {
+  await page.goto('./#/favorites');
+  const picker = page.getByText('從課程句子中選擇', { exact: true });
+  await picker.click();
+  await page.getByRole('button', { name: '加入收藏：您好', exact: true }).click();
+  const start = page.getByRole('button', { name: '開始收藏句練習' });
+  await expect(start).toBeInViewport();
+  const top = async (locator: typeof start) => (await locator.boundingBox())!.y;
+  expect(await top(start)).toBeLessThan(await top(page.getByRole('list', { name: '收藏句列表' })));
+  expect(await top(start)).toBeLessThan(await top(picker));
+  await start.click();
+  await expect(page.getByText('第 1 / 1 題')).toBeVisible();
 });
 
 test('課程示範與收藏列表可加入及取消收藏句，重新載入後仍保留', async ({ page }) => {
@@ -23,7 +37,7 @@ test('課程示範與收藏列表可加入及取消收藏句，重新載入後�
   await page.reload();
   await expect(page.getByRole('button', { name: '取消收藏：您好', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   const list = page.getByRole('list', { name: '收藏句列表' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await expect(list).toContainText('안녕하세요.');
@@ -59,7 +73,7 @@ test('練習回饋可加入及取消收藏句，保留既有課程進度', async
   await openBasicScenario(page);
   await expect(page.getByText('累積作答紀錄：1 次')).toBeVisible();
   await page.getByRole('link', { name: '返回所有旅遊情境' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   const list = page.getByRole('list', { name: '收藏句列表' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await expect(list).toContainText('안녕하세요.');
@@ -71,7 +85,7 @@ test('練習回饋可加入及取消收藏句，保留既有課程進度', async
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
   await feedback.getByRole('button', { name: '加入收藏：您好。很高興見到您', exact: true }).click();
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await expect(list.getByRole('listitem')).toHaveCount(2);
   await expect(list).toContainText('안녕하세요. 만나서 반가워요.');
 });
@@ -117,7 +131,7 @@ test('完整課程對話可加入及取消收藏句', async ({ page }) => {
   await expect(dialogue.getByRole('button', { name: '加入收藏：您好', exact: true })).toBeVisible();
   await expect(dialogue.getByRole('button', { name: '取消收藏：請再說一次', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   const items = page.getByRole('list', { name: '收藏句列表' }).getByRole('listitem');
   await expect(items).toHaveCount(2);
   await expect(items.nth(0)).toContainText('다시 한번 말해 주세요.');
@@ -132,7 +146,7 @@ test('只練習收藏句，結果更新共用進度與複習安排', async ({ pa
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
   await page.getByRole('button', { name: '返回首頁' }).click();
 
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await page.getByText('從課程句子中選擇', { exact: true }).click();
   await page.getByRole('button', { name: '加入收藏：請再說一次', exact: true }).click();
   await page.getByRole('button', { name: '開始收藏句練習' }).click();
@@ -159,7 +173,7 @@ test('只練習收藏句，結果更新共用進度與複習安排', async ({ pa
   await openBasicScenario(page);
   await expect(page.getByText('本次已完成 1 / 8 題')).toBeVisible();
   await page.getByRole('link', { name: '返回所有旅遊情境' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   const review = page.getByRole('region', { name: '間隔複習', exact: true });
   const card = review.getByRole('listitem').filter({ has: page.getByText('請再說一次', { exact: true }) });
   await expect(card).toContainText('需要再練習');
@@ -168,7 +182,7 @@ test('只練習收藏句，結果更新共用進度與複習安排', async ({ pa
   await page.clock.setSystemTime(new Date('2026-12-28T10:00:00+08:00'));
   await page.reload();
   await expect(review).toContainText('今天有 2 項到期複習。');
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await page.getByRole('button', { name: '開始收藏句練習' }).click();
   await expect(page.getByRole('heading', { name: '說出「請再說一次」' })).toBeVisible();
   await page.getByRole('button', { name: '顯示答案' }).click();
@@ -177,7 +191,7 @@ test('只練習收藏句，結果更新共用進度與複習安排', async ({ pa
   await page.getByRole('button', { name: '完成收藏句練習' }).click();
   await page.getByRole('button', { name: '回到首頁' }).click();
   await page.reload();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await expect(card).toContainText('成功口說 1 天');
   await expect(card).toContainText('複習日期：2026-12-29');
   await expect(review).toContainText('今天有 1 項到期複習。');
@@ -194,7 +208,7 @@ test('收藏句練習支援靜音模式，接續時只練習目前的收藏句',
   await page.goto('./');
   await page.getByRole('button', { name: '靜音模式' }).click();
   await checkLayout();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await checkLayout();
   await page.getByText('從課程句子中選擇', { exact: true }).click();
   await checkLayout();
@@ -216,7 +230,7 @@ test('收藏句練習支援靜音模式，接續時只練習目前的收藏句',
   await checkLayout();
 
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   const list = page.getByRole('list', { name: '收藏句列表' });
   await list.getByRole('button', { name: '取消收藏：請說慢一點', exact: true }).click();
   await page.reload();
@@ -247,7 +261,7 @@ test('收藏句練習支援靜音模式，接續時只練習目前的收藏句',
   await checkLayout();
 
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await expect(page.getByRole('region', { name: '延後的練習' })).toContainText('有 1 題延後的口說與聽力練習');
 });
 
@@ -293,7 +307,7 @@ test('示範時取消收藏會略過該句，失敗的收藏句會在同次練�
   await expect(page.getByText('口說回想 · 再練一次', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '說出「請說慢一點」' })).toBeVisible();
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await openTab(page, '複習');
   await page.getByRole('list', { name: '收藏句列表' }).getByRole('button', { name: '取消收藏：請說慢一點', exact: true }).click();
   await expect(page.getByText('目前沒有收藏句。', { exact: false })).toBeVisible();
   await page.goBack();

@@ -9,6 +9,8 @@ type SpokenItem = Sentence | HangulItem;
 /** Items prefer their pre-generated audio and fall back to the built-in voice. */
 export type SpeechSource = SpokenItem | SpokenItem[];
 
+type PlaybackListener = (playing: boolean, failed: boolean) => void;
+
 interface SpeechContextValue {
   silent: boolean;
   silence: () => void;
@@ -19,7 +21,8 @@ interface SpeechContextValue {
   stop: () => void;
   onBeforeSpeak: (listener: () => void) => () => void;
   isPlaying: () => boolean;
-  onPlaybackChange: (listener: (playing: boolean) => void) => () => void;
+  /** `failed` is true when playback ended because the item could not be played. */
+  onPlaybackChange: (listener: PlaybackListener) => () => void;
 }
 
 interface Item {
@@ -101,12 +104,12 @@ export function useSpeechController(
   // iOS only lets an element play outside a tap after that same element played during one.
   const playerRef = useRef<HTMLAudioElement | null>(null);
   const [beforeSpeak] = useState(() => new Set<() => void>());
-  const [playbackListeners] = useState(() => new Set<(playing: boolean) => void>());
-  function setPlayback(value: boolean) {
-    for (const listener of playbackListeners) listener(value);
+  const [playbackListeners] = useState(() => new Set<PlaybackListener>());
+  function setPlayback(value: boolean, failed = false) {
+    for (const listener of playbackListeners) listener(value, failed);
   }
 
-  function onPlaybackChange(listener: (playing: boolean) => void) {
+  function onPlaybackChange(listener: PlaybackListener) {
     playbackListeners.add(listener);
     return () => {
       playbackListeners.delete(listener);
@@ -185,7 +188,7 @@ export function useSpeechController(
     playbackRef.current = null;
     if (completed) playback.onEnd?.();
     else playback.onFail?.();
-    setPlayback(false);
+    setPlayback(false, !completed);
   }
 
   function advance(playback: Playback) {
@@ -309,11 +312,19 @@ export function useSpeech(): SpeechContextValue {
   return context;
 }
 
+const ReplayFirstContext = createContext(false);
+
+/** Puts the replay control first for layouts that show it as the main playback button. */
+export function ReplayFirstProvider({ children }: { children: ReactNode }) {
+  return <ReplayFirstContext.Provider value={true}>{children}</ReplayFirstContext.Provider>;
+}
+
 export function SpeechControls({ source, compact = false }: {
   source: SpeechSource;
   compact?: boolean;
 }) {
   const speech = useSpeech();
+  const replayFirst = useContext(ReplayFirstContext);
   if (speech.silent) return null;
   const available = speech.canSpeak(source);
   const slow = speech.canSpeak(source, 'slow');
@@ -327,18 +338,22 @@ export function SpeechControls({ source, compact = false }: {
       </div>
     );
   }
+  const replay = (
+    <button className="secondary speech-replay" disabled={!available} onClick={() => speech.speak(source)}>
+      重播
+    </button>
+  );
   return (
     <div className="speech">
       <div className="speech-controls">
+        {replayFirst && replay}
         <button className="secondary" disabled={!slow} aria-pressed={speech.speed === 'slow'} onClick={() => speech.speak(source, 'slow')}>
           慢速朗讀
         </button>
         <button className="secondary" disabled={!normal} aria-pressed={speech.speed === 'normal'} onClick={() => speech.speak(source, 'normal')}>
           正常朗讀
         </button>
-        <button className="secondary" disabled={!available} onClick={() => speech.speak(source)}>
-          重播
-        </button>
+        {!replayFirst && replay}
       </div>
       {!slow && !normal && (
         <p className="notice">

@@ -1,4 +1,4 @@
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow, openTab } from './helpers';
 import { mockSpeech } from './helpers';
 import { openBasicScenario } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
@@ -53,7 +53,7 @@ test('跳過母音測驗後可立即開始旅遊句子，韓文課程從簡短�
   await page.getByRole('button', { name: '返回首頁' }).click();
   await page.reload();
   await expect(page.getByRole('button', { name: '開始母音測驗' })).toHaveCount(0);
-  await page.getByRole('link', { name: '韓文', exact: true }).click();
+  await openTab(page, '韓文');
   await page.getByRole('button', { name: '開始簡短母音複習' }).click();
   await expect(page.getByText('第 1 / 4 題')).toBeVisible();
   await expect(page.getByRole('region', { name: '韓文示範' })).toContainText('ㅏ');
@@ -75,7 +75,7 @@ test('完成母音測驗後可立即開始旅遊句子，隔天可複習答對�
   await expect(page.getByText('annyeonghaseyo.', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '韓文', exact: true }).click();
+  await openTab(page, '韓文');
   await expect(page.getByText('下一次複習：2026-12-28')).toBeVisible();
   await expect(page.getByRole('button', { name: '開始韓文複習' })).toHaveCount(0);
 
@@ -259,7 +259,7 @@ test('韓文練習保存提示與中斷進度，並保留既有旅遊課程進�
   await page.getByRole('button', { name: '下一題' }).click();
   await page.getByRole('button', { name: '返回首頁' }).click();
 
-  await page.getByRole('link', { name: '韓文', exact: true }).click();
+  await openTab(page, '韓文');
   await page.getByRole('button', { name: '開始送氣音', exact: true }).click();
   await page.getByRole('button', { name: '開始作答' }).click();
   await expect(page.getByText('ka', { exact: true })).toHaveCount(1);

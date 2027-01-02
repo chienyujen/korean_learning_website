@@ -98,10 +98,11 @@ export function useResponseTimer(options: Options) {
       pause();
       save();
     };
-    const unsubscribe = speechRef.current.onPlaybackChange((playing) => {
+    const unsubscribe = speechRef.current.onPlaybackChange((playing, failed) => {
       pause();
       state.current.audioPlaying = playing;
-      if (!playing && latest.current.requiresAudio) state.current.audioCompleted = true;
+      // A failed playback locks the answer again, so the timer waits for the next one.
+      if (!playing && latest.current.requiresAudio) state.current.audioCompleted = !failed;
       sync();
     });
 

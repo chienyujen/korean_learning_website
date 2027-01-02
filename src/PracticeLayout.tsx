@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import { ReplayFirstProvider } from './speech';
 import './practice-layout.css';
 
 interface PracticeShell {
@@ -52,7 +53,7 @@ export function PracticeLayout({
           <span className="practice-title">{shell.category ?? title}</span>
           <span className="practice-count">{progressText}</span>
         </div>
-        {children}
+        <ReplayFirstProvider>{children}</ReplayFirstProvider>
       </main>
       <footer className="actions">{actions}</footer>
     </div>

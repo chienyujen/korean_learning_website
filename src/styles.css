@@ -918,6 +918,18 @@ progress::-moz-progress-bar {
   min-width: 0;
 }
 
+.backup-section h3 {
+  margin-top: 0;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.backup-confirm h4 {
+  margin-top: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
 .backup-file {
   position: relative;
   display: flex;

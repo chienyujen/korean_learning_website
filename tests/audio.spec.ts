@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { clips, finishClip, mockClips, withoutClips } from './audio-helper';
-import { mockSpeech, openBasicScenario, savedProgress } from './helpers';
+import { mockSpeech, openBasicScenario, savedProgress, button } from './helpers';
 
 const builtIn = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-
 async function openCompletedLesson(page: Page) {
   await page.goto('./');
   const progress = savedProgress({

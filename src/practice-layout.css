@@ -84,14 +84,13 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.practice-layout .speech-controls button:last-child,
+.practice-layout .speech-controls .speech-replay,
 .practice-layout .listening-controls .primary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
   grid-column: 1 / -1;
-  order: -1;
   width: 100%;
   min-height: 76px;
   border-radius: 22px;
@@ -101,7 +100,7 @@
   font-weight: 800;
 }
 
-.practice-layout .speech-controls button:last-child::before,
+.practice-layout .speech-controls .speech-replay::before,
 .practice-layout .listening-controls .primary::before {
   content: "";
   flex: none;
@@ -113,7 +112,7 @@
   --speaker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3z'/%3E%3Cpath d='M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
-.practice-layout .feedback .speech-controls button:last-child {
+.practice-layout .feedback .speech-controls .speech-replay {
   min-height: 60px;
   font-size: 1.15rem;
 }
