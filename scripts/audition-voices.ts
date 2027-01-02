@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,12 +17,16 @@ const lines = dialogue.sentenceIds.map((id) => getSentence(id));
 const text = lines.map((line) => line.korean).join('\n');
 
 const escape = (value: string) => value.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
-const fileName = (name: string, speed: string) => `${name}-${speed}.mp3`;
+// The hash keeps a cached sample from being reused after the text or rate changes.
+function fileName(name: string, speed: { id: string; rate: number }): string {
+  const hash = createHash('sha256').update(`${speed.rate}\n${text}`).digest('hex').slice(0, 8);
+  return `${name}-${speed.id}-${hash}.mp3`;
+}
 
-function section(): string {
+function femaleVoicesSection(): string {
   const cards = candidates.map((name) => `
     <section><h3>${name}</h3>
-      ${speeds.map((speed) => `<label>${speed.label}<audio controls preload="none" src="${fileName(name, speed.id)}"></audio></label>`).join('')}
+      ${speeds.map((speed) => `<label>${speed.label}<audio controls preload="none" src="${fileName(name, speed)}"></audio></label>`).join('')}
     </section>`).join('');
   return `<h2>女聲</h2><div class="grid">${cards}</div>`;
 }
@@ -40,7 +45,7 @@ li{margin:6px 0}small{display:block}
 <h1>韓語聲音試聽</h1>
 <p>每個聲音都朗讀同一段對話「${escape(dialogue.title)}」。</p>
 <ol>${lines.map((line) => `<li><span lang="ko">${escape(line.korean)}</span><small>${escape(line.chinese)}</small></li>`).join('')}</ol>
-${section()}
+${femaleVoicesSection()}
 <script>
 document.addEventListener('play', (event) => {
   for (const audio of document.querySelectorAll('audio')) if (audio !== event.target) audio.pause();
@@ -61,10 +66,10 @@ async function main() {
   mkdirSync(outputDir, { recursive: true });
   for (const name of candidates) {
     for (const speed of speeds) {
-      const file = join(outputDir, fileName(name, speed.id));
+      const file = join(outputDir, fileName(name, speed));
       if (existsSync(file)) continue;
       writeFileSync(file, await tts.synthesize(text, chirpVoice(name), speed.rate));
-      console.log(`已產生 ${fileName(name, speed.id)}`);
+      console.log(`已產生 ${fileName(name, speed)}`);
     }
   }
   const index = join(outputDir, 'index.html');

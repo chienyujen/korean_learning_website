@@ -226,7 +226,7 @@ Status: ready-for-agent
 ## Further Notes
 
 - This spec supersedes the original spec's exclusion of pre-generated audio, its warm visual design, its system dark mode, and its home screen layout.
-- The Google Cloud project and credential location are known to the owner and are intentionally omitted here because the repository is public. The credentials have not been verified yet.
+- The Google Cloud project and credential location are known to the owner and are intentionally omitted here because the repository is public.
 - The course is small, so generation is expected to fit within Google Cloud's free tier. Confirm current pricing before bulk generation.
 - On iPhone, media playback may behave differently from built-in speech with the ring/silent switch. Check this on the device.
 - Domain terminology is defined in the project glossary.
