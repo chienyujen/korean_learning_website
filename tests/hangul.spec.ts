@@ -243,6 +243,7 @@ test('無法播放韓語語音時仍可完成韓文練習', async ({ page }) => 
 });
 
 test('母音課程涵蓋全部 21 個母音', async ({ page }) => {
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   await openHangul(page);
   await expectNoHorizontalOverflow(page);

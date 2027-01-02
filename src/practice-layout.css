@@ -52,6 +52,15 @@
   min-width: 0;
 }
 
+.practice-layout .progress-row:has(.practice-subtitle) {
+  align-items: flex-start;
+}
+
+.practice-subtitle {
+  display: block;
+  margin-top: 4px;
+}
+
 .practice-count {
   flex: none;
   white-space: nowrap;
@@ -73,6 +82,11 @@
 .practice-layout .korean.large {
   font-size: clamp(2.3rem, 11.5vw, 2.8rem);
   line-height: 1.35;
+}
+
+.practice-layout .korean.large.hangul-letter {
+  font-size: clamp(3.2rem, 17vw, 4.2rem);
+  line-height: 1.2;
 }
 
 .practice-layout .word,
@@ -110,6 +124,19 @@
   -webkit-mask: var(--speaker-icon) center / contain no-repeat;
   mask: var(--speaker-icon) center / contain no-repeat;
   --speaker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3z'/%3E%3Cpath d='M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.practice-layout .simulation-partner {
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.practice-layout .simulation-partner .hint-area {
+  margin-top: 12px;
+}
+
+.practice-layout .simulation-partner .listening-controls .primary {
+  min-height: 72px;
 }
 
 .practice-layout .feedback .speech-controls .speech-replay {

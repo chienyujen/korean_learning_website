@@ -37,8 +37,7 @@ export async function answerVisibleQuestion(
   let dialogue: string | undefined;
 
   if (flow.finalWeek && category.includes('對話模擬')) {
-    const progressText = await page.locator('main .progress-row').innerText();
-    dialogue = progressText.split('\n')[0].replace('對話模擬 · ', '').trim();
+    dialogue = (await page.locator('main .progress-row .practice-subtitle').innerText()).trim();
     const play = page.getByRole('button', { name: '播放對方的韓語' });
     if (await play.isVisible()) await play.click();
     if (heading === '對方的最後回應') {

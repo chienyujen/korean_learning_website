@@ -1,5 +1,6 @@
+import { PracticeLayout } from './PracticeLayout';
 import { course, getSentence } from './content';
-import { currentExercise, EXTRA_LESSON_ID, isDailyLesson, isSilentSubstitute, listeningSpeed, nextExercise, recordAnswer, rolloverSession, simulationDialogueId, simulationUnlocked, silentExerciseType, startSimulation, updateSession, type Attempt, type Progress, type SpeakingRating, type SpeechSpeed } from './progress';
+import { currentExercise, EXTRA_LESSON_ID, isDailyLesson, isSilentSubstitute, listeningSpeed, nextExercise, recordAnswer, rolloverSession, simulationDialogueId, simulationUnlocked, silentExerciseType, startSimulation, updateSession, type Attempt, type Progress, type Session, type SpeakingRating, type SpeechSpeed } from './progress';
 import { getSimulationTurn, simulationLessonId, simulationScripts, type SimulationTurn } from './simulation-content';
 import { SpeechControls, useSpeech } from './speech';
 import { Recorder } from './Recorder';
@@ -105,6 +106,16 @@ export function playTurn(
   if (started) change({ partnerPlayed: true });
 }
 
+function simulationOpen(progress: Progress, session: Session): boolean {
+  const dialogueId = simulationDialogueId(session);
+  return course.dialogues.some((item) => item.id === dialogueId) && simulationUnlocked(progress, dialogueId);
+}
+
+/** Whether DialogueSimulation renders this session inside PracticeLayout. */
+export function simulationUsesPracticeLayout(progress: Progress, session: Session): boolean {
+  return simulationOpen(progress, session) && Boolean(getSimulationTurn(session.queue[session.position]));
+}
+
 export function DialogueSimulation({
   progress,
   session,
@@ -113,9 +124,7 @@ export function DialogueSimulation({
 }: PracticeProps & {
   onHome: () => void;
 }) {
-  const dialogueId = simulationDialogueId(session);
-  const dialogue = course.dialogues.find((item) => item.id === dialogueId);
-  if (!dialogue || !simulationUnlocked(progress, dialogueId)) {
+  if (!simulationOpen(progress, session)) {
     return (
       <>
         <main>
@@ -150,7 +159,11 @@ function SimulationTurnView({
   const exercise = currentExercise(session)!;
   const learner = turn.learnerId ? getSentence(turn.learnerId) : undefined;
   const partners = turn.partnerIds.map(getSentence);
-  const available = partners.length > 0 && speech.canSpeak(partners, listeningSpeed(progress, turn.partnerIds[0]));
+  const partnerSpeed = partners.length > 0 ? listeningSpeed(progress, turn.partnerIds[0]) : 'slow';
+  const available = partners.length > 0 && speech.canSpeak(partners, partnerSpeed);
+  // Once the answer is shown, the learner's own replay becomes the prominent control.
+  const revealed = session.stage === 'feedback' || Boolean(session.answerRevealed);
+  const replaySpeeds: SpeechSpeed[] = partnerSpeed === 'normal' && !revealed ? ['normal', 'slow'] : ['slow', 'normal'];
   const silent = isSilentSubstitute(progress, session);
   const attempt = progress.attempts.find((item) => item.id === session.lastAttemptId);
   const learnerTurns = script?.turns.filter((item) => item.learnerId) ?? [];
@@ -228,15 +241,64 @@ function SimulationTurnView({
   }
 
   return (
-    <>
-      <main>
-        <div className="progress-row">
-          <span>對話模擬 · {dialogue?.title}</span>
-          <span>
-            {session.retry ? '再練一次' : learner ? `第 ${turnIndex + 1} / ${learnerTurns.length} 回合` : '對話結尾'}
-          </span>
-        </div>
-        <progress max={session.queue.length} value={session.position} aria-label="對話模擬進度" />
+    <PracticeLayout
+      title={`對話模擬 · ${dialogue?.title}`}
+      subtitle={dialogue?.title}
+      completed={session.position}
+      total={session.queue.length}
+      progressLabel="對話模擬進度"
+      progressText={session.retry ? '再練一次' : learner ? `第 ${turnIndex + 1} / ${learnerTurns.length} 回合` : '對話結尾'}
+      actions={<>
+        {!learner && (
+          <button className="primary" disabled={needsAudio} onClick={advance}>
+            {isLast ? '完成對話模擬' : '繼續重練'}
+          </button>
+        )}
+        {learner && session.stage === 'question' && silent && silentExerciseType(exercise) === 'ordering' && (
+          <button
+            className="primary"
+            disabled={selected.length !== learner.words.length}
+            onClick={() => {
+              const { answer, correct } = checkWordOrder(learner, selected);
+              submitSilent(answer, correct);
+            }}
+          >
+            確認答案
+          </button>
+        )}
+        {learner && session.stage === 'question' && !silent && (
+          session.answerRevealed ? (
+            <div className="rating-actions" role="group" aria-label="口說自評">
+              {(Object.keys(ratingLabels) as SpeakingRating[]).map((rating) => (
+                <button className="secondary" key={rating} onClick={() => rate(rating)}>
+                  {ratingLabels[rating]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button className="primary" disabled={needsAudio} onClick={revealAnswer}>顯示答案</button>
+          )
+        )}
+        {learner && session.stage === 'feedback' && (
+          <>
+            <button className="secondary" onClick={() => {
+              speech.stop();
+              setSelected([]);
+              setRetryCount((value) => value + 1);
+              update((current) => updateSession(current, lessonId, {
+                stage: 'question',
+                usedHint: false,
+                retry: true,
+                answerRevealed: false,
+                speakingHints: [],
+                timing: undefined,
+              }));
+            }}>再練一次</button>
+            <button className="primary" onClick={advance}>{isLast ? '完成對話模擬' : '下一回合'}</button>
+          </>
+        )}
+      </>}
+    >
         {script?.variation && <p className="eyebrow">變化對話 · 留意對方這次的回應</p>}
         {session.carriedOver && session.position === 0 && (
           <p className="notice">先前完成的作答已保留，今天從剩下的回合繼續。</p>
@@ -269,12 +331,16 @@ function SimulationTurnView({
                   </button>
                 ) : (
                   <>
-                    <button className="secondary" disabled={!speech.canSpeak(partners, 'slow')} onClick={() => play('slow')}>
-                      慢速朗讀
-                    </button>
-                    <button className="secondary" disabled={!speech.canSpeak(partners, 'normal')} onClick={() => play('normal')}>
-                      正常朗讀
-                    </button>
+                    {replaySpeeds.map((speed) => (
+                      <button
+                        key={speed}
+                        className={speed === partnerSpeed && !revealed ? 'primary' : 'secondary'}
+                        disabled={!speech.canSpeak(partners, speed)}
+                        onClick={() => play(speed)}
+                      >
+                        {speed === 'slow' ? '慢速朗讀' : '正常朗讀'}
+                      </button>
+                    ))}
                   </>
                 )}
               </div>
@@ -387,58 +453,7 @@ function SimulationTurnView({
         {learner && !silent && exercise.type === 'speaking' && (
           <Recorder key={retryCount} stage={session.stage === 'question' && session.answerRevealed ? 'revealed' : session.stage} />
         )}
-      </main>
-      <footer className="actions">
-        {!learner && (
-          <button className="primary" disabled={needsAudio} onClick={advance}>
-            {isLast ? '完成對話模擬' : '繼續重練'}
-          </button>
-        )}
-        {learner && session.stage === 'question' && silent && silentExerciseType(exercise) === 'ordering' && (
-          <button
-            className="primary"
-            disabled={selected.length !== learner.words.length}
-            onClick={() => {
-              const { answer, correct } = checkWordOrder(learner, selected);
-              submitSilent(answer, correct);
-            }}
-          >
-            確認答案
-          </button>
-        )}
-        {learner && session.stage === 'question' && !silent && (
-          session.answerRevealed ? (
-            <div className="rating-actions" role="group" aria-label="口說自評">
-              {(Object.keys(ratingLabels) as SpeakingRating[]).map((rating) => (
-                <button className="secondary" key={rating} onClick={() => rate(rating)}>
-                  {ratingLabels[rating]}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <button className="primary" disabled={needsAudio} onClick={revealAnswer}>顯示答案</button>
-          )
-        )}
-        {learner && session.stage === 'feedback' && (
-          <>
-            <button className="secondary" onClick={() => {
-              speech.stop();
-              setSelected([]);
-              setRetryCount((value) => value + 1);
-              update((current) => updateSession(current, lessonId, {
-                stage: 'question',
-                usedHint: false,
-                retry: true,
-                answerRevealed: false,
-                speakingHints: [],
-                timing: undefined,
-              }));
-            }}>再練一次</button>
-            <button className="primary" onClick={advance}>{isLast ? '完成對話模擬' : '下一回合'}</button>
-          </>
-        )}
-      </footer>
-    </>
+    </PracticeLayout>
   );
 }
 

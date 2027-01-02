@@ -1,9 +1,9 @@
 import { useRef, type ReactNode } from 'react';
 import { course, getSentence, type Lesson } from './content';
-import { DialogueSimulation, playTurn as playSimulationTurn, SimulationSummary } from './DialogueSimulation';
+import { DialogueSimulation, playTurn as playSimulationTurn, SimulationSummary, simulationUsesPracticeLayout } from './DialogueSimulation';
 import { SpeechProvider, useSpeechController } from './speech';
 import { AssessmentView, HangulHome, HangulPractice } from './Hangul';
-import { getHangul, leaveHangul } from './hangul-progress';
+import { getHangul, isActive, leaveHangul } from './hangul-progress';
 import { getHangulItem } from './hangul-content';
 import { FavoritesView } from './Favorites';
 import { HangulReviewQuestion, hangulReviewId } from './ReviewPanel';
@@ -168,11 +168,11 @@ export default function App() {
           onStart={() => begin(getLesson(FAVORITES_LESSON_ID)!)}
         />
       </ReviewTab>
-    ) : hangulRoute === 'assessment' ? screen('practice', 
+    ) : hangulRoute === 'assessment' ? screen(progress.assessment?.status === 'in-progress' ? 'layout' : 'practice', 
       <AssessmentView progress={progress} update={update} onTravel={() => begin(course.lessons[0])} />
     ) : hangulRoute === 'hangul' ? screen('tabs', 
       <HangulHome progress={progress} update={update} />
-    ) : hangulRoute?.startsWith('hangul/') ? screen(hangulSession ? 'practice' : 'tabs', 
+    ) : hangulRoute?.startsWith('hangul/') ? screen(!hangulSession ? 'tabs' : isActive(hangulSession) ? 'layout' : 'practice', 
       <HangulPractice
         key={hangulRoute}
         progress={progress}
@@ -198,7 +198,7 @@ export default function App() {
       <SimulationSummary progress={progress} session={session} update={update} onHome={goHome} />
     ) : dailyRoute && session && session.position >= session.queue.length ? screen('practice', 
       <DailySummary progress={progress} session={session} onHome={goHome} onStart={beginDaily} />
-    ) : lesson && session?.simulation ? screen('practice', 
+    ) : lesson && session?.simulation ? screen(simulationUsesPracticeLayout(progress, session) ? 'layout' : 'practice', 
       <DialogueSimulation
         key={`${session.id}-${session.position}`}
         progress={progress}
@@ -206,7 +206,7 @@ export default function App() {
         update={update}
         onHome={goHome}
       />
-    ) : lesson && session && hangulReviewId(session) ? screen('practice', 
+    ) : lesson && session && hangulReviewId(session) ? screen('layout', 
       <HangulReviewQuestion
         key={`${session.id}-${session.position}`}
         progress={progress}
@@ -262,7 +262,7 @@ export default function App() {
           <ExportButtons getProgress={() => progressRef.current} />
         </section>
       )}
-      {hangulRoute?.startsWith('hangul/') && (
+      {hangulRoute?.startsWith('hangul/') && !hangulSession && (
         <div className="hangul-toolbar">
           <a className="secondary-link" href="#/hangul">返回韓文課程列表</a>
         </div>

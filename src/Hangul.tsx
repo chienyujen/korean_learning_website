@@ -1,3 +1,4 @@
+import { PracticeLayout } from './PracticeLayout';
 import { useState } from 'react';
 import { getHangulItem, hangulLessons, QUICK_VOWELS, vowelAssessmentOptions, vowelItems, vowelLetters, type HangulItem } from './hangul-content';
 import {
@@ -19,7 +20,7 @@ import {
 import type { Progress } from './progress';
 import { SpeechControls, useSpeech } from './speech';
 import { type UpdateProgress } from './practice-ui';
-import { HangulDemo, HangulFeedback, HangulQuestion } from './HangulPracticeParts';
+import { HangulDemo, HangulFeedback, HangulQuestion, hangulSize } from './HangulPracticeParts';
 import { type ProgressProps } from './practice-ui';
 
 
@@ -76,13 +77,18 @@ export function AssessmentView({
     const index = assessment.answers.length;
     const vowel = vowelLetters[index];
     return (
-      <>
-        <main>
-          <div className="progress-row">
-            <span>母音測驗</span>
-            <span>第 {index + 1} / {vowelLetters.length} 題</span>
-          </div>
-          <progress max={vowelLetters.length} value={index} aria-label="測驗進度" />
+      <PracticeLayout
+        title="母音測驗"
+        completed={index}
+        total={vowelLetters.length}
+        progressLabel="測驗進度"
+        actions={<>
+          <button className="secondary" onClick={() => update((current) => answerAssessment(current, vowel.id, null))}>
+            不確定
+          </button>
+          <button className="text-button" onClick={() => update(skipAssessment)}>跳過測驗</button>
+        </>}
+      >
           <h1>這個母音怎麼讀？</h1>
           <div className="card demonstration">
             <p className="korean large hangul-letter" lang="ko" aria-label="測驗母音">{vowel.letter}</p>
@@ -94,14 +100,7 @@ export function AssessmentView({
               </button>
             ))}
           </div>
-        </main>
-        <footer className="actions">
-          <button className="secondary" onClick={() => update((current) => answerAssessment(current, vowel.id, null))}>
-            不確定
-          </button>
-          <button className="text-button" onClick={() => update(skipAssessment)}>跳過測驗</button>
-        </footer>
-      </>
+      </PracticeLayout>
     );
   }
 
@@ -112,10 +111,7 @@ export function AssessmentView({
           <h1>已跳過母音測驗</h1>
           <p className="lead">韓文課程會從簡短的母音複習開始。您現在也可以直接學習旅遊句子。</p>
         </main>
-        <footer className="actions hangul-actions">
-          <button className="primary" onClick={onTravel}>開始旅遊句子</button>
-          <button className="secondary" onClick={() => goTo('hangul')}>開始韓文課程</button>
-        </footer>
+        <AssessmentActions onTravel={onTravel} />
       </>
     );
   }
@@ -150,11 +146,18 @@ export function AssessmentView({
         </section>
         <p className="lead">您現在可以開始旅遊句子，或繼續學習韓文拼讀。</p>
       </main>
-      <footer className="actions hangul-actions">
-        <button className="primary" onClick={onTravel}>開始旅遊句子</button>
-        <button className="secondary" onClick={() => goTo('hangul')}>開始韓文課程</button>
-      </footer>
+      <AssessmentActions onTravel={onTravel} />
     </>
+  );
+}
+
+function AssessmentActions({ onTravel }: { onTravel: () => void }) {
+  return (
+    <footer className="actions assessment-actions">
+      <button className="secondary" onClick={() => goTo('hangul')}>開始韓文課程</button>
+      <button className="secondary" onClick={() => goTo('')}>回到首頁</button>
+      <button className="primary" onClick={onTravel}>開始旅遊句子</button>
+    </footer>
   );
 }
 
@@ -318,8 +321,9 @@ export function HangulPractice({
             )}
           </section>
         </main>
-        <footer className="actions">
-          <button className="primary" onClick={() => goTo('hangul')}>返回韓文課程</button>
+        <footer className="actions hangul-actions">
+          <button className="primary" onClick={() => goTo('')}>回到首頁</button>
+          <button className="secondary" onClick={() => goTo('hangul')}>返回韓文課程</button>
         </footer>
       </>
     );
@@ -345,13 +349,38 @@ export function HangulPractice({
   }
 
   return (
-    <>
-      <main>
-        <div className="progress-row">
-          <span>{hangulTitle(lessonId)}</span>
-          <span>第 {session.position + 1} / {session.queue.length} 題</span>
-        </div>
-        <progress max={session.queue.length} value={session.position} aria-label="韓文課程進度" />
+    <PracticeLayout
+      title={hangulTitle(lessonId)}
+      completed={session.position}
+      total={session.queue.length}
+      progressLabel="韓文課程進度"
+      actions={<>
+        {session.stage === 'demo' && (
+          <button className="primary" onClick={() => {
+            speech.stop();
+            update((current) => finishHangulDemo(current, lessonId));
+          }}>
+            開始作答
+          </button>
+        )}
+        {session.stage === 'feedback' && (
+          <>
+            <button className="secondary" onClick={() => {
+              speech.stop();
+              update((current) => updateHangulSession(current, lessonId, {
+                stage: 'question',
+                usedHint: false,
+                retry: true,
+                selected: null,
+              }));
+            }}>
+              再練一次
+            </button>
+            <button className="primary" onClick={advance}>{isLast ? '完成課程' : '下一題'}</button>
+          </>
+        )}
+      </>}
+    >
         {session.carriedOver && session.position === 0 && (
           <p className="notice">先前完成的作答已保留，今天從剩下的題目繼續。</p>
         )}
@@ -377,34 +406,7 @@ export function HangulPractice({
             {session.retry && <p className="muted">這次重練用於加強記憶。</p>}
           </HangulFeedback>
         )}
-      </main>
-      <footer className="actions">
-        {session.stage === 'demo' && (
-          <button className="primary" onClick={() => {
-            speech.stop();
-            update((current) => finishHangulDemo(current, lessonId));
-          }}>
-            開始作答
-          </button>
-        )}
-        {session.stage === 'feedback' && (
-          <>
-            <button className="secondary" onClick={() => {
-              speech.stop();
-              update((current) => updateHangulSession(current, lessonId, {
-                stage: 'question',
-                usedHint: false,
-                retry: true,
-                selected: null,
-              }));
-            }}>
-              再練一次
-            </button>
-            <button className="primary" onClick={advance}>{isLast ? '完成課程' : '下一題'}</button>
-          </>
-        )}
-      </footer>
-    </>
+    </PracticeLayout>
   );
 }
 
@@ -412,7 +414,7 @@ function HangulCard({ item, showRomanization }: { item: HangulItem; showRomaniza
   const [revealed, setRevealed] = useState(false);
   return (
     <div className="card demonstration">
-      <p className={`korean large ${item.korean.length > 3 ? 'hangul-phrase' : 'hangul-letter'}`} lang="ko">{item.korean}</p>
+      <p className={hangulSize(item.korean)} lang="ko">{item.korean}</p>
       {(showRomanization || revealed) && <p className="romanization">{item.romanization}</p>}
       <p className="translation">{item.meaning}</p>
       {!showRomanization && !revealed && (
