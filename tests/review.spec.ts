@@ -47,7 +47,7 @@ async function setup(page: Page, sentences = ['hello']) {
 
 async function setDay(page: Page, day: number) {
   await page.clock.setSystemTime(at(day));
-  await page.goto('./#/');
+  await page.goto('./#/review');
   await page.reload();
 }
 
@@ -107,6 +107,7 @@ test('同一句完成兩次回想後開始計時，超時仍可完成並暫停�
   await expect(page.getByRole('region', { name: '作答回饋' })).toContainText('2027-01-01');
   await next(page);
   await page.getByRole('button', { name: '回到首頁' }).click();
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   await expect(sentenceCard(page)).toContainText('成功口說 2 天');
 });
 
@@ -115,6 +116,8 @@ const feedback = (page: Page) => page.getByRole('region', { name: '作答回饋'
 async function home(page: Page) {
   await page.getByRole('button', { name: '返回首頁' }).click();
   await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
+  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '複習' })).toBeVisible();
 }
 
 async function startReview(page: Page) {
@@ -149,6 +152,7 @@ test('不同日期成功口說並通過對應聽力後掌握句子，失敗會�
   await expect(sentenceCard(page)).toContainText('成功口說 1 天');
 
   // Repeating the whole lesson on the same day still counts as one successful day.
+  await page.getByRole('link', { name: '學習', exact: true }).click();
   await page.getByRole('button', { name: '再練一次整堂課' }).click();
   await page.getByRole('button', { name: '안녕하세요.', exact: true }).click();
   await home(page);
@@ -178,6 +182,7 @@ test('不同日期成功口說並通過對應聽力後掌握句子，失敗會�
   await expect(sentenceCard(page)).toContainText('成功口說 3 天');
   await expect(sentenceCard(page)).not.toContainText('已掌握');
 
+  await page.getByRole('link', { name: '學習', exact: true }).click();
   await openBasicScenario(page);
   await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
   await listenHello(page, '您好。很高興見到您。', true);
@@ -270,7 +275,7 @@ test('反應較慢的句子優先複習，到期複習包含句子與韓文並�
   }
   await home(page);
 
-  await page.getByRole('link', { name: '開啟韓文課程' }).click();
+  await page.getByRole('link', { name: '韓文', exact: true }).click();
   await page.getByRole('button', { name: '開始簡短母音複習' }).click();
   for (const answer of ['a', 'eo', 'o', 'eu']) {
     await page.getByRole('button', { name: '開始作答' }).click();
@@ -379,6 +384,7 @@ test('語音提示播放結束後才開始計時，提交答案時停止', async
   for (const day of [0, 1]) {
     if (day > 0) await setDay(page, day);
     if (day === 0) {
+      await page.getByRole('link', { name: '學習', exact: true }).click();
       await openBasicScenario(page);
       await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
     }

@@ -1,8 +1,7 @@
 import { course, listeningLessons, type Lesson, type Scenario } from './content';
 import { SimulationEntry } from './DialogueSimulation';
 import { AssessmentInvitation } from './Hangul';
-import { ReviewHome } from './ReviewPanel';
-import { DEFERRED_LESSON_ID, EXTRA_LESSON_ID, isDailyLesson, getLesson, isAnswered, REVIEW_LESSON_ID, type Progress } from './progress';
+import { DEFERRED_LESSON_ID, EXTRA_LESSON_ID, isDailyLesson, getLesson, isAnswered, type Progress } from './progress';
 import { DailyHome } from './DailyPanel';
 import { isFinalWeek, isFinished, planDaily, todaySession, type ExtraMode } from './daily';
 import { type UpdateProgress } from './practice-ui';
@@ -46,24 +45,6 @@ export function Home({ progress, update, onBegin, onDaily }: {
               );
             })}
           </div>
-        </section>
-        <ReviewHome progress={progress} onStart={() => onBegin(getLesson(REVIEW_LESSON_ID)!)} />
-        <section className="card" aria-label="收藏句">
-          <h2>收藏句</h2>
-          <p>收集難記或想加強的句子，集中練習。</p>
-          <a className="secondary-link" href="#/favorites">查看收藏句</a>
-        </section>
-        <DeferredPractice progress={progress} onBegin={onBegin} />
-        <section className="card" aria-label="學習進度備份">
-          <h2>學習進度備份</h2>
-          <p>儲存學習進度，或從備份檔案還原。</p>
-          <a className="secondary-link" href="#/backup">備份與還原</a>
-        </section>
-        <section className="card" aria-label="韓文課程">
-          <p className="eyebrow">韓文拼讀</p>
-          <h2>韓文課程</h2>
-          <p>學習母音、子音、音節組合、收音與常見連音。</p>
-          <a className="secondary-link" href="#/hangul">開啟韓文課程</a>
         </section>
       </main>
       <footer className="actions home-actions">

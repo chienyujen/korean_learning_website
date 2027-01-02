@@ -29,7 +29,7 @@ test('匯出完整進度，清除資料後在另一部裝置還原並繼續練�
   await page.getByRole('button', { name: '不確定' }).click();
   await page.getByRole('button', { name: '返回首頁' }).click();
 
-  await page.getByRole('link', { name: '開啟韓文課程' }).click();
+  await page.getByRole('link', { name: '韓文', exact: true }).click();
   await page.getByRole('button', { name: '開始 21 個母音', exact: true }).click();
   await page.getByRole('button', { name: '開始作答' }).click();
   await page.getByRole('group', { name: '答案選項' }).getByRole('button').first().click();
@@ -46,9 +46,9 @@ test('匯出完整進度，清除資料後在另一部裝置還原並繼續練�
   await page.getByRole('button', { name: '返回首頁' }).click();
   await page.getByRole('button', { name: '開始今日練習' }).click();
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('button', { name: '靜音模式' }).click();
+  await page.getByRole('banner').getByRole('button', { name: '靜音模式' }).click();
 
-  await page.getByRole('link', { name: '備份與還原' }).click();
+  await page.getByRole('link', { name: '我的', exact: true }).click();
   const { download, content, backup } = await downloadBackup(page);
   expect(download.suggestedFilename()).toBe('korean-learning-backup-2026-12-27.json');
   expect(backup.version).toBe(1);
@@ -97,14 +97,14 @@ test('匯出完整進度，清除資料後在另一部裝置還原並繼續練�
     await other.getByRole('button', { name: '確認還原' }).click();
     await expect(other.getByText('已還原學習進度。')).toBeVisible();
     await other.reload();
-    await expect(other.getByRole('button', { name: '靜音模式' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(other.getByRole('banner').getByRole('button', { name: '靜音模式' })).toHaveAttribute('aria-pressed', 'true');
     await other.getByRole('button', { name: '返回首頁' }).click();
     await expect(other.getByRole('button', { name: '繼續母音測驗' })).toBeVisible();
     await expect(other.getByRole('button', { name: '繼續今日練習' })).toBeVisible();
-    await other.getByRole('link', { name: '查看收藏句' }).click();
+    await other.getByRole('link', { name: '複習', exact: true }).click();
     await expect(other.getByRole('list', { name: '收藏句列表' })).toContainText('안녕하세요.');
     await other.getByRole('button', { name: '返回首頁' }).click();
-    await other.getByRole('link', { name: '開啟韓文課程' }).click();
+    await other.getByRole('link', { name: '韓文', exact: true }).click();
     await expect(other.getByRole('button', { name: /^繼續.*母音/ }).first()).toBeVisible();
     await other.getByRole('button', { name: '返回首頁' }).click();
     await other.getByRole('button', { name: '繼續練習' }).click();
@@ -132,8 +132,8 @@ test('支援檔案分享時可分享備份，取消分享後仍可下載', async
     });
   });
   await page.goto('./');
-  await page.getByRole('button', { name: '靜音模式' }).click();
-  await page.getByRole('link', { name: '備份與還原' }).click();
+  await page.getByRole('banner').getByRole('button', { name: '靜音模式' }).click();
+  await page.getByRole('link', { name: '我的', exact: true }).click();
   await page.getByRole('button', { name: '分享或儲存備份' }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__sharing.shared.length)).toBe(1);
   const shared = await page.evaluate(() => (window as any).__sharing.shared[0]);
@@ -151,12 +151,12 @@ test('支援檔案分享時可分享備份，取消分享後仍可下載', async
 test('確認前及取消匯入時保留現有進度，確認後取代進度', async ({ page }) => {
   await page.goto('./#/backup');
   const original = await downloadBackup(page);
-  await page.getByRole('button', { name: '靜音模式' }).click();
+  await page.getByRole('banner').getByRole('button', { name: '靜音模式' }).click();
   const current = await downloadBackup(page);
 
   await chooseFile(page, original.content);
   await expect(page.getByRole('group', { name: '確認還原學習進度' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '靜音模式' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('banner').getByRole('button', { name: '靜音模式' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '取消匯入' }).click();
   await expect(page.getByText('已取消匯入，現有學習進度沒有變更。')).toBeVisible();
   await page.reload();
@@ -164,7 +164,7 @@ test('確認前及取消匯入時保留現有進度，確認後取代進度', as
 
   await chooseFile(page, original.content);
   await page.getByRole('button', { name: '確認還原' }).click();
-  await expect(page.getByRole('button', { name: '靜音模式' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('banner').getByRole('button', { name: '靜音模式' })).toHaveAttribute('aria-pressed', 'false');
   await page.reload();
   expect((await downloadBackup(page)).backup.progress).toEqual(original.backup.progress);
 });
@@ -213,7 +213,7 @@ test('無效檔案與不支援的版本會顯示錯誤並保留現有進度', as
   await page.reload();
   expect((await downloadBackup(page)).backup.progress).toEqual(current.backup.progress);
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '查看收藏句' }).click();
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   await expect(page.getByRole('list', { name: '收藏句列表' })).toContainText('안녕하세요.');
 });
 test('儲存空間已滿時可從練習畫面匯出目前進度', async ({ page }) => {
@@ -249,7 +249,7 @@ test('瀏覽器無法使用儲存空間時通知學習者並提供匯出', async
   await page.getByRole('button', { name: '加入收藏：您好' }).click();
   await expect(page.getByRole('alert')).toContainText('無法儲存學習進度');
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('link', { name: '備份與還原' }).click();
+  await page.getByRole('link', { name: '我的', exact: true }).click();
 
   const warning = page.getByRole('region', { name: '儲存問題' });
   const pending = page.waitForEvent('download');
@@ -262,7 +262,7 @@ test('瀏覽器無法使用儲存空間時通知學習者並提供匯出', async
 test('匯入時無法儲存會保留目前進度', async ({ page }) => {
   await page.goto('./#/backup');
   const original = await downloadBackup(page);
-  await page.getByRole('button', { name: '靜音模式' }).click();
+  await page.getByRole('banner').getByRole('button', { name: '靜音模式' }).click();
   await page.evaluate(() => {
     Storage.prototype.setItem = function () {
       throw new DOMException('Storage quota exceeded', 'QuotaExceededError');
@@ -271,7 +271,7 @@ test('匯入時無法儲存會保留目前進度', async ({ page }) => {
   await chooseFile(page, original.content);
   await page.getByRole('button', { name: '確認還原' }).click();
   await expect(page.getByText('無法儲存匯入的備份。現有學習進度沒有變更。')).toBeVisible();
-  await expect(page.getByRole('button', { name: '靜音模式' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('banner').getByRole('button', { name: '靜音模式' })).toHaveAttribute('aria-pressed', 'true');
   const current = await page.getByRole('region', { name: '匯出學習進度' });
   const pending = page.waitForEvent('download');
   await current.getByRole('button', { name: '下載備份' }).click();
@@ -330,7 +330,7 @@ test('還原舊版進度、對話模擬及出發前總複習', async ({ page }) 
   expect(simulation.activeSessions['simulation-greetings-dialogue-1'].position).toBe(1);
 
   await page.getByRole('button', { name: '返回首頁' }).click();
-  await page.getByRole('button', { name: '靜音模式' }).click();
+  await page.getByRole('banner').getByRole('button', { name: '靜音模式' }).click();
   await page.goto('./#/scenario/basic-greetings');
   await page.getByRole('region', { name: '聽力練習', exact: true }).getByRole('button', { name: '開始聽力練習' }).click();
   const silentChoices = page.locator('.choices').getByRole('button');

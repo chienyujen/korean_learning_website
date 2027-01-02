@@ -373,6 +373,7 @@ for (const completed of [0, 1]) {
     expect(deferred.length).toBe(3 + partners.length);
 
     await page.getByRole('button', { name: '靜音模式' }).click();
+    await page.getByRole('link', { name: '複習', exact: true }).click();
     await page.getByRole('button', { name: '補做延後練習' }).click();
     const heard: string[] = [];
     for (let i = 0; i < 20; i++) {
@@ -448,6 +449,7 @@ test('C1 每日練習包含同一回應對應不同句子的聽力', async ({ pa
   const last = (await saved(page)).attempts.at(-1)!;
   expect(last.relatedSentenceId).toBe('from-taiwan');
   await home(page);
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   const row = page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
     .filter({ has: page.getByText('我來自台灣', { exact: true }) });
   await expect(row).toContainText('已聽懂對應回應');
@@ -463,10 +465,12 @@ test('C1 複習會安排尚未聽懂的對應聽力', async ({ page }) => {
   addAttempt(progress, listeningLessons.flatMap((lesson) => lesson.exercises)
     .find((item) => item.id === 'thanks-dialogue-lesson-first-korea-2-listening')!, { date: '2026-12-26' });
   await setup(page, progress, '2026-12-27');
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   await page.getByRole('button', { name: '開始到期複習' }).click();
   const seen = await finish(page);
   expect(seen).toContain('thanks-dialogue-lesson-first-korea-6-listening');
   await home(page);
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   const row = page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
     .filter({ has: page.getByText('我來自台灣', { exact: true }) });
   await expect(row).toContainText('已掌握');
@@ -663,10 +667,12 @@ for (const kind of ['speaking', 'listening'] as const) {
     await setup(page, progress);
     const row = () => page.getByRole('region', { name: '間隔複習', exact: true }).getByRole('listitem')
       .filter({ has: page.getByText('請再說一次', { exact: true }) });
+    await page.getByRole('link', { name: '複習', exact: true }).click();
     await expect(row()).toContainText('已掌握');
     await go(page, '#/lesson/due-review');
     await answer(page, { wrong: true });
     await home(page);
+    await page.getByRole('link', { name: '複習', exact: true }).click();
     await expect(row()).toContainText('需要再練習');
     await expect(row()).not.toContainText('已掌握');
     await expect(page.getByRole('region', { name: '待加強句子' })).toContainText('다시 한번 말해 주세요.');

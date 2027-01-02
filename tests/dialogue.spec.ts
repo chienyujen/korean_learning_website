@@ -172,6 +172,7 @@ test('學習者依序完成整段對話模擬並保存每回合結果', async ({
   ]);
 
   await page.getByRole('button', { name: '回到首頁' }).click();
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   const reviews = page.getByRole('region', { name: '間隔複習', exact: true });
   await expect(reviews.getByRole('listitem').filter({ has: page.getByText('您好', { exact: true }) })).toContainText('成功口說 1 天');
   await expect(reviews.getByRole('listitem').filter({ has: page.getByText('請再說一次', { exact: true }) })).toContainText('需要再練習');
@@ -220,6 +221,7 @@ test('對話模擬的提示會記錄為需要再練習，中斷後可繼續', as
   await expect(practice.getByRole('listitem')).toHaveCount(3);
   await expect(page.getByRole('region', { name: '順利的回合' }).getByRole('listitem')).toHaveCount(0);
   await page.getByRole('button', { name: '回到首頁' }).click();
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   const reviews = page.getByRole('region', { name: '間隔複習', exact: true });
   for (const chinese of ['您好', '請再說一次', '請說慢一點']) {
     const card = reviews.getByRole('listitem').filter({ has: page.getByText(chinese, { exact: true }) });
@@ -392,6 +394,7 @@ test('靜音模式可完成對話模擬，恢復聲音後補做延後的口說',
   expect(await spoken(page)).toEqual([]);
 
   await page.getByRole('button', { name: '回到首頁' }).click();
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   await expect(page.getByText('有 6 題延後的口說與聽力練習')).toBeVisible();
   await page.getByRole('button', { name: '靜音模式' }).click();
   await page.getByRole('button', { name: '補做延後練習' }).click();

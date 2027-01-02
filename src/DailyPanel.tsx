@@ -96,7 +96,6 @@ export function DailyHome({
   const finished = isFinished(session);
   const items = session ? sessionItems(session) : planDaily(progress);
   const reviews = sentenceReviews(progress);
-  const weak = course.sentences.filter((sentence) => sentence.core && reviews[sentence.id]?.needsPractice);
   const streak = studyStreak(progress);
 
   return (
@@ -157,19 +156,6 @@ export function DailyHome({
             );
           })}
         </ul>
-      </section>
-      <section className="card" aria-label="待加強句子">
-        <h2>待加強句子</h2>
-        {weak.length > 0 ? (
-          <ul className="review-list">
-            {weak.map((sentence) => (
-              <li key={sentence.id}>
-                <span className="korean" lang="ko">{sentence.korean}</span>
-                <span className="muted">{sentence.chinese}</span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="muted">目前沒有待加強的句子。</p>}
       </section>
     </>
   );

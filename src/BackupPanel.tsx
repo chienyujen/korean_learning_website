@@ -94,8 +94,8 @@ export function BackupView({
   }
 
   return (
-    <main>
-      <h1>備份與還原</h1>
+    <section aria-label="備份與還原">
+      <h2>備份與還原</h2>
       <section className="card backup-section" aria-label="匯出學習進度">
         <h2>匯出學習進度</h2>
         <p>將完整學習進度儲存成檔案，清除瀏覽器資料或更換裝置後即可還原。</p>
@@ -137,6 +137,6 @@ export function BackupView({
         {error && <p className="notice" role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
       </section>
-    </main>
+    </section>
   );
 }

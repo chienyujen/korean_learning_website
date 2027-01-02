@@ -130,6 +130,7 @@ test('靜音模式停止聲音，保存延後的口說與聽力，恢復聲音�
   expect((await audio(page)).spoken.length).toBe(before);
   await page.reload();
   await expect(silent).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   await expect(page.getByText('有 4 題延後的口說與聽力練習')).toBeVisible();
   await expect(page.getByRole('button', { name: '補做延後練習' })).toBeDisabled();
 
@@ -155,8 +156,11 @@ test('靜音模式停止聲音，保存延後的口說與聽力，恢復聲音�
   await page.getByRole('button', { name: '您好。很高興見到您。', exact: true }).click();
   await page.getByRole('button', { name: '完成課程' }).click();
   await page.getByRole('button', { name: '回到首頁' }).click();
+  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '複習', exact: true })).toBeVisible();
   await expect(page.getByText(/題延後的口說與聽力練習/)).toHaveCount(0);
   await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: '複習', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '補做延後練習' })).toHaveCount(0);
 });
 
@@ -260,6 +264,7 @@ test('韓語語音無法使用時可改做閱讀練習，之後補做聽力', as
     (window as unknown as { __audio: AudioState }).__audio.available = true;
     window.speechSynthesis.dispatchEvent(new Event('voiceschanged'));
   });
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   await page.getByRole('button', { name: '補做延後練習' }).click();
   await expect(page.getByRole('heading', { name: '聽懂對方的意思' })).toBeVisible();
   await page.getByRole('button', { name: '播放聽力' }).click();

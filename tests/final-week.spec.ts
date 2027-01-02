@@ -273,17 +273,21 @@ test('靜音總複習延後口說與聽力，恢復聲音後補做', async ({ pa
   expect(await spoken(page)).toEqual([]);
 
   await home(page);
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   await expect(page.getByRole('region', { name: '延後的練習' })).toContainText('關閉靜音模式後');
   const reviews = page.getByRole('region', { name: '間隔複習', exact: true });
   await expect(reviews.getByRole('listitem').filter({ has: page.getByText('您好', { exact: true }) }))
     .toContainText('成功口說 1 天');
   await page.getByRole('button', { name: '靜音模式' }).click();
+  await page.getByRole('link', { name: '學習', exact: true }).click();
   await page.getByRole('button', { name: '加練總複習' }).click();
   await expect(page.getByRole('heading', { name: '說出「您好」' })).toBeVisible();
   await expect(page.getByRole('button', { name: '顯示答案' })).toBeVisible();
   const extra = await finish(page);
   expectOnlyReview(extra);
   await home(page);
+  await page.getByRole('link', { name: '複習', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '複習', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: '延後的練習' })).toHaveCount(0);
 });
 

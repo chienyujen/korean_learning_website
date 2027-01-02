@@ -90,7 +90,7 @@ test('自由選課後跳過已學內容，隔天依優先順序安排複習', as
   await answer(page, { wrong: true });
   await home(page);
 
-  await page.getByRole('link', { name: '開啟韓文課程' }).click();
+  await page.getByRole('link', { name: '韓文', exact: true }).click();
   await page.getByRole('button', { name: '開始簡短母音複習' }).click();
   for (let i = 0; i < 4; i++) await answer(page);
   await home(page);
@@ -189,7 +189,9 @@ test('當天中斷可繼續，缺席數天後保留答案並產生正常練習',
   await expect(today(page)).toContainText('預計 15 分鐘');
   await expect(today(page)).toContainText('複習約 2 分鐘');
   await expect(today(page)).toContainText('新內容約 13 分鐘');
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   await expect(page.getByRole('region', { name: '待加強句子' })).toContainText('您好');
+  await page.getByRole('link', { name: '學習', exact: true }).click();
   await expect(page.getByText('連續學習 0 天')).toBeVisible();
 
   await page.getByRole('button', { name: '開始今日練習' }).click();

@@ -710,13 +710,14 @@ test('新增課程後保留先前的學習進度、收藏句與未完成課程',
   await page.getByRole('button', { name: '回到首頁', exact: true }).click();
   await page.reload();
 
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   const reviews = page.getByRole('region', { name: '間隔複習', exact: true });
   await expect(reviews.getByRole('listitem').filter({ has: page.getByText('您好', { exact: true }) }))
     .toContainText('成功口說 1 天');
   await expect(reviews.getByRole('listitem').filter({ has: page.getByText('請給我收據', { exact: true }) }))
     .toContainText('成功口說 1 天');
 
-  await page.getByRole('link', { name: '查看收藏句' }).click();
+  await page.getByRole('link', { name: '複習', exact: true }).click();
   await expect(page.getByRole('list', { name: '收藏句列表' })).toContainText('안녕하세요.');
   await page.goto('./#/');
   await page.getByRole('button', { name: '繼續練習', exact: true }).click();

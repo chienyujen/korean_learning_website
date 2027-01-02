@@ -28,8 +28,25 @@ function readRoutes() {
     hangul: readHangulRoute(),
     scenario: readScenarioRoute(),
     favorites: window.location.hash === '#/favorites',
-    backup: window.location.hash === '#/backup',
+    tab: readTabRoute(),
   };
+}
+
+export type Tab = 'learn' | 'review' | 'hangul' | 'me';
+
+export const tabRoutes: Record<Tab, string> = {
+  learn: '#/',
+  review: '#/review',
+  hangul: '#/hangul',
+  me: '#/me',
+};
+
+function readTabRoute(): Tab {
+  const hash = window.location.hash;
+  if (hash === tabRoutes.review || hash === '#/favorites') return 'review';
+  if (hash === tabRoutes.me || hash === '#/backup') return 'me';
+  if (readHangulRoute()) return 'hangul';
+  return 'learn';
 }
 
 export interface RouteChanges {

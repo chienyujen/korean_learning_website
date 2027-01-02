@@ -3,7 +3,7 @@ import { course, getSentence, type Lesson } from './content';
 import { DialogueSimulation, playTurn as playSimulationTurn, SimulationSummary } from './DialogueSimulation';
 import { SpeechProvider, useSpeechController } from './speech';
 import { AssessmentView, HangulHome, HangulPractice } from './Hangul';
-import { leaveHangul } from './hangul-progress';
+import { getHangul, leaveHangul } from './hangul-progress';
 import { getHangulItem } from './hangul-content';
 import { FavoritesView } from './Favorites';
 import { HangulReviewQuestion, hangulReviewId } from './ReviewPanel';
@@ -17,6 +17,8 @@ import { Home, ScenarioView } from './CoursePages';
 import { LessonView } from './LessonView';
 import { getPracticeMode } from './practice-modes';
 import { useProgress } from './useProgress';
+import { BottomTabs, MeTab, ReviewTab } from './Tabs';
+import './tabs.css';
 
 export default function App() {
   const { progress, progressRef, storageError, update, restore } = useProgress();
@@ -42,7 +44,7 @@ export default function App() {
     hangul: hangulRoute,
     scenario: scenarioRoute,
     favorites: favoritesRoute,
-    backup: backupRoute,
+    tab,
   } = routes;
   const speech = useSpeechController(progress.settings.speechSpeed, (speechSpeed) => {
     update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }));
@@ -130,9 +132,12 @@ export default function App() {
     navigate(target.id);
   }
 
+  const hangulSession = hangulRoute?.startsWith('hangul/') && getHangul(progress).sessions[hangulRoute.slice('hangul/'.length)];
+  const practicing = Boolean(session) || dailyExpired || hangulRoute === 'assessment' || Boolean(hangulSession);
+
   return (
     <SpeechProvider value={speech}>
-    <div className="app">
+    <div className={practicing ? 'app' : 'app app-with-tabs'}>
       <header className="topbar">
         <a className="brand" href="#/" onClick={(event) => {
           event.preventDefault();
@@ -149,7 +154,7 @@ export default function App() {
           >
             靜音模式
           </button>
-          {(lesson || hangulRoute || favoritesRoute || scenario || backupRoute) && <button className="text-button" onClick={goHome}>返回首頁</button>}
+          {(lesson || hangulRoute || tab !== 'learn' || scenario) && <button className="text-button" onClick={goHome}>返回首頁</button>}
         </div>
       </header>
       {storageError && (
@@ -167,21 +172,29 @@ export default function App() {
       {dailyRoute && session && !dailyExpired && session.position < session.queue.length && !session.simulationSummary && (
         <DailyCategory session={session} />
       )}
-      {backupRoute ? (
-        <BackupView
-          getProgress={() => progressRef.current}
-          onRestore={(imported) => {
-            const error = restore(imported);
-            if (!error) speech.stop();
-            return error;
-          }}
-        />
-      ) : favoritesRoute ? (
-        <FavoritesView
-          progress={progress}
-          update={update}
-          onStart={() => begin(getLesson(FAVORITES_LESSON_ID)!)}
-        />
+      {tab === 'me' ? (
+        <MeTab
+          settings={progress.settings}
+          onToggleSilent={toggleSilent}
+          onSpeed={(speechSpeed) => update((current) => ({ ...current, settings: { ...current.settings, speechSpeed } }))}
+        >
+          <BackupView
+            getProgress={() => progressRef.current}
+            onRestore={(imported) => {
+              const error = restore(imported);
+              if (!error) speech.stop();
+              return error;
+            }}
+          />
+        </MeTab>
+      ) : tab === 'review' ? (
+        <ReviewTab progress={progress} onBegin={begin} showFavorites={favoritesRoute}>
+          <FavoritesView
+            progress={progress}
+            update={update}
+            onStart={() => begin(getLesson(FAVORITES_LESSON_ID)!)}
+          />
+        </ReviewTab>
       ) : hangulRoute === 'assessment' ? (
         <AssessmentView progress={progress} update={update} onTravel={() => begin(course.lessons[0])} />
       ) : hangulRoute === 'hangul' ? (
@@ -243,6 +256,7 @@ export default function App() {
       ) : (
         <Home progress={progress} update={update} onBegin={begin} onDaily={beginDaily} />
       )}
+      {!practicing && <BottomTabs active={tab} />}
     </div>
     </SpeechProvider>
   );
