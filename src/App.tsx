@@ -15,6 +15,7 @@ import { useDailyClock } from './useDailyClock';
 import { navigate, useRoutes } from './routes';
 import { Home } from './CoursePages';
 import { DialogueView } from './DialogueView';
+import { readableDialogueLesson } from './course-path';
 import { LessonView, lessonUsesPracticeLayout } from './LessonView';
 import { PracticeShellProvider } from './PracticeLayout';
 import { getPracticeMode } from './practice-modes';
@@ -29,8 +30,8 @@ const screen = (chrome: Chrome, view: ReactNode) => ({ chrome, view });
 export default function App() {
   const { progress, progressRef, storageError, update, restore } = useProgress();
   const stopSpeech = useRef<() => void>(() => {});
-  const routes = useRoutes(({ previousLesson: previous, previousHangul, leftDialogue, keepSpeech }) => {
-    if (leftDialogue && !keepSpeech) stopSpeech.current();
+  const routes = useRoutes(({ previousLesson: previous, previousHangul, previousDialogue, keepSpeech }) => {
+    if (!keepSpeech && readableDialogueLesson(progressRef.current, previousDialogue)) stopSpeech.current();
     if (previous) {
       if (!keepSpeech) stopSpeech.current();
       const previousSession = progressRef.current.activeSessions[previous];
@@ -59,9 +60,7 @@ export default function App() {
 
   stopSpeech.current = speech.stop;
 
-  const dialogueLesson = dialogueRoute && progress.completedLessonIds.includes(dialogueRoute)
-    ? course.lessons.find((item) => item.id === dialogueRoute)
-    : undefined;
+  const dialogueLesson = readableDialogueLesson(progress, dialogueRoute);
   const today = useToday();
   const lesson = route ? getLesson(route) : undefined;
   const session = lesson ? progress.activeSessions[lesson.id] : undefined;

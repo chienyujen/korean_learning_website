@@ -67,7 +67,7 @@ function readTabRoute(): Tab {
 export interface RouteChanges {
   previousLesson?: string;
   previousHangul?: string;
-  leftDialogue: boolean;
+  previousDialogue?: string;
   keepSpeech: boolean;
 }
 
@@ -86,7 +86,7 @@ export function useRoutes(onLeave: (changes: RouteChanges) => void) {
       speechKeptFor = undefined;
       leave.current({
         keepSpeech,
-        leftDialogue: dialogueRoute.test(previousHash),
+        previousDialogue: previousHash.match(dialogueRoute)?.[1],
         previousLesson: previousLesson && previousLesson !== next.lesson ? previousLesson : undefined,
         previousHangul: previousHangul && next.hangul !== `hangul/${previousHangul}` ? previousHangul : undefined,
       });

@@ -30,6 +30,12 @@ export type PathNode = {
   | { kind: 'travel'; lesson: Lesson; inProgress?: { answered: number; total: number } }
 );
 
+/** The lesson whose dialogue may be read, once that lesson is completed. */
+export function readableDialogueLesson(progress: Progress, lessonId: string | null | undefined): Lesson | undefined {
+  if (!lessonId || !progress.completedLessonIds.includes(lessonId)) return undefined;
+  return course.lessons.find((item) => item.id === lessonId);
+}
+
 function activeSession(progress: Progress, id: string) {
   const session = progress.activeSessions[id];
   return session && session.position < session.queue.length ? session : undefined;

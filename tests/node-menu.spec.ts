@@ -116,6 +116,14 @@ test('沒有課程紀錄或重練進行中時都能查看對話', async ({ page 
   await expect(page.getByRole('heading', { name: '選出正確的問候語' })).toBeVisible();
 });
 
+test('開啟未完成課程的對話網址後，從課程路徑開始的課程照常朗讀', async ({ page }) => {
+  await mockClips(page, { autoEnd: false });
+  await openWithProgress(page, 'dialogue/first-greetings');
+  await startPathLesson(page, '基本問候與溝通求助', '課程');
+  await expect(button(page, '開始作答')).toBeVisible();
+  expect((await clips(page)).playing).toBe('hello-normal');
+});
+
 test('舊的旅遊情境網址開啟課程路徑', async ({ page }) => {
   await page.goto('./#/scenario/basic-greetings');
   await expect(coursePath(page)).toBeVisible();
