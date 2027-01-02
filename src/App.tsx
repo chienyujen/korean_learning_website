@@ -15,6 +15,7 @@ import { useDailyClock } from './useDailyClock';
 import { navigate, useRoutes } from './routes';
 import { Home, ScenarioView } from './CoursePages';
 import { LessonView } from './LessonView';
+import { PracticeShellProvider } from './PracticeLayout';
 import { getPracticeMode } from './practice-modes';
 import { useProgress } from './useProgress';
 import { BottomTabs, MeTab, ReviewTab } from './Tabs';
@@ -135,10 +136,18 @@ export default function App() {
   const hangulSession = hangulRoute?.startsWith('hangul/') && getHangul(progress).sessions[hangulRoute.slice('hangul/'.length)];
   const practicing = Boolean(session) || dailyExpired || hangulRoute === 'assessment' || Boolean(hangulSession);
 
+  const dailyCategory = dailyRoute && session && !dailyExpired && session.position < session.queue.length && !session.simulationSummary && (
+    <DailyCategory session={session} />
+  );
+  const inPracticeLayout = Boolean(lesson && session && !dailyExpired && !session.simulationSummary &&
+    !session.simulation && !hangulReviewId(session) && currentExercise(session));
+  const shellCategory = session && session.daily?.items[session.queue[session.position]] ? dailyCategory || undefined : undefined;
+
   return (
     <SpeechProvider value={speech}>
+    <PracticeShellProvider value={{ onExit: goHome, silent: Boolean(progress.settings.silentMode), onToggleSilent: toggleSilent, category: shellCategory }}>
     <div className={practicing ? 'app' : 'app app-with-tabs'}>
-      <header className="topbar">
+      {!inPracticeLayout && <header className="topbar">
         <a className="brand" href="#/" onClick={(event) => {
           event.preventDefault();
           goHome();
@@ -156,7 +165,7 @@ export default function App() {
           </button>
           {(lesson || hangulRoute || tab !== 'learn' || scenario) && <button className="text-button" onClick={goHome}>返回首頁</button>}
         </div>
-      </header>
+      </header>}
       {storageError && (
         <section className="notice backup-warning" aria-label="儲存問題">
           <p role="alert">{storageError}</p>
@@ -169,9 +178,7 @@ export default function App() {
           <a className="secondary-link" href="#/hangul">返回韓文課程列表</a>
         </div>
       )}
-      {dailyRoute && session && !dailyExpired && session.position < session.queue.length && !session.simulationSummary && (
-        <DailyCategory session={session} />
-      )}
+      {!inPracticeLayout && dailyCategory}
       {tab === 'me' ? (
         <MeTab
           settings={progress.settings}
@@ -258,6 +265,7 @@ export default function App() {
       )}
       {!practicing && <BottomTabs active={tab} />}
     </div>
+    </PracticeShellProvider>
     </SpeechProvider>
   );
 }

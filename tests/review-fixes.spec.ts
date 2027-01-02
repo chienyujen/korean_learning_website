@@ -138,7 +138,7 @@ async function go(page: Page, hash: string) {
 }
 
 async function home(page: Page) {
-  await page.getByRole('link', { name: /旅遊韓語/ }).click();
+  await page.getByRole('button', { name: '返回首頁', exact: true }).click();
   await expect(page.getByRole('heading', { name: '旅遊韓語練習' })).toBeVisible();
 }
 
