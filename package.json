@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "audition-voices": "node scripts/audition-voices.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

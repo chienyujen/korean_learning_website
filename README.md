@@ -14,3 +14,7 @@ npm test
 網站開發與預覽路徑為 `/korean_learning_website/`。若無法使用 WebKit，可安裝 Chromium 後設定環境變數 `E2E_BROWSER=chromium` 執行測試。
 
 合併到 `main` 後，GitHub Actions 會執行測試、建置並發布到 GitHub Pages。請在儲存庫的 Pages 設定中，將來源設為 GitHub Actions。學習進度保存在學習者的瀏覽器中。
+
+## 試聽朗讀聲音
+
+需要 Node.js 22.18 以上。將 `GOOGLE_APPLICATION_CREDENTIALS` 設為儲存庫以外的服務帳戶 JSON 金鑰（或只含一個 JSON 檔的資料夾），可另設 `GOOGLE_CLOUD_PROJECT` 核對專案。執行 `npm run audition-voices` 後，開啟 `voice-samples/index.html` 試聽。已產生的樣本會沿用，要重新產生請先刪除該資料夾。
